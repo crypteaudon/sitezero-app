@@ -86,7 +86,7 @@ export async function searchPlaces(query: string): Promise<PlaceSummary[]> {
     address: p.formattedAddress ?? "",
     rating: p.rating,
     reviewCount: p.userRatingCount,
-    industry: detectIndustry({ types: p.types, category: p.primaryTypeDisplayName?.text, name: p.displayName?.text }),
+    industry: detectIndustry({ types: p.types, category: p.primaryTypeDisplayName?.text, name: p.displayName?.text, query: q }),
   }));
 }
 

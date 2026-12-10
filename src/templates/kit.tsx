@@ -1,0 +1,310 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Site } from "@/lib/types";
+import type { Photo, SiteModel } from "./shared/model";
+import { ContactDetails, Faqs } from "./shared/ContactDetails";
+import { PhoneIcon, StarRow } from "./shared/icons";
+import { RequestForm } from "./shared/RequestForm";
+import { Fonts, LocalBusinessJsonLd, PoweredBy, PreviewBar, ReviewSource } from "./shared/SiteChrome";
+
+/**
+ * Shared building blocks for the customer templates. Every template sets a Theme (colors,
+ * fonts, radius) as CSS variables, uses these sections for the common parts, and adds its
+ * own signature section for its trade.
+ */
+export interface Theme {
+  fontsHref: string;
+  display: string;
+  body: string;
+  /** Uppercase display type (roofing) or sentence case */
+  displayCase?: "upper" | "normal";
+  /** Single-weight display faces (Anton, DM Serif Display) use 400 */
+  displayWeight?: number;
+  displayTracking?: string;
+  colors: {
+    bg: string;
+    surface: string;
+    ink: string;
+    muted: string;
+    line: string;
+    primary: string;
+    onPrimary: string;
+    accent: string;
+    dark: string;
+    onDark: string;
+  };
+  radius: string;
+}
+
+export function Shell({ theme, site, m, children }: { theme: Theme; site: Site; m: SiteModel; children: ReactNode }) {
+  const c = theme.colors;
+  const vars = {
+    "--c-bg": c.bg,
+    "--c-surface": c.surface,
+    "--c-ink": c.ink,
+    "--c-muted": c.muted,
+    "--c-line": c.line,
+    "--c-primary": c.primary,
+    "--c-on-primary": c.onPrimary,
+    "--c-accent": c.accent,
+    "--c-dark": c.dark,
+    "--c-on-dark": c.onDark,
+    "--radius": theme.radius,
+    "--font-display": theme.display,
+    "--font-body": theme.body,
+    "--display-case": theme.displayCase === "upper" ? "uppercase" : "none",
+    "--display-weight": String(theme.displayWeight ?? 800),
+    "--display-tracking": theme.displayTracking ?? "-0.02em",
+  } as CSSProperties;
+
+  return (
+    <div className="tpl min-h-dvh pb-24 md:pb-0" style={vars}>
+      <Fonts href={theme.fontsHref} />
+      <LocalBusinessJsonLd m={m} site={site} />
+      <PreviewBar site={site} name={m.name} />
+      {children}
+      {m.telHref && (
+        <a
+          href={m.telHref}
+          className="btn-primary fixed inset-x-3 bottom-3 z-40 flex items-center justify-center gap-2 py-4 text-lg shadow-[0_10px_30px_rgba(0,0,0,.25)] md:hidden"
+        >
+          <PhoneIcon /> Call {m.phone}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteModel; tone?: "light" | "overlay"; cta?: string }) {
+  const overlay = tone === "overlay";
+  return (
+    <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-0 z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-8">
+        <a href="#top" className="display text-xl leading-none md:text-2xl">{m.name}</a>
+        <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Main">
+          <a href="#services" className="opacity-80 hover:opacity-100">Services</a>
+          {m.reviews.length > 0 && <a href="#reviews" className="opacity-80 hover:opacity-100">Reviews</a>}
+          <a href="#areas" className="opacity-80 hover:opacity-100">Service area</a>
+          <a href="#contact" className="opacity-80 hover:opacity-100">Contact</a>
+        </nav>
+        <div className="flex items-center gap-3">
+          {m.telHref && (
+            <a href={m.telHref} className={`hidden items-center gap-2 font-semibold md:inline-flex ${overlay ? "" : "text-[var(--c-ink)]"}`}>
+              <PhoneIcon width={18} height={18} /> {m.phone}
+            </a>
+          )}
+          <a href="#contact" className="btn-primary hidden px-5 py-2.5 text-[15px] sm:inline-flex">{cta}</a>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** A photo, labeled when it's illustrative stock rather than the business's own. */
+export function Img({ photo, className = "", eager = false, fill = false, labelPos = "br", overlay }: { photo?: Photo; className?: string; eager?: boolean; fill?: boolean; labelPos?: "br" | "tl" | "under-header"; overlay?: string }) {
+  if (!photo) return null;
+  return (
+    <figure className={`${fill ? "absolute inset-0" : "relative"} overflow-hidden ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      {overlay && <div aria-hidden="true" className="absolute inset-0" style={{ background: overlay }} />}
+      {photo.stock && (
+        <figcaption
+          className={`absolute ${labelPos === "br" ? "bottom-2 right-2" : labelPos === "tl" ? "left-2 top-2" : "right-3 top-20"} rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur`}
+        >
+          Illustrative photo
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+export function RatingBadge({ m, tone = "light" }: { m: SiteModel; tone?: "light" | "dark" }) {
+  if (!m.rating) return null;
+  return (
+    <div
+      className={`inline-flex items-center gap-3 rounded-full px-4 py-2 text-[15px] ${
+        tone === "dark" ? "bg-white/10 text-white ring-1 ring-white/20 backdrop-blur" : "bg-[var(--c-bg)] text-[var(--c-ink)] ring-1 ring-[var(--c-line)]"
+      }`}
+    >
+      <StarRow rating={m.rating} size={16} className="text-[#F5A524]" />
+      <span>
+        <strong className="font-bold">{m.rating.toFixed(1)}</strong>
+        {m.reviewCount ? <span className="opacity-75"> from {m.reviewCount.toLocaleString("en-US")} Google reviews</span> : null}
+      </span>
+    </div>
+  );
+}
+
+export function CallButton({ m, className = "" }: { m: SiteModel; className?: string }) {
+  if (!m.telHref) return null;
+  return (
+    <a href={m.telHref} className={`btn-primary inline-flex items-center gap-2 px-6 py-4 text-lg ${className}`}>
+      <PhoneIcon /> Call {m.phone}
+    </a>
+  );
+}
+
+export function SectionTitle({ id, title, intro, className = "", onDark = false }: { id?: string; title: string; intro?: string; className?: string; onDark?: boolean }) {
+  return (
+    <div className={className}>
+      <h2 id={id} className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
+      {intro && <p className={`mt-4 max-w-xl text-lg leading-relaxed ${onDark ? "text-white/70" : "text-[var(--c-muted)]"}`}>{intro}</p>}
+    </div>
+  );
+}
+
+/** Highlights under the hero: only facts we actually have. */
+export function FactsBar({ m }: { m: SiteModel }) {
+  const facts = [
+    m.rating ? `${m.rating.toFixed(1)} stars on Google` : null,
+    m.reviewCount ? `${m.reviewCount.toLocaleString("en-US")} reviews` : null,
+    m.open24h ? "Open 24 hours, 7 days" : null,
+    m.cityLine ? `Based in ${m.cityLine}` : null,
+    m.areas.length > 1 ? `Serving ${m.areas.length} communities` : null,
+  ].filter(Boolean) as string[];
+  if (facts.length === 0) return null;
+  return (
+    <div className="border-y border-[var(--c-line)] bg-[var(--c-surface)]">
+      <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-5 py-5 text-[15px] font-semibold md:px-8">
+        {facts.map((f) => (
+          <li key={f} className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--c-accent)]" />
+            {f}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Reviews({ m, title = "What customers say" }: { m: SiteModel; title?: string }) {
+  if (m.reviews.length === 0) return null;
+  return (
+    <section id="reviews" className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="reviews-title">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <h2 id="reviews-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
+          <ReviewSource m={m} className="mt-3 text-sm text-[var(--c-muted)]" />
+        </div>
+        <RatingBadge m={m} />
+      </div>
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
+        {m.reviews.slice(0, 3).map((r, i) => (
+          <figure key={i} className="flex flex-col rounded-[var(--radius)] bg-[var(--c-surface)] p-7">
+            <StarRow rating={r.rating} className="text-[#F5A524]" />
+            <blockquote className="mt-4 flex-1 text-lg leading-relaxed">&ldquo;{r.text}&rdquo;</blockquote>
+            <figcaption className="mt-5 text-sm font-semibold">
+              {r.author}
+              {r.when && r.when !== "Sample" ? <span className="block font-normal text-[var(--c-muted)]">{r.when}</span> : null}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function Areas({ m }: { m: SiteModel }) {
+  if (m.areas.length === 0) return null;
+  return (
+    <section id="areas" className="mx-auto max-w-7xl px-5 pb-20 md:px-8" aria-labelledby="areas-title">
+      <div className="grid gap-6 rounded-[var(--radius)] border border-[var(--c-line)] p-8 md:grid-cols-[1fr_2fr] md:p-10">
+        <h2 id="areas-title" className="display text-3xl leading-tight md:text-4xl">Areas we serve</h2>
+        <ul className="flex flex-wrap gap-2.5 self-center">
+          {m.areas.map((a) => (
+            <li key={a} className="rounded-full bg-[var(--c-surface)] px-4 py-2 text-[15px] font-semibold">{a}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function Contact({ m, title, intro }: { m: SiteModel; title: string; intro: string }) {
+  return (
+    <section id="contact" className="bg-[var(--c-dark)] text-[var(--c-on-dark)]" aria-labelledby="contact-title">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:grid-cols-[1fr_1.05fr] md:px-8 md:py-28">
+        <div>
+          <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
+          <p className="mt-4 max-w-md text-lg leading-relaxed opacity-75">{intro}</p>
+          <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent)]" />
+        </div>
+        <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9">
+          <p className="display text-2xl">Request service</p>
+          <p className="mb-6 mt-1 text-[var(--c-muted)]">We&apos;ll get back to you to set up a time.</p>
+          <RequestForm
+            businessName={m.name}
+            phone={m.phone}
+            isPreview={m.isPreview}
+            services={m.services.map((s) => s.title)}
+            classes={{
+              label: "grid gap-1.5 text-sm font-semibold",
+              field:
+                "w-full rounded-[calc(var(--radius)*.6)] border border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-base font-normal focus:border-[var(--c-primary)] focus:bg-[var(--c-bg)] focus:outline-none",
+              button: "btn-primary w-full py-4 text-lg",
+              note: "rounded-[calc(var(--radius)*.6)] bg-[var(--c-surface)] p-5 text-base",
+            }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Faq({ m, title = "Common questions" }: { m: SiteModel; title?: string }) {
+  return (
+    <section className="mx-auto grid max-w-7xl gap-10 px-5 py-20 md:grid-cols-[1fr_1.6fr] md:px-8 md:py-28" aria-labelledby="faq-title">
+      <h2 id="faq-title" className="display text-4xl leading-[1.02] md:text-5xl">{title}</h2>
+      <div className="border-t border-[var(--c-line)]">
+        <Faqs
+          m={m}
+          itemClass="faq border-b border-[var(--c-line)] py-6"
+          questionClass="flex items-center justify-between gap-6 text-xl font-semibold"
+          answerClass="mt-3 max-w-2xl text-lg leading-relaxed text-[var(--c-muted)]"
+        />
+      </div>
+    </section>
+  );
+}
+
+export function Footer({ m }: { m: SiteModel }) {
+  return (
+    <footer className="border-t border-[var(--c-line)]">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-[var(--c-muted)] md:px-8">
+        <p className="flex flex-wrap gap-x-5 gap-y-1">
+          <span className="display text-base text-[var(--c-ink)]">{m.name}</span>
+          {m.cityLine && <span>{m.cityLine}</span>}
+          {m.phone && <a href={m.telHref} className="hover:text-[var(--c-ink)]">{m.phone}</a>}
+        </p>
+        <PoweredBy />
+      </div>
+    </footer>
+  );
+}
+
+/** How a visit works. A real sequence, so the steps are numbered. */
+export function Steps({ steps, onDark = false, stacked = false }: { steps: { title: string; body: string }[]; onDark?: boolean; stacked?: boolean }) {
+  return (
+    <ol className={`grid gap-8 ${stacked ? "" : "md:grid-cols-3"}`}>
+      {steps.map((s, i) => (
+        <li key={s.title} className={`border-t-2 pt-5 ${onDark ? "border-white/25" : "border-[var(--c-ink)]"}`}>
+          <span className="display text-5xl text-[var(--c-accent)]">{i + 1}</span>
+          <p className="mt-3 text-xl font-bold">{s.title}</p>
+          <p className={`mt-2 text-[17px] leading-relaxed ${onDark ? "text-white/70" : "text-[var(--c-muted)]"}`}>{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export const VISIT_STEPS = [
+  { title: "Call or send a request", body: "Tell us what's going on, by phone or with the form on this page." },
+  { title: "Pick a time", body: "We'll confirm a time that works for you." },
+  { title: "We come to you", body: "We take a look, talk you through it and get to work." },
+];

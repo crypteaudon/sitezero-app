@@ -17,7 +17,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   hvac: {
     id: "hvac",
     label: "Heating & Air Conditioning",
-    keywords: ["hvac", "heating", "cooling", "air conditioning", "air condition", "a/c", "furnace", "heat pump", "comfort"],
+    keywords: ["hvac", "heating", "cooling", "cool", "air", "air conditioning", "a/c", "furnace", "heat pump", "comfort"],
     placeTypes: ["hvac_contractor"],
     defaultServices: [
       { title: "AC Repair", description: "Diagnosis and repair when your system stops keeping up." },
@@ -36,7 +36,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   plumbing: {
     id: "plumbing",
     label: "Plumbing",
-    keywords: ["plumb", "drain", "sewer", "rooter", "pipe", "water heater", "leak"],
+    keywords: ["plumbing", "plumber", "plumbers", "drain", "drains", "sewer", "rooter", "pipe", "water heater", "leak"],
     placeTypes: ["plumber"],
     defaultServices: [
       { title: "Leak Repair", description: "Finding and fixing leaks before they become water damage." },
@@ -55,7 +55,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   roofing: {
     id: "roofing",
     label: "Roofing",
-    keywords: ["roof", "gutter", "shingle", "storm", "exterior"],
+    keywords: ["roof", "roofing", "roofer", "roofers", "gutter", "gutters", "shingle", "storm", "exteriors"],
     placeTypes: ["roofing_contractor"],
     defaultServices: [
       { title: "Roof Inspections", description: "A close look at shingles, flashing and vents so you know where you stand." },
@@ -74,7 +74,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   electrical: {
     id: "electrical",
     label: "Electrical",
-    keywords: ["electric", "wiring", "electrician", "lighting", "generator", "panel"],
+    keywords: ["electric", "electrical", "electrician", "electricians", "wiring", "lighting", "generator", "generators"],
     placeTypes: ["electrician"],
     defaultServices: [
       { title: "Electrical Repairs", description: "Tracking down outlets, switches and circuits that aren't working." },
@@ -93,7 +93,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   "pest-control": {
     id: "pest-control",
     label: "Pest Control",
-    keywords: ["pest", "termite", "exterminat", "bug", "mosquito", "rodent", "wildlife", "bed bug"],
+    keywords: ["pest", "pests", "termite", "termites", "exterminator", "exterminating", "bug", "bugs", "mosquito", "mosquitoes", "rodent", "wildlife"],
     placeTypes: ["pest_control_service"],
     defaultServices: [
       { title: "General Pest Control", description: "Ants, roaches, spiders and other everyday pests." },
@@ -111,15 +111,30 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   },
 };
 
-/** Best guess at the industry from Google's types, category label and the business name. */
-export function detectIndustry(input: { types?: string[]; category?: string; name?: string }): Industry | null {
+const escape = (k: string) => k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const MATCHERS = Object.values(INDUSTRY_PROFILES).map((p) => ({
+  id: p.id,
+  re: new RegExp(`\\b(${p.keywords.map(escape).join("|")})\\b`, "i"),
+  types: p.placeTypes,
+}));
+
+/**
+ * Best guess at the industry. The business name is the strongest signal (Google has no HVAC
+ * type and tags many HVAC companies as plumbers or electricians), then what the visitor
+ * searched for, then Google's category and types. The visitor can always change it.
+ */
+export function detectIndustry(input: { types?: string[]; category?: string; name?: string; query?: string }): Industry | null {
+  // A name like "Heating, Cooling, Plumbing & Electrical" names several trades; take the first one mentioned.
+  for (const text of [input.name, input.query, input.category]) {
+    if (!text) continue;
+    let best: { id: Industry; at: number } | null = null;
+    for (const m of MATCHERS) {
+      const hit = m.re.exec(text);
+      if (hit && (!best || hit.index < best.at)) best = { id: m.id, at: hit.index };
+    }
+    if (best) return best.id;
+  }
   const types = input.types ?? [];
-  for (const profile of Object.values(INDUSTRY_PROFILES)) {
-    if (profile.placeTypes.some((t) => types.includes(t))) return profile.id;
-  }
-  const haystack = `${input.category ?? ""} ${input.name ?? ""}`.toLowerCase();
-  for (const profile of Object.values(INDUSTRY_PROFILES)) {
-    if (profile.keywords.some((k) => haystack.includes(k))) return profile.id;
-  }
+  for (const m of MATCHERS) if (m.types.some((t) => types.includes(t))) return m.id;
   return null;
 }

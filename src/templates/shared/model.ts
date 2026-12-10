@@ -1,6 +1,14 @@
 import { INDUSTRY_PROFILES } from "@/lib/industries";
+import { STOCK, stockUrl } from "@/lib/stock";
 import type { Review, ServiceItem, Site } from "@/lib/types";
 import { photoUrl } from "@/lib/urls";
+
+export interface Photo {
+  src: string;
+  alt: string;
+  /** True for illustrative stock photos; these are always labeled on the page */
+  stock: boolean;
+}
 
 /** Everything a template needs, with defaults filled in. Templates never read Site directly. */
 export interface SiteModel {
@@ -22,11 +30,15 @@ export interface SiteModel {
   services: ServiceItem[];
   faqs: { q: string; a: string }[];
   areas: string[];
-  photos: string[];
+  /** Hero photo: the business's own first photo, or a labeled stock photo */
+  hero: Photo;
+  /** Up to 3 more photos for service cards and split sections */
+  gallery: Photo[];
   headline?: string;
   subheadline?: string;
   about?: string;
   industryLabel: string;
+  isPreview: boolean;
 }
 
 export function buildModel(site: Site): SiteModel {
@@ -37,11 +49,12 @@ export function buildModel(site: Site): SiteModel {
     const idx = line.indexOf(":");
     return idx > 0 ? { day: line.slice(0, idx), time: line.slice(idx + 1).trim() } : { day: line, time: "" };
   });
-  const areas = site.content.serviceAreas?.length
-    ? site.content.serviceAreas
-    : b.city
-      ? [b.city]
-      : [];
+  const areas = site.content.serviceAreas?.length ? site.content.serviceAreas : b.city ? [b.city] : [];
+
+  const own: Photo[] = (b.photos ?? []).map((p) => ({ src: photoUrl(p, 1600), alt: `${b.name}`, stock: false }));
+  const stock = STOCK[site.industry];
+  const stockPhotos: Photo[] = [stock.hero, ...stock.more].map((s) => ({ src: stockUrl(s.id), alt: s.alt, stock: true }));
+  const photos = [...own, ...stockPhotos];
 
   return {
     slug: site.slug,
@@ -62,10 +75,12 @@ export function buildModel(site: Site): SiteModel {
     services: site.content.services?.length ? site.content.services : profile.defaultServices,
     faqs: profile.faqs,
     areas,
-    photos: (b.photos ?? []).map((p) => photoUrl(p)),
+    hero: photos[0],
+    gallery: photos.slice(1, 4),
     headline: site.content.headline,
     subheadline: site.content.subheadline,
     about: site.content.about,
     industryLabel: profile.label,
+    isPreview: site.status === "preview",
   };
 }

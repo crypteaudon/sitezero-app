@@ -28,7 +28,7 @@ create index if not exists sites_place_id_idx on public.sites (place_id);
 create index if not exists sites_status_idx on public.sites (status);
 
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -47,6 +47,7 @@ create table if not exists public.generator_leads (
   created_at timestamptz not null default now()
 );
 create index if not exists generator_leads_email_idx on public.generator_leads (email);
+create index if not exists generator_leads_site_slug_idx on public.generator_leads (site_slug);
 
 -- Plan choices from the claim page, until Stripe checkout is connected.
 create table if not exists public.claim_intents (
@@ -57,6 +58,7 @@ create table if not exists public.claim_intents (
   outbound boolean not null default false,
   created_at timestamptz not null default now()
 );
+create index if not exists claim_intents_site_slug_idx on public.claim_intents (site_slug);
 
 alter table public.sites enable row level security;
 alter table public.generator_leads enable row level security;

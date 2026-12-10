@@ -49,9 +49,13 @@ src/lib/
   sites.ts                   data access (Supabase or in-memory), cached reads, preview creation
   plans.ts                   tiers and prices ($47 / $97 / $247; setup $297 / $497 / $597)
   demo-data.ts               fictional sample businesses
+src/lib/stock.ts             illustrative Unsplash photos per trade (used only when a business has no photos)
 src/templates/
+  kit.tsx                    shared modern sections driven by a per-template Theme (colors, fonts, radius)
   hvac.tsx, plumbing.tsx, roofing.tsx, electrical.tsx, pest-control.tsx
-  shared/                    model builder, preview bar, request form, contact details, JSON-LD
+                             each sets its Theme and adds its trade's signature section
+  shared/                    model builder, preview bar, request form, contact details, JSON-LD, pest drawings
+public/samples/              screenshots of the sample sites, used on /start
 supabase/schema.sql          tables: sites, generator_leads, claim_intents (idempotent)
 ```
 
@@ -62,12 +66,15 @@ supabase/schema.sql          tables: sites, generator_leads, claim_intents (idem
 - Default service lists and FAQs are generic and editable (`content.services`).
 - Sample sites are always labeled as fictional, and their sample reviews are labeled too.
 - Previews are `noindex` until claimed.
+- Stock photos (Unsplash License) only fill in when the business has no Google photos, and each one
+  carries an "Illustrative photo" label.
 
 ## Adding an industry
 
 1. Add the id to `INDUSTRIES` in `src/lib/types.ts`.
 2. Add a profile in `src/lib/industries.ts` (keywords, Google types, services, FAQs).
-3. Build `src/templates/<id>.tsx` (start from the closest existing one; reuse `shared/`).
+3. Build `src/templates/<id>.tsx` (start from the closest one: set a Theme, reuse `kit.tsx`, add one signature section).
+   Add stock photos for it in `src/lib/stock.ts`.
 4. Register it in `src/templates/index.ts` and add a sample to `src/lib/demo-data.ts`.
 
 ## Deploy (Vercel)

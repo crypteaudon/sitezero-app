@@ -69,7 +69,7 @@ export function Generator() {
   }
 
   return (
-    <div className="w-full max-w-2xl">
+    <div className="w-full">
       {step === "search" && (
         <>
           <form onSubmit={runSearch} role="search" className="flex flex-col gap-3 sm:flex-row">
@@ -82,7 +82,7 @@ export function Generator() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Business name and city"
               autoComplete="organization"
-              className="min-w-0 flex-1 rounded-xl border-2 border-white/20 bg-white px-5 py-4 text-lg text-navy placeholder:text-muted/70 focus:border-volt focus:outline-none"
+              className="min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-5 py-4 text-lg text-navy placeholder:text-muted/70 focus:border-electric focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
@@ -93,25 +93,25 @@ export function Generator() {
             </button>
           </form>
 
-          {error && <p role="alert" className="mt-4 text-volt">{error}</p>}
+          {error && <p role="alert" className="mt-4 font-semibold text-warning">{error}</p>}
 
           {results && results.length > 0 && (
-            <ul className="mt-6 divide-y divide-white/10 overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/15" aria-label="Matching businesses">
+            <ul className="mt-5 divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line" aria-label="Matching businesses">
               {results.map((r) => (
                 <li key={r.placeId}>
                   <button
                     type="button"
                     onClick={() => pick(r)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-white/10"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-sky"
                   >
                     <span>
-                      <span className="block text-lg font-semibold text-white">{r.name}</span>
-                      <span className="block text-sm text-white/65">{r.address}</span>
+                      <span className="block text-lg font-semibold text-navy">{r.name}</span>
+                      <span className="block text-sm text-muted">{r.address}</span>
                     </span>
                     {r.rating ? (
-                      <span className="shrink-0 text-sm text-white/80">
+                      <span className="shrink-0 text-sm font-semibold text-navy">
                         ★ {r.rating.toFixed(1)}
-                        {r.reviewCount ? ` (${r.reviewCount})` : ""}
+                        {r.reviewCount ? ` (${r.reviewCount.toLocaleString("en-US")})` : ""}
                       </span>
                     ) : null}
                   </button>
@@ -123,7 +123,7 @@ export function Generator() {
       )}
 
       {step === "details" && picked && (
-        <form onSubmit={build} className="rounded-2xl bg-white p-6 text-navy md:p-8">
+        <form onSubmit={build} className="text-navy">
           <p className="text-sm text-muted">Building a site for</p>
           <p className="text-2xl font-extrabold">{picked.name}</p>
           <p className="text-muted">{picked.address}</p>
@@ -201,15 +201,15 @@ function BuildSequence({ name }: { name: string }) {
   }, [steps.length]);
 
   return (
-    <div role="status" aria-live="polite" className="rounded-2xl bg-white/5 p-6 ring-1 ring-white/15 md:p-8">
-      <p className="text-2xl font-extrabold text-white">Building your site…</p>
+    <div role="status" aria-live="polite">
+      <p className="text-2xl font-extrabold text-navy">Building your site…</p>
       <ol className="mt-6 space-y-4">
         {steps.map((s, i) => (
-          <li key={s} className={`flex items-center gap-3 text-lg ${i < done ? "text-white" : "text-white/40"}`}>
+          <li key={s} className={`flex items-center gap-3 text-lg ${i < done ? "text-navy" : "text-muted/60"}`}>
             <span
               aria-hidden="true"
               className={`grid h-7 w-7 place-items-center rounded-full text-sm font-bold ${
-                i < done ? "bg-volt text-navy" : "ring-2 ring-white/25"
+                i < done ? "bg-electric text-white" : "ring-2 ring-line"
               }`}
             >
               {i < done ? "✓" : ""}
