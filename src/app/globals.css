@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* SiteZero brand tokens (see "SiteZero Brand Decisions"). Customer templates set their own. */
+@theme {
+  --color-electric: #2563ff;
+  --color-electric-deep: #1d4ed8;
+  --color-navy: #0b1b3f;
+  --color-volt: #5ce1ff;
+  --color-sky: #e8efff;
+  --color-surface: #f4f7ff;
+  --color-muted: #4a5878;
+  --color-line: #d5def2;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --font-brand: "Archivo", system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #2563ff;
+  outline-offset: 2px;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* SiteZero preview bar shown on top of unclaimed customer sites */
+.sz-bar {
+  background: #0b1b3f;
+  color: #fff;
+  font-family: "Archivo", system-ui, sans-serif;
+}
+.sz-bar-btn {
+  display: inline-block;
+  border-radius: 12px;
+  background: #2563ff;
+  color: #fff;
+  font-weight: 700;
+  padding: 0.4rem 0.9rem;
+  white-space: nowrap;
+}
+.sz-bar-btn:hover {
+  background: #1d4ed8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

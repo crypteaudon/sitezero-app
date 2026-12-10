@@ -1,0 +1,215 @@
+import "server-only";
+import { cacheLife, cacheTag, updateTag } from "next/cache";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { config, hasSupabase } from "./config";
+import { DEMO_SITES } from "./demo-data";
+import type { BusinessData, Industry, Site, SiteContent, SiteSource, SiteStatus } from "./types";
+import { isIndustry } from "./types";
+
+// ---------------------------------------------------------------------------
+// Storage. Supabase when configured, otherwise an in-memory store (demo mode).
+// Sample sites (slug "demo-*") always come from code so they work everywhere.
+// ---------------------------------------------------------------------------
+
+interface SiteRow {
+  id: string;
+  slug: string;
+  status: SiteStatus;
+  industry: string;
+  source: SiteSource;
+  place_id: string | null;
+  owner_email: string | null;
+  business: BusinessData;
+  content: SiteContent | null;
+  custom_domain: string | null;
+  claim_token: string | null;
+  preview_expires_at: string | null;
+  created_at: string;
+}
+
+let client: SupabaseClient | null = null;
+function db(): SupabaseClient {
+  client ??= createClient(config.supabaseUrl, config.supabaseServiceKey, {
+    auth: { persistSession: false },
+  });
+  return client;
+}
+
+const memory = globalThis as unknown as { __sitezeroSites?: Map<string, SiteRow> };
+function memoryStore(): Map<string, SiteRow> {
+  memory.__sitezeroSites ??= new Map();
+  return memory.__sitezeroSites;
+}
+
+function toSite(row: SiteRow): Site {
+  return {
+    id: row.id,
+    slug: row.slug,
+    status: row.status,
+    industry: isIndustry(row.industry) ? row.industry : "hvac",
+    source: row.source,
+    business: row.business,
+    content: row.content ?? {},
+    customDomain: row.custom_domain,
+    previewExpiresAt: row.preview_expires_at,
+    createdAt: row.created_at,
+  };
+}
+
+const COLUMNS =
+  "id,slug,status,industry,source,place_id,owner_email,business,content,custom_domain,claim_token,preview_expires_at,created_at";
+
+async function findRow(column: "slug" | "custom_domain" | "place_id", value: string): Promise<SiteRow | null> {
+  if (!hasSupabase()) {
+    const key = column === "slug" ? "slug" : column;
+    for (const row of memoryStore().values()) if (row[key] === value) return row;
+    return null;
+  }
+  const { data, error } = await db().from("sites").select(COLUMNS).eq(column, value).maybeSingle();
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return (data as SiteRow | null) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Reads (cached; invalidated with the site's tag when it changes)
+// ---------------------------------------------------------------------------
+
+export const siteTag = (slug: string) => `site:${slug}`;
+
+export async function getSiteBySlug(slug: string): Promise<Site | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(siteTag(slug));
+
+  const demo = DEMO_SITES.find((s) => s.slug === slug);
+  if (demo) return demo;
+  const row = await findRow("slug", slug);
+  return row ? toSite(row) : null;
+}
+
+export async function getSiteByDomain(domain: string): Promise<Site | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`domain:${domain}`);
+
+  const row = await findRow("custom_domain", domain.toLowerCase().replace(/^www\./, ""));
+  if (row) cacheTag(siteTag(row.slug));
+  return row ? toSite(row) : null;
+}
+
+/** For the claim page: checks an outbound claim token without caching it. */
+export async function checkClaimToken(slug: string, token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const row = await findRow("slug", slug);
+  return Boolean(row?.claim_token && row.claim_token === token);
+}
+
+// ---------------------------------------------------------------------------
+// Writes
+// ---------------------------------------------------------------------------
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48)
+    .replace(/-+$/g, "");
+}
+
+async function uniqueSlug(base: string): Promise<string> {
+  const root = base || "site";
+  for (let i = 0; i < 50; i++) {
+    const candidate = i === 0 ? root : `${root}-${i + 1}`;
+    if (candidate.startsWith("demo-")) continue;
+    if (!(await findRow("slug", candidate))) return candidate;
+  }
+  return `${root}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+export interface CreateSiteInput {
+  placeId: string | null;
+  industry: Industry;
+  business: BusinessData;
+  ownerEmail: string;
+  source: Exclude<SiteSource, "demo">;
+}
+
+/**
+ * Creates a preview site, or reuses the existing preview for the same Google place.
+ * Returns the slug.
+ */
+export async function createPreviewSite(input: CreateSiteInput): Promise<string> {
+  if (input.placeId) {
+    const existing = await findRow("place_id", input.placeId);
+    if (existing && existing.status === "preview") {
+      await saveRow({ ...existing, owner_email: input.ownerEmail, industry: input.industry, business: input.business });
+      updateTag(siteTag(existing.slug));
+      return existing.slug;
+    }
+    if (existing) return existing.slug;
+  }
+
+  const slug = await uniqueSlug(slugify(input.business.name));
+  const now = new Date();
+  const expires = new Date(now.getTime() + config.previewDays * 86_400_000);
+
+  const row: SiteRow = {
+    id: crypto.randomUUID(),
+    slug,
+    status: "preview",
+    industry: input.industry,
+    source: input.source,
+    place_id: input.placeId,
+    owner_email: input.ownerEmail,
+    business: input.business,
+    content: {},
+    custom_domain: null,
+    claim_token: input.source === "outbound" ? crypto.randomUUID().replace(/-/g, "") : null,
+    preview_expires_at: expires.toISOString(),
+    created_at: now.toISOString(),
+  };
+  await saveRow(row, true);
+  updateTag(siteTag(slug));
+  return slug;
+}
+
+async function saveRow(row: SiteRow, isNew = false): Promise<void> {
+  if (!hasSupabase()) {
+    memoryStore().set(row.id, row);
+    return;
+  }
+  const { error } = isNew
+    ? await db().from("sites").insert(row)
+    : await db().from("sites").update(row).eq("id", row.id);
+  if (error) throw new Error(`Supabase: ${error.message}`);
+}
+
+/** Records a generator sign-up (email gate). Kept separate from sites for the nurture sequence. */
+export async function recordLead(lead: { email: string; slug: string; placeId: string | null }): Promise<void> {
+  if (!hasSupabase()) return;
+  const { error } = await db()
+    .from("generator_leads")
+    .insert({ email: lead.email, site_slug: lead.slug, place_id: lead.placeId });
+  if (error) console.error("generator_leads insert failed:", error.message);
+}
+
+/** Records which plan someone chose on the claim page, until Stripe checkout is wired in. */
+export async function recordClaimIntent(intent: {
+  slug: string;
+  plan: string;
+  doneForYou: boolean;
+  outbound: boolean;
+}): Promise<void> {
+  if (!hasSupabase()) return;
+  const { error } = await db().from("claim_intents").insert({
+    site_slug: intent.slug,
+    plan: intent.plan,
+    done_for_you: intent.doneForYou,
+    outbound: intent.outbound,
+  });
+  if (error) console.error("claim_intents insert failed:", error.message);
+}

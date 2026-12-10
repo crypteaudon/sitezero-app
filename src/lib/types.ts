@@ -1,0 +1,75 @@
+export const INDUSTRIES = [
+  "hvac",
+  "plumbing",
+  "roofing",
+  "electrical",
+  "pest-control",
+] as const;
+
+export type Industry = (typeof INDUSTRIES)[number];
+
+export function isIndustry(value: unknown): value is Industry {
+  return typeof value === "string" && (INDUSTRIES as readonly string[]).includes(value);
+}
+
+export type SiteStatus = "preview" | "active" | "cancelled";
+export type SiteSource = "inbound" | "outbound" | "demo";
+
+export interface Review {
+  author: string;
+  rating: number;
+  text: string;
+  /** e.g. "2 months ago", as Google reports it */
+  when?: string;
+}
+
+/** Facts about the business. Only real, sourced data goes here (Google Business Profile or the owner). */
+export interface BusinessData {
+  name: string;
+  phone?: string;
+  email?: string;
+  formattedAddress?: string;
+  street?: string;
+  city?: string;
+  region?: string;
+  postalCode?: string;
+  rating?: number;
+  reviewCount?: number;
+  /** One line per day, e.g. "Monday: 8:00 AM – 5:00 PM" */
+  hours?: string[];
+  reviews?: Review[];
+  /** Google Places photo resource names; served through /api/photo */
+  photos?: string[];
+  googleMapsUri?: string;
+  lat?: number;
+  lng?: number;
+  /** Google's category label, e.g. "Plumber" */
+  category?: string;
+}
+
+export interface ServiceItem {
+  title: string;
+  description: string;
+}
+
+/** Owner-editable content. Anything left empty falls back to the industry defaults. */
+export interface SiteContent {
+  headline?: string;
+  subheadline?: string;
+  about?: string;
+  services?: ServiceItem[];
+  serviceAreas?: string[];
+}
+
+export interface Site {
+  id: string;
+  slug: string;
+  status: SiteStatus;
+  industry: Industry;
+  source: SiteSource;
+  business: BusinessData;
+  content: SiteContent;
+  customDomain?: string | null;
+  previewExpiresAt?: string | null;
+  createdAt: string;
+}

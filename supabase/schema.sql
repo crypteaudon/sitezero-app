@@ -1,0 +1,63 @@
+-- SiteZero app schema. Idempotent: safe to run again in the Supabase SQL editor.
+-- The app uses the service role key on the server only; RLS is on with no public policies.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.sites (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  status text not null default 'preview' check (status in ('preview', 'active', 'cancelled')),
+  industry text not null,
+  source text not null default 'inbound' check (source in ('inbound', 'outbound')),
+  place_id text,
+  owner_email text,
+  business jsonb not null,
+  content jsonb not null default '{}'::jsonb,
+  custom_domain text unique,
+  claim_token text,
+  plan text check (plan in ('site', 'leads', 'ai')),
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  ghl_location_id text,
+  preview_expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists sites_place_id_idx on public.sites (place_id);
+create index if not exists sites_status_idx on public.sites (status);
+
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end $$;
+
+drop trigger if exists sites_touch on public.sites;
+create trigger sites_touch before update on public.sites
+  for each row execute function public.touch_updated_at();
+
+-- Email gate on the generator. Feeds the nurture sequence.
+create table if not exists public.generator_leads (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  site_slug text not null references public.sites (slug) on delete cascade,
+  place_id text,
+  created_at timestamptz not null default now()
+);
+create index if not exists generator_leads_email_idx on public.generator_leads (email);
+
+-- Plan choices from the claim page, until Stripe checkout is connected.
+create table if not exists public.claim_intents (
+  id uuid primary key default gen_random_uuid(),
+  site_slug text not null references public.sites (slug) on delete cascade,
+  plan text not null,
+  done_for_you boolean not null default false,
+  outbound boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.sites enable row level security;
+alter table public.generator_leads enable row level security;
+alter table public.claim_intents enable row level security;
