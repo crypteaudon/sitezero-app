@@ -76,7 +76,7 @@ export const INDUSTRY_PROFILES: Record<Industry, IndustryProfile> = {
   decks: {
     id: "decks",
     label: "Decks & Patios",
-    keywords: ["deck", "decks", "decking", "patio cover", "patio covers", "pergola", "pergolas", "porch", "porches", "screened"],
+    keywords: ["deck", "decks", "decking", "outdoor living", "patio cover", "patio covers", "pergola", "pergolas", "porch", "porches", "screened"],
     placeTypes: [],
     defaultServices: [
       { title: "New Decks", description: "Wood and composite decks designed around how you use the yard." },
