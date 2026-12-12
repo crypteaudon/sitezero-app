@@ -281,7 +281,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   "junk-removal": {
     copy: {
       cta: "Get a pickup quote",
-      headline: (c) => `Point at it. We'll haul it${c ? ` out of ${c}` : " away"}.`,
+      headline: (c) => `Clear the clutter${c ? ` in ${c}` : ""}. We'll do the lifting.`,
       sub: "Furniture, appliances, cleanouts and debris, with the lifting done for you.",
       servicesTitle: "What we haul",
       servicesIntro: "Single items, whole rooms and everything in between.",
