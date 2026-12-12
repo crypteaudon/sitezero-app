@@ -38,6 +38,10 @@ Customer sites are single pages for now, so every path on a customer host shows 
 
 ```
 src/proxy.ts                 host-based routing
+src/app/(marketing)/         marketing site: home, start (generator), pricing, examples, faq,
+                             contact, audit, privacy, terms; shared nav, footer and support chat
+src/lib/marketing.ts         marketing copy, FAQs and TESTIMONIALS (real quotes only; hidden while empty)
+src/lib/inbox.ts             saves contact/chat messages and audit requests
 src/app/start/               generator page, client flow, server actions (search, create)
 src/app/s/[site]/page.tsx    renders any customer site (slug, or @domain for custom domains)
 src/app/claim/[slug]/        plan picker; records the choice until Stripe is connected
@@ -56,7 +60,7 @@ src/templates/
                              each sets its Theme and adds its trade's signature section
   shared/                    model builder, preview bar, request form, contact details, JSON-LD, pest drawings
 public/samples/              screenshots of the sample sites, used on /start
-supabase/schema.sql          tables: sites, generator_leads, claim_intents (idempotent)
+supabase/schema.sql          tables: sites, generator_leads, claim_intents, contact_messages, audit_requests
 ```
 
 ## Content rules (don't break these)
@@ -86,6 +90,10 @@ supabase/schema.sql          tables: sites, generator_leads, claim_intents (idem
 4. Customer custom domains are added to the same Vercel project (API: `POST /v10/projects/{id}/domains`).
 
 ## Not built yet
+
+- Legal pages (/privacy, /terms) are drafts for a lawyer to review; terms assume Georgia law.
+- Support chat stores messages for email replies; swap in the GoHighLevel chat widget when ready.
+- The audit page collects requests; the automated audit scorer comes later.
 
 - Stripe Checkout + webhook (claim page currently saves the plan choice to `claim_intents`).
 - On payment: set `status = 'active'`, create the GoHighLevel sub-account, embed GHL form/chat/booking.

@@ -1,0 +1,119 @@
+// Copy and content for the SiteZero marketing pages. Keep every claim true:
+// no invented customer counts, stats, logos or testimonials.
+
+export interface Testimonial {
+  quote: string;
+  name: string;
+  business: string;
+  city: string;
+}
+
+/**
+ * Real customer quotes only, each with the customer's permission to be quoted.
+ * The testimonials section stays hidden while this list is empty.
+ */
+export const TESTIMONIALS: Testimonial[] = [];
+
+export const TRADES_LIVE = ["HVAC", "Plumbing", "Roofing", "Electrical", "Pest control"];
+
+export const TRADES_NEXT = [
+  "Landscaping",
+  "Garage doors",
+  "Carpet cleaning",
+  "Painting",
+  "House cleaning",
+  "Handyman",
+  "Tree service",
+  "Pool service",
+  "Pressure washing",
+  "Auto detailing",
+  "Accounting & CPAs",
+];
+
+export const HOW_IT_WORKS = [
+  {
+    title: "Type your business name",
+    body: "We find your Google listing and pull in your phone, hours, rating and reviews.",
+  },
+  {
+    title: "Add your email",
+    body: "So we can send you the link. No card, no sales call.",
+  },
+  {
+    title: "See your site, then claim it",
+    body: "A finished site with a design made for your trade. Pick a plan when you're ready to go live.",
+  },
+];
+
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
+export const FAQ_GENERAL: FaqItem[] = [
+  {
+    q: "What is SiteZero?",
+    a: "SiteZero builds websites for local service businesses from their Google listing. You see your finished site first, and only pay if you want to keep it.",
+  },
+  {
+    q: "Is the preview really free?",
+    a: "Yes. Building and viewing your preview is free and doesn't need a card. You only pay when you claim the site and choose a plan.",
+  },
+  {
+    q: "Where does the information on my site come from?",
+    a: "From your public Google Business Profile: your name, phone number, address, hours, rating, reviews and photos. If something's out of date there, it will be on the preview too, and you can change it before going live.",
+  },
+  {
+    q: "Which trades do you build sites for?",
+    a: "HVAC, plumbing, roofing, electrical and pest control today, each with its own design. More trades are on the way.",
+  },
+  {
+    q: "Can I change things on my site?",
+    a: "Yes. You can update your services, service areas, photos and wording. If you'd rather we do it, add the done-for-you option when you claim your site.",
+  },
+  {
+    q: "What happens to my preview if I don't claim it?",
+    a: "It stays online for 14 days and is hidden from search engines. After that it goes offline. If you'd like it removed sooner, send us a message.",
+  },
+];
+
+export const FAQ_BILLING: FaqItem[] = [
+  {
+    q: "Is there a contract?",
+    a: "No. Monthly plans have no contract and you can cancel anytime. If you pay yearly, you get 12 months for the price of 10.",
+  },
+  {
+    q: "Is there a setup fee?",
+    a: "Not if you claim a site we already built for you. If you'd like us to customize it for you first (your photos, services and service areas), there's a one-time fee that depends on your plan.",
+  },
+  {
+    q: "Do I own my domain?",
+    a: "Yes. Your domain is registered in your name. You can also connect a domain you already have.",
+  },
+  {
+    q: "What happens if I cancel?",
+    a: "Your site goes offline at the end of your billing period. Your domain stays yours.",
+  },
+  {
+    q: "Can I switch plans later?",
+    a: "Yes. You can move up or down between plans at any time.",
+  },
+];
+
+export const AUDIT_CHECKS = [
+  { title: "Speed", body: "How fast your site loads on a phone, where most of your customers are." },
+  { title: "Mobile", body: "Whether buttons, text and your phone number work well on a small screen." },
+  { title: "Search basics", body: "Titles, descriptions and business details that help Google understand your site." },
+  { title: "Reviews", body: "Whether your Google rating and reviews show up where customers can see them." },
+  { title: "Lead capture", body: "How easy it is to call you or send a request from any page." },
+  { title: "Booking", body: "Whether customers can request a time without waiting on a callback." },
+];
+
+/** Contact form topics (key -> label stored with the message). */
+export const TOPICS = {
+  question: "A question about SiteZero",
+  preview: "Help with my preview or claim",
+  remove: "Remove a preview of my business",
+  billing: "Billing",
+  other: "Something else",
+} as const;

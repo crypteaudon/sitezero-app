@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AUDIT_CHECKS } from "@/lib/marketing";
+import { Heading, Lede, wide } from "../_components/ui";
+import { AuditForm } from "./AuditForm";
+
+export const metadata: Metadata = {
+  title: "Free website audit | SiteZero",
+  description: "Find out how your business website does on speed, mobile, search basics, reviews, lead capture and booking.",
+};
+
+export default function AuditPage() {
+  return (
+    <>
+      <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 md:px-8 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <Heading as="h1">Is your website costing you calls?</Heading>
+          <Lede className="mt-6">
+            Get a free audit of your current website. We check the things that decide whether a visitor calls you or the next
+            company on Google.
+          </Lede>
+        </div>
+        <div className="rounded-[24px] bg-white p-6 shadow-[0_20px_50px_-24px_rgba(11,27,63,.35)] ring-1 ring-line md:p-9">
+          <AuditForm />
+          <p className="mt-4 text-sm text-muted">Free. We&apos;ll only use your email to send the audit and follow up about it.</p>
+        </div>
+      </section>
+
+      <section className="bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+          <Heading>What we check</Heading>
+          <ul className="mt-12 grid gap-px overflow-hidden rounded-[24px] bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {AUDIT_CHECKS.map((c) => (
+              <li key={c.title} className="bg-white p-8">
+                <p className="text-2xl font-extrabold" style={wide}>
+                  {c.title}
+                </p>
+                <p className="mt-3 text-[17px] leading-relaxed text-muted">{c.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-20 md:px-8">
+        <div className="grid gap-8 rounded-[24px] bg-navy p-8 text-white md:grid-cols-[1.4fr_1fr] md:p-12">
+          <div>
+            <h2 className="text-4xl font-extrabold tracking-[-0.03em]" style={wide}>
+              Don&apos;t want to wait?
+            </h2>
+            <p className="mt-4 text-lg text-white/75">See what a new SiteZero site would look like for your business, built from your Google listing in about a minute.</p>
+          </div>
+          <div className="self-center md:justify-self-end">
+            <Link href="/start" className="inline-flex rounded-xl bg-white px-6 py-4 text-lg font-bold text-navy hover:bg-sky">
+              See my site rebuilt
+            </Link>
+          </div>
+        </div>
+      </section>
+
+    </>
+  );
+}

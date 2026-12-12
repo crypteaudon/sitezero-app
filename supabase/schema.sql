@@ -63,3 +63,26 @@ create index if not exists claim_intents_site_slug_idx on public.claim_intents (
 alter table public.sites enable row level security;
 alter table public.generator_leads enable row level security;
 alter table public.claim_intents enable row level security;
+
+-- Marketing site: contact form and support chat messages.
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  business text,
+  topic text not null,
+  message text not null,
+  source text not null default 'contact' check (source in ('contact', 'chat')),
+  created_at timestamptz not null default now()
+);
+
+-- Marketing site: "audit your website" requests.
+create table if not exists public.audit_requests (
+  id uuid primary key default gen_random_uuid(),
+  website text not null,
+  email text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.contact_messages enable row level security;
+alter table public.audit_requests enable row level security;
