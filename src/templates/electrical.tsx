@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
+import { HeroQuote } from "./styles/layouts";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
@@ -59,13 +60,15 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
-            <a href="#contact" className="rounded-[10px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-white">Schedule service</a>
           </div>
           <TrustStrip m={m} className="mt-8" />
         </div>
         <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
-          <div aria-hidden="true" className="offset-in absolute -bottom-4 -right-4 h-full w-full rounded-[20px] bg-[#FFD60A] md:-bottom-6 md:-right-6" />
-          <Img photo={m.hero} eager className="aspect-[4/5] rounded-[20px]" labelPos="tl" />
+          <div className="relative">
+            <div aria-hidden="true" className="offset-in absolute -bottom-4 -right-4 h-full w-full rounded-[20px] bg-[#FFD60A] md:-bottom-6 md:-right-6" />
+            <Img photo={m.hero} eager className="aspect-[4/5] rounded-[20px] md:aspect-[6/5]" labelPos="tl" />
+          </div>
+          <HeroQuote m={m} title="Schedule service" className="relative z-10 mx-3 -mt-20 md:mx-8 md:-mt-24" />
         </div>
       </section>
 

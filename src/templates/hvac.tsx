@@ -1,7 +1,25 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
+import { HeroQuote } from "./styles/layouts";
+import {
+  About,
+  Areas,
+  CallButton,
+  Contact,
+  FactsBar,
+  Faq,
+  Footer,
+  Header,
+  Img,
+  Reviews,
+  SectionTitle,
+  Shell,
+  Steps,
+  TrustStrip,
+  VISIT_STEPS,
+  type Theme,
+} from "./kit";
 
 // "Comfort": heating and cooling, told with a cool-to-warm spectrum. The hero carries a
 // thermostat-style control, and services are split into a cool side and a warm side.
@@ -57,31 +75,37 @@ export default function HvacTemplate({ site }: { site: Site }) {
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
-          <h1 className="display mt-6 text-5xl leading-[0.98] md:text-7xl">
-            {m.headline ?? `Heating and cooling for ${m.city ?? "your"} homes.`}
-          </h1>
-          <div className="draw-x mt-6 h-1.5 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${COOL}, ${WARM})`, "--d": "300ms" } as CSSProperties} aria-hidden="true" />
+          <h1 className="display mt-6 text-5xl leading-[0.98] md:text-7xl">{m.headline ?? `Heating and cooling for ${m.city ?? "your"} homes.`}</h1>
+          <div
+            className="draw-x mt-6 h-1.5 w-40 rounded-full"
+            style={{ background: `linear-gradient(90deg, ${COOL}, ${WARM})`, "--d": "300ms" } as CSSProperties}
+            aria-hidden="true"
+          />
           <p className="mt-6 max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">
             {m.subheadline ?? `${m.name} keeps your home comfortable all year, from summer AC repairs to winter furnace calls.`}
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
-            <a href="#contact" className="rounded-[13px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-[var(--c-surface)]">Request a visit</a>
           </div>
           <TrustStrip m={m} className="mt-8" />
         </div>
         <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
-          <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px] md:aspect-[5/6]" labelPos="tl" />
-          <div className="float-med absolute -bottom-6 left-4 md:-left-10 md:bottom-10">
+          <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px] md:aspect-[6/5]" labelPos="tl" />
+          <div className="float-med absolute -left-2 top-14 md:-left-10 md:top-16">
             <ComfortDial />
           </div>
+          <HeroQuote m={m} title="Book a visit" className="relative z-10 mx-3 -mt-20 md:mx-8 md:-mt-24" />
         </div>
       </section>
 
       <FactsBar m={m} />
 
       <section id="services" className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="services-title">
-        <SectionTitle id="services-title" title="Cooling, heating and everything in between" intro="Repairs, new systems and regular maintenance for your home." />
+        <SectionTitle
+          id="services-title"
+          title="Cooling, heating and everything in between"
+          intro="Repairs, new systems and regular maintenance for your home."
+        />
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           {[
             { label: "Cooling", items: cooling, color: COOL, tint: "#EAF3FC" },
@@ -89,21 +113,21 @@ export default function HvacTemplate({ site }: { site: Site }) {
           ]
             .filter((col) => col.items.length > 0)
             .map((col) => (
-            <div key={col.label} className="rounded-[22px] p-7 md:p-9" style={{ background: col.tint }} data-reveal>
-              <h3 className="flex items-center gap-3 text-2xl font-extrabold">
-                <span className="h-3 w-3 rounded-full" style={{ background: col.color }} aria-hidden="true" />
-                {col.label}
-              </h3>
-              <ul className="mt-6 divide-y divide-black/10">
-                {col.items.map((s) => (
-                  <li key={s.title} className="py-5">
-                    <p className="text-lg font-bold">{s.title}</p>
-                    <p className="mt-1 text-[var(--c-muted)]">{s.description}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+              <div key={col.label} className="rounded-[22px] p-7 md:p-9" style={{ background: col.tint }} data-reveal>
+                <h3 className="flex items-center gap-3 text-2xl font-extrabold">
+                  <span className="h-3 w-3 rounded-full" style={{ background: col.color }} aria-hidden="true" />
+                  {col.label}
+                </h3>
+                <ul className="mt-6 divide-y divide-black/10">
+                  {col.items.map((s) => (
+                    <li key={s.title} className="py-5">
+                      <p className="text-lg font-bold">{s.title}</p>
+                      <p className="mt-1 text-[var(--c-muted)]">{s.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
         </div>
       </section>
 

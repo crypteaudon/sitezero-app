@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
+import { HeroQuote } from "./styles/layouts";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
@@ -41,27 +42,31 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
           overlay="linear-gradient(100deg, rgba(10,42,51,.94) 0%, rgba(10,42,51,.82) 45%, rgba(10,42,51,.25) 100%)"
           labelPos="under-header"
         />
-        <div className="mx-auto max-w-7xl px-5 pb-24 pt-36 md:px-8 md:pb-32 md:pt-48" data-reveal>
-          <h1 className="display mt-6 max-w-4xl text-5xl leading-[0.98] md:text-[5.5rem]">
-            {m.headline ?? `${m.city ? `${m.city}'s` : "Your"} plumber for leaks, clogs and everything in between.`}
-          </h1>
-          <p className="mt-6 max-w-xl text-xl leading-relaxed text-white/80">
-            {m.subheadline ?? `Call ${m.name} and talk to someone who can help.`}
-            {m.open24h ? " We pick up day and night, every day of the week." : ""}
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <CallButton m={m} />
-            <a href="#contact" className="rounded-[11px] bg-white/10 px-6 py-4 text-lg font-bold ring-1 ring-white/30 backdrop-blur hover:bg-white/20">
-              Request a plumber
-            </a>
+        <div className="mx-auto grid max-w-7xl items-end gap-10 px-5 pb-20 pt-36 md:px-8 md:pb-28 md:pt-44 lg:grid-cols-[1.35fr_1fr]">
+          <div data-reveal>
+            <h1 className="display mt-6 max-w-4xl text-5xl leading-[0.98] md:text-7xl xl:text-[5.25rem]">
+              {m.headline ?? `${m.city ? `${m.city}'s` : "Your"} plumber for leaks, clogs and everything in between.`}
+            </h1>
+            <p className="mt-6 max-w-xl text-xl leading-relaxed text-white/80">
+              {m.subheadline ?? `Call ${m.name} and talk to someone who can help.`}
+              {m.open24h ? " We pick up day and night, every day of the week." : ""}
+            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <CallButton m={m} />
+            </div>
+            <TrustStrip m={m} tone="dark" className="mt-8" />
           </div>
-          <TrustStrip m={m} tone="dark" className="mt-8" />
+          <div data-reveal style={{ "--d": "140ms" } as CSSProperties}>
+            <HeroQuote m={m} title="Request a plumber" />
+          </div>
         </div>
       </section>
 
       {m.open24h && (
         <div className="bg-[#C27A44] text-white">
-          <p className="mx-auto max-w-7xl px-5 py-3 text-center text-[15px] font-semibold md:px-8">Open 24 hours, 7 days a week{m.phone ? `: call ${m.phone}` : ""}</p>
+          <p className="mx-auto max-w-7xl px-5 py-3 text-center text-[15px] font-semibold md:px-8">
+            Open 24 hours, 7 days a week{m.phone ? `: call ${m.phone}` : ""}
+          </p>
         </div>
       )}
 
@@ -72,7 +77,11 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
             <span aria-hidden="true" className="copper-line absolute bottom-6 left-[13px] top-2 w-[6px] rounded-full" style={{ background: COPPER }} />
             {m.services.map((s, i) => (
               <li key={s.title} className="relative pb-9 last:pb-0">
-                <span aria-hidden="true" className="play-pop absolute -left-12 top-1 grid h-8 w-8 place-items-center rounded-full bg-white ring-[5px] ring-[#C27A44]" style={{ "--d": `${250 + i * 220}ms` } as CSSProperties}>
+                <span
+                  aria-hidden="true"
+                  className="play-pop absolute -left-12 top-1 grid h-8 w-8 place-items-center rounded-full bg-white ring-[5px] ring-[#C27A44]"
+                  style={{ "--d": `${250 + i * 220}ms` } as CSSProperties}
+                >
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0E9FD8]" />
                 </span>
                 <div className="play-pop" style={{ "--d": `${300 + i * 220}ms` } as CSSProperties}>

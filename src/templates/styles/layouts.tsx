@@ -74,12 +74,12 @@ export function ServiceTitle({ s }: { s: SiteModel["services"][number] }) {
 }
 
 /** A short "call me back" form for the hero of urgent trades. */
-export function HeroQuote({ m, copy, className = "" }: { m: SiteModel; copy: TradeCopy; className?: string }) {
+export function HeroQuote({ m, copy, title, className = "" }: { m: SiteModel; copy?: TradeCopy; title?: string; className?: string }) {
   return (
     <div
       className={`rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] shadow-[0_24px_60px_-24px_rgba(0,0,0,.45)] ring-1 ring-[var(--c-line)] md:p-7 ${className}`}
     >
-      <p className="display text-2xl leading-tight">{copy.cta}</p>
+      <p className="display text-2xl leading-tight">{title ?? copy?.cta ?? "Request service"}</p>
       <p className="mb-5 mt-1 text-[15px] text-[var(--c-muted)]">Leave your number and we&apos;ll call you back.</p>
       <RequestForm
         compact
