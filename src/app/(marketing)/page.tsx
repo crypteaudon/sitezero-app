@@ -159,7 +159,7 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <Heading id="examples-title">A design for every trade</Heading>
-            <Lede className="mt-4">Each trade gets three designs of its own. Open a sample to see a full site.</Lede>
+            <Lede className="mt-4">Every trade has multiple designs of its own. Open a sample to see a full site.</Lede>
           </div>
           <SecondaryLink href="/examples">See all examples</SecondaryLink>
         </div>

@@ -11,7 +11,7 @@ import { BrowserFrame, FinalCta, Heading, Lede, wide } from "../_components/ui";
 
 export const metadata: Metadata = {
   title: "Example websites | SiteZero",
-  description: "Sample SiteZero websites for 18 home-service trades, with three designs for each trade.",
+  description: "Sample SiteZero websites for 18 home-service trades, with multiple designs for each trade.",
 };
 
 /** What makes each trade's designs its own. */
@@ -42,9 +42,9 @@ export default function ExamplesPage() {
   return (
     <>
       <section className="mx-auto max-w-7xl px-5 pb-10 pt-14 md:px-8 md:pt-20">
-        <Heading as="h1" className="max-w-4xl">Three designs for every trade.</Heading>
+        <Heading as="h1" className="max-w-4xl">Multiple designs for every trade.</Heading>
         <Lede className="mt-6">
-          Each trade has three designs, so your site won&apos;t look like the competitor down the road. These samples use fictional
+          Each trade has multiple designs, so your site won&apos;t look like the competitor down the road. These samples use fictional
           businesses. Yours is built from your own Google listing: your name, phone, hours, rating and reviews.
         </Lede>
       </section>

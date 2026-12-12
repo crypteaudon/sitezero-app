@@ -72,7 +72,7 @@ export const FAQ_GENERAL: FaqItem[] = [
   },
   {
     q: "Which trades do you build sites for?",
-    a: "18 home-service trades today, from HVAC, plumbing and roofing to painting, landscaping, cleaning and fencing. Each trade has three designs, so your site won't look like the business down the street. See them all on the Examples page.",
+    a: "18 home-service trades today, from HVAC, plumbing and roofing to painting, landscaping, cleaning and fencing. Each trade has multiple designs, so your site won't look like the business down the street. See them all on the Examples page.",
   },
   {
     q: "Will my business show up on Google and in AI answers like ChatGPT?",
