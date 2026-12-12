@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { PlaceSummary } from "@/lib/places";
 import type { Industry } from "@/lib/types";
-import { createPreview, searchBusinesses } from "./actions";
+import { createPreview, detectLocation, searchBusinesses } from "./actions";
 
 const INDUSTRY_OPTIONS: { value: Industry; label: string }[] = [
   { value: "hvac", label: "Heating & air conditioning" },
@@ -18,6 +18,10 @@ type Step = "search" | "details" | "building";
 export function Generator() {
   const [step, setStep] = useState<Step>("search");
   const [query, setQuery] = useState("");
+  // Approximate city from the visitor's connection; they can change it.
+  const [near, setNear] = useState<string | null>(null);
+  const [place, setPlace] = useState("");
+  const [editingPlace, setEditingPlace] = useState(false);
   const [results, setResults] = useState<PlaceSummary[] | null>(null);
   const [picked, setPicked] = useState<PlaceSummary | null>(null);
   const [email, setEmail] = useState("");
@@ -31,14 +35,25 @@ export function Generator() {
     if (step === "details") emailRef.current?.focus();
   }, [step]);
 
+  useEffect(() => {
+    let live = true;
+    detectLocation()
+      .then((loc) => live && loc && setNear(loc.label))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
   function runSearch(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const res = await searchBusinesses(query);
+      const res = await searchBusinesses(query, place);
       if (!res.ok) return setError(res.error);
       setResults(res.data);
-      if (res.data.length === 0) setError("No matches on Google. Try adding your city, like “Clearline Plumbing Decatur”.");
+      if (res.data.length === 0)
+        setError(place || near ? "No matches on Google. Check the spelling, or change the location." : "No matches on Google. Try adding your city to the location.");
     });
   }
 
@@ -80,7 +95,7 @@ export function Generator() {
               id="biz"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Business name and city"
+              placeholder="Your business name"
               autoComplete="organization"
               className="min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-5 py-4 text-lg text-navy placeholder:text-muted/70 focus:border-electric focus:bg-white focus:outline-none"
             />
@@ -93,6 +108,54 @@ export function Generator() {
             </button>
           </form>
 
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-[15px] text-muted">
+            {editingPlace ? (
+              <>
+                <label htmlFor="place" className="font-semibold text-navy">
+                  City or ZIP
+                </label>
+                <input
+                  id="place"
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value)}
+                  placeholder={near ?? "e.g. Marietta, GA"}
+                  autoComplete="address-level2"
+                  className="w-56 rounded-lg border-2 border-line bg-surface px-3 py-1.5 text-navy focus:border-electric focus:bg-white focus:outline-none"
+                />
+                {near && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlace("");
+                      setEditingPlace(false);
+                    }}
+                    className="font-semibold text-electric underline underline-offset-4"
+                  >
+                    Use {near}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" />
+                  <circle cx="12" cy="9" r="2.5" />
+                </svg>
+                <span>
+                  {near ? (
+                    <>
+                      Searching near <strong className="text-navy">{near}</strong>
+                    </>
+                  ) : (
+                    "Searching all of the US"
+                  )}
+                </span>
+                <button type="button" onClick={() => setEditingPlace(true)} className="font-semibold text-electric underline underline-offset-4">
+                  {near ? "Change" : "Add your city"}
+                </button>
+              </>
+            )}
+          </div>
           {error && <p role="alert" className="mt-4 font-semibold text-warning">{error}</p>}
 
           {results && results.length > 0 && (

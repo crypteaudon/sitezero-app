@@ -63,7 +63,13 @@ async function places<T>(path: string, init: RequestInit & { fieldMask: string }
   return res.json() as Promise<T>;
 }
 
-export async function searchPlaces(query: string): Promise<PlaceSummary[]> {
+export interface SearchNear {
+  /** Bias results to this point (visitor's approximate location) */
+  lat?: number;
+  lng?: number;
+}
+
+export async function searchPlaces(query: string, near?: SearchNear): Promise<PlaceSummary[]> {
   const q = query.trim();
   if (!q) return [];
 
@@ -75,7 +81,14 @@ export async function searchPlaces(query: string): Promise<PlaceSummary[]> {
 
   const data = await places<{ places?: GPlace[] }>("/places:searchText", {
     method: "POST",
-    body: JSON.stringify({ textQuery: q, pageSize: 6, regionCode: "US" }),
+    body: JSON.stringify({
+      textQuery: q,
+      pageSize: 6,
+      regionCode: "US",
+      ...(near?.lat !== undefined && near?.lng !== undefined
+        ? { locationBias: { circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 50000 } } }
+        : {}),
+    }),
     fieldMask:
       "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.types,places.primaryTypeDisplayName",
   });

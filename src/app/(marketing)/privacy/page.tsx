@@ -36,6 +36,11 @@ export default function PrivacyPage() {
           request, we process that request on our customer&apos;s behalf so it reaches them.
         </li>
         <li>
+          <strong>Approximate location.</strong> When you search for your business, we use the approximate city of your internet
+          connection, provided by our hosting provider, to show nearby results first. We don&apos;t store it, and you can change the
+          location before searching.
+        </li>
+        <li>
           <strong>Basic technical information.</strong> Like most websites, our hosting provider records standard information such
           as IP address, browser type and pages requested, to keep the service running and secure.
         </li>
