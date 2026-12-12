@@ -58,6 +58,7 @@ function researchedContent(r: ResearchResult, city?: string): SiteContent | unde
   const content: SiteContent = {};
   if (r.subheadline) content.subheadline = r.subheadline;
   if (r.about) content.about = r.about;
+  if (r.trustFacts) content.trustFacts = r.trustFacts;
   if (r.services) content.services = r.services;
   if (r.serviceAreas) content.serviceAreas = [...new Set([...(city ? [city] : []), ...r.serviceAreas])].slice(0, 12);
   if (Object.keys(content).length === 0) return undefined;

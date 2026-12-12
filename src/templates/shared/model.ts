@@ -31,6 +31,10 @@ export interface SiteModel {
   open24h: boolean;
   /** href is set when the plan includes service pages */
   services: (ServiceItem & { slug: string; href?: string })[];
+  /** Short trust facts from the business's own website, e.g. "Since 2005" */
+  trustFacts: string[];
+  /** e.g. "Open 6 days a week", worked out from the Google hours */
+  openDays?: string;
   /** Absolute address of the site's home page */
   url: string;
   faqs: { q: string; a: string }[];
@@ -84,6 +88,8 @@ export function buildModel(site: Site): SiteModel {
       return { ...s, slug, href: hasServicePages(site) ? `${siteUrl(site)}/services/${slug}` : undefined };
     }),
     url: siteUrl(site),
+    trustFacts: site.content.trustFacts ?? [],
+    openDays: openDaysLine(hours),
     faqs: profile.faqs,
     areas,
     hero: photos[0],
@@ -95,4 +101,12 @@ export function buildModel(site: Site): SiteModel {
     isPreview: site.status === "preview",
     logo: b.logo?.url ? { src: b.logo.url, icon: b.logo.icon, light: Boolean(b.logo.light) } : undefined,
   };
+}
+
+/** "Open 7 days a week" or "Open 6 days a week" from Google's hours; nothing for 5 or fewer. */
+function openDaysLine(hours: { day: string; time: string }[]): string | undefined {
+  if (hours.length !== 7) return undefined;
+  const open = hours.filter((h) => !/closed/i.test(h.time)).length;
+  if (open === 7) return hours.every((h) => /24 hours/i.test(h.time)) ? "Open 24/7" : "Open 7 days a week";
+  return open === 6 ? "Open 6 days a week" : undefined;
 }

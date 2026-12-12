@@ -148,7 +148,7 @@ export function About({ m, title }: { m: SiteModel; title?: string }) {
 }
 
 /** A photo, labeled when it's illustrative stock rather than the business's own. */
-export function Img({ photo, className = "", eager = false, fill = false, labelPos = "br", overlay }: { photo?: Photo; className?: string; eager?: boolean; fill?: boolean; labelPos?: "br" | "tl" | "under-header"; overlay?: string }) {
+export function Img({ photo, className = "", eager = false, fill = false, labelPos = "br", overlay }: { photo?: Photo; className?: string; eager?: boolean; fill?: boolean; labelPos?: "br" | "tl" | "under-header" | "none"; overlay?: string }) {
   if (!photo) return null;
   return (
     <figure className={`${fill ? "absolute inset-0" : "relative"} overflow-hidden ${eager ? "kenburns" : ""} ${className}`}>
@@ -161,7 +161,7 @@ export function Img({ photo, className = "", eager = false, fill = false, labelP
         className="absolute inset-0 h-full w-full object-cover"
       />
       {overlay && <div aria-hidden="true" className="absolute inset-0" style={{ background: overlay }} />}
-      {photo.stock && (
+      {photo.stock && labelPos !== "none" && (
         <figcaption
           className={`absolute ${labelPos === "br" ? "bottom-2 right-2" : labelPos === "tl" ? "left-2 top-2" : "right-3 top-20"} rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur`}
         >
@@ -186,6 +186,47 @@ export function RatingBadge({ m, tone = "light" }: { m: SiteModel; tone?: "light
         {m.reviewCount ? <span className="opacity-75"> from {m.reviewCount.toLocaleString("en-US")} Google reviews</span> : null}
       </span>
     </div>
+  );
+}
+
+/**
+ * One line of proof under the hero buttons: the Google rating, then up to three facts the
+ * business's own website states (or that its Google hours show). Nothing here is written by us.
+ */
+export function TrustStrip({ m, tone = "light", className = "" }: { m: SiteModel; tone?: "light" | "dark"; className?: string }) {
+  const facts = [...m.trustFacts, ...(m.openDays ? [m.openDays] : [])].slice(0, 3);
+  if (!m.rating && facts.length === 0) return null;
+  const dark = tone === "dark";
+  const divider = dark ? "border-white/25" : "border-[var(--c-line)]";
+  const items = [
+    ...(m.rating
+      ? [
+          <span key="rating" className="flex items-center gap-2">
+            <StarRow rating={m.rating} size={15} className="text-[#F5A524]" />
+            <span>
+              <strong className="font-bold">{m.rating.toFixed(1)}</strong>
+              {m.reviewCount ? <span className={dark ? "text-white/75" : "text-[var(--c-muted)]"}> · {m.reviewCount.toLocaleString("en-US")} Google reviews</span> : null}
+            </span>
+          </span>,
+        ]
+      : []),
+    ...facts.map((f) => (
+      <span key={f} className="flex items-center gap-1.5 font-semibold">
+        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--c-accent)]" aria-hidden="true">
+          <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {f}
+      </span>
+    )),
+  ];
+  return (
+    <ul className={`flex flex-col items-start gap-y-2 text-[15px] sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-3 ${className}`} aria-label="At a glance">
+      {items.map((item, i) => (
+        <li key={i} className={i ? `sm:ml-5 sm:border-l sm:pl-5 ${divider}` : ""}>
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -231,29 +272,73 @@ export function FactsBar({ m }: { m: SiteModel }) {
   );
 }
 
+/** Google's "G", marking reviews that came from Google. */
+function GoogleMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-label="Google review" role="img">
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z" />
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z" />
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
+    </svg>
+  );
+}
+
 export function Reviews({ m, title = "What customers say" }: { m: SiteModel; title?: string }) {
   if (m.reviews.length === 0) return null;
+  const fromGoogle = !m.reviewsAreSamples;
   return (
     <section id="reviews" className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="reviews-title">
-      <div className="flex flex-wrap items-end justify-between gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-8">
         <div>
           <h2 id="reviews-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
-          <ReviewSource m={m} className="mt-3 text-sm text-[var(--c-muted)]" />
+          {m.reviewsAreSamples && <ReviewSource m={m} className="mt-3 text-sm text-[var(--c-muted)]" />}
         </div>
-        <RatingBadge m={m} />
+        {m.rating ? (
+          <div className="flex items-center gap-5 rounded-[var(--radius)] bg-[var(--c-bg)] p-4 pr-5 shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)] ring-1 ring-[var(--c-line)]" data-reveal="scale">
+            <p className="display text-5xl leading-none">{m.rating.toFixed(1)}</p>
+            <div>
+              <p className="flex items-center gap-2">
+                {fromGoogle && <GoogleMark className="h-5 w-5" />}
+                <StarRow rating={m.rating} size={17} className="text-[#F5A524]" />
+              </p>
+              {m.reviewCount ? (
+                <p className="mt-1 text-sm text-[var(--c-muted)]">
+                  {m.reviewCount.toLocaleString("en-US")} {fromGoogle ? "Google reviews" : "reviews"}
+                </p>
+              ) : null}
+            </div>
+            {fromGoogle && m.mapsUrl && (
+              <a href={m.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-primary ml-1 hidden px-4 py-2.5 text-[15px] sm:inline-flex">
+                Read all reviews
+              </a>
+            )}
+          </div>
+        ) : null}
       </div>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {m.reviews.slice(0, 3).map((r, i) => (
           <figure key={i} className="flex flex-col rounded-[var(--radius)] bg-[var(--c-surface)] p-7" data-reveal style={{ "--d": `${i * 120}ms` } as CSSProperties}>
-            <StarRow rating={r.rating} className="text-[#F5A524]" />
-            <blockquote className="mt-4 flex-1 text-lg leading-relaxed">&ldquo;{r.text}&rdquo;</blockquote>
-            <figcaption className="mt-5 text-sm font-semibold">
-              {r.author}
-              {r.when && r.when !== "Sample" ? <span className="block font-normal text-[var(--c-muted)]">{r.when}</span> : null}
+            <figcaption className="flex items-center gap-3">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--c-primary)] text-[17px] font-bold text-[var(--c-on-primary)]">
+                {r.author.trim().charAt(0).toUpperCase() || "?"}
+              </span>
+              <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">
+                {r.author}
+                {r.when && r.when !== "Sample" ? <span className="block text-sm font-normal text-[var(--c-muted)]">{r.when}</span> : null}
+              </span>
+              {fromGoogle && <GoogleMark className="h-5 w-5 shrink-0" />}
             </figcaption>
+            <StarRow rating={r.rating} className="mt-5 text-[#F5A524]" />
+            <blockquote className="mt-3 flex-1 text-lg leading-relaxed">&ldquo;{r.text}&rdquo;</blockquote>
           </figure>
         ))}
       </div>
+      {fromGoogle && m.mapsUrl && (
+        <a href={m.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block font-semibold underline underline-offset-4 sm:hidden">
+          Read all reviews on Google
+        </a>
+      )}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import type { Theme } from "./kit";
 import PestControlTemplate, { theme as pestTheme } from "./pest-control";
 import PlumbingTemplate, { theme as plumbingTheme } from "./plumbing";
 import RoofingTemplate, { theme as roofingTheme } from "./roofing";
-import { LAYOUTS } from "./styles/layouts";
+import { LAYOUTS } from "./styles/registry";
 import { resolveStyle, TRADE_STYLES } from "./styles/trades";
 
 /** Hand-built templates for the launch trades. Each is style 0 of its trade. */
@@ -28,17 +28,18 @@ const BESPOKE_THEMES: Partial<Record<Industry, Theme>> = {
 
 /** The colors and fonts of the site's chosen style, for its other pages. */
 export function siteTheme(site: Site): Theme {
-  const style = TRADE_STYLES[site.industry].styles[resolveStyle(site.slug, site.content.style)];
+  const styles = TRADE_STYLES[site.industry].styles;
+  const style = styles[resolveStyle(site.slug, site.content.style, styles.length)];
   return style.layout === "bespoke" ? BESPOKE_THEMES[site.industry]! : style.theme;
 }
 
 /**
- * Every trade has three styles, so neighboring businesses in the same trade usually get
+ * Every trade has several styles, so neighboring businesses in the same trade usually get
  * different designs. Add a new trade in lib/industries.ts, lib/stock.ts and styles/trades.ts.
  */
 export function SiteTemplate({ site }: { site: Site }) {
   const trade = TRADE_STYLES[site.industry];
-  const style = trade.styles[resolveStyle(site.slug, site.content.style)];
+  const style = trade.styles[resolveStyle(site.slug, site.content.style, trade.styles.length)];
   if (style.layout === "bespoke") {
     // Only trades listed in BESPOKE use "bespoke" in styles/trades.ts.
     const Bespoke = BESPOKE[site.industry]!;

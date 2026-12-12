@@ -36,7 +36,7 @@ const IDEAS: Record<Industry, string> = {
   fencing: "A chart of fence styles, from privacy to ornamental.",
 };
 
-const LAYOUT_NAMES = { bespoke: "Signature", split: "Bright", photo: "Photo-led", editorial: "Bold type" } as const;
+const LAYOUT_NAMES = { bespoke: "Signature", split: "Bright", photo: "Photo-led", editorial: "Bold type", craft: "Craft", estate: "Estate" } as const;
 
 export default function ExamplesPage() {
   return (
@@ -52,14 +52,14 @@ export default function ExamplesPage() {
       <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
         <ul className="grid gap-16">
           {BASE_DEMOS.map((s) => (
-            <li key={s.industry} className="grid gap-6 border-t border-line pt-10 lg:grid-cols-[1fr_2.4fr] lg:gap-12" data-reveal>
+            <li key={s.industry} className="border-t border-line pt-10" data-reveal>
               <div>
                 <h2 className="text-3xl font-extrabold tracking-[-0.03em]" style={wide}>
                   {INDUSTRY_PROFILES[s.industry].label}
                 </h2>
-                <p className="mt-3 text-lg leading-relaxed text-muted">{IDEAS[s.industry]}</p>
+                <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted">{IDEAS[s.industry]}</p>
               </div>
-              <ul className="grid gap-5 sm:grid-cols-3">
+              <ul className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
                 {TRADE_STYLES[s.industry].styles.map((style, i) => {
                   const slug = demoSlug(s.industry, i);
                   return (

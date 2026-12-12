@@ -23,8 +23,8 @@ export type StyleDef = { layout: "bespoke" } | { layout: LayoutName; theme: Them
 
 export interface TradeStyles {
   copy: TradeCopy;
-  /** Exactly three styles per trade */
-  styles: [StyleDef, StyleDef, StyleDef];
+  /** Three or more styles per trade */
+  styles: StyleDef[];
 }
 
 const BESPOKE: StyleDef = { layout: "bespoke" };
@@ -39,6 +39,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   // ---- Launch trades: style 0 is the hand-built template ----
   hvac: {
     copy: {
+      urgent: true,
       cta: "Book service",
       headline: (c) => `Heating and cooling for ${place(c, "your home")}, done right.`,
       sub: "Repairs, tune-ups and new systems, with someone who explains what's going on.",
@@ -51,10 +52,12 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       BESPOKE,
       { layout: "photo", theme: theme("urbanist", { bg: "#FFFFFF", ink: "#0C1D33", primary: "#1E6BFF", accent: "#FF8A3D", dark: "#0C1D33" }, "20px") },
       { layout: "editorial", theme: theme("epilogue", { bg: "#F3F7FB", ink: "#0B2135", primary: "#E4572E", accent: "#2E8BC0", dark: "#0B2135" }, "8px") },
+      { layout: "craft", theme: theme("bitter", { bg: "#EEF4FA", ink: "#10243A", primary: "#E4572E", accent: "#3D8BD9" }, "18px") },
     ],
   },
   plumbing: {
     copy: {
+      urgent: true,
       cta: "Request a plumber",
       headline: (c) => `${c ? `${c}'s` : "Your"} plumber for leaks, clogs and the rest.`,
       sub: "Call and talk to someone who can help, from a dripping faucet to a new water heater.",
@@ -67,6 +70,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       BESPOKE,
       { layout: "editorial", theme: theme("youngSerif", { bg: "#F4F8F8", ink: "#0F2E33", primary: "#B8642E", accent: "#2A9D8F", dark: "#0F2E33" }, "10px") },
       { layout: "split", theme: theme("lexend", { bg: "#FFFFFF", ink: "#0E1E3A", primary: "#0077C8", accent: "#5CE1E6" }, "16px") },
+      { layout: "craft", theme: theme("zilla", { bg: "#EAF4F4", ink: "#0E2C30", primary: "#0F7C8C", accent: "#C9743A" }, "18px") },
     ],
   },
   roofing: {
@@ -84,10 +88,12 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       BESPOKE,
       { layout: "editorial", theme: theme("oswald", { bg: "#F4F4F2", ink: "#1B1D21", primary: "#D62828", accent: "#C25E00", dark: "#1B1D21" }, "4px") },
       { layout: "split", theme: theme("albert", { bg: "#FFFFFF", ink: "#1E293B", primary: "#334155", accent: "#F59E0B" }, "12px") },
+      { layout: "craft", theme: theme("robotoSlab", { bg: "#F1F1EF", ink: "#202124", primary: "#B23A2A", accent: "#4A5560" }, "18px") },
     ],
   },
   electrical: {
     copy: {
+      urgent: true,
       cta: "Book an electrician",
       headline: (c) => `Electrical work for ${place(c, "your home")}, done safely.`,
       sub: "Repairs, panel upgrades, lighting and EV chargers.",
@@ -100,6 +106,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       BESPOKE,
       { layout: "photo", theme: theme("barlowCondensed", { bg: "#FFFFFF", ink: "#121212", primary: "#FFC300", accent: "#A87400", dark: "#121212" }, "6px") },
       { layout: "editorial", theme: theme("spaceGrotesk", { bg: "#F5F6F8", ink: "#101828", primary: "#3654FF", accent: "#FFB703", dark: "#101828" }, "10px") },
+      { layout: "craft", theme: theme("arvo", { bg: "#F4F4F0", ink: "#16161A", primary: "#F2C230", accent: "#2B2BD9" }, "18px") },
     ],
   },
   "pest-control": {
@@ -116,6 +123,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       BESPOKE,
       { layout: "editorial", theme: theme("redHat", { bg: "#F2F6F1", ink: "#14281D", primary: "#2D6A4F", accent: "#6A994E", dark: "#14281D" }, "18px") },
       { layout: "photo", theme: theme("chivo", { bg: "#FFFFFF", ink: "#1F2A1C", primary: "#C9A227", accent: "#6A994E", dark: "#1F2A1C" }, "8px") },
+      { layout: "craft", theme: theme("alegreya", { bg: "#EFF4EA", ink: "#1D2A17", primary: "#4E7D2C", accent: "#C79A2B" }, "18px") },
     ],
   },
 
@@ -136,6 +144,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("bricolage", { bg: "#FFFFFF", ink: "#16181D", primary: "#2E4BFF", accent: "#FF7A59" }, "18px") },
       { layout: "editorial", theme: theme("instrument", { bg: "#EEF2EC", ink: "#1D2B22", primary: "#6B2D5C", accent: "#D8A31A", dark: "#1D2B22" }, "6px") },
       { layout: "photo", theme: theme("redHat", { bg: "#FFFFFF", ink: "#14213D", primary: "#F2B33D", accent: "#4F6DF5", dark: "#14213D" }, "12px") },
+      { layout: "craft", theme: theme("zilla", { bg: "#F5F0F6", ink: "#24182C", primary: "#7A3FA0", accent: "#F0A93B" }, "18px") },
     ],
   },
   decks: {
@@ -154,6 +163,8 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "photo", theme: theme("barlowCondensed", { bg: "#FFFFFF", ink: "#1E1A16", primary: "#C46A2B", accent: "#3E6B48", dark: "#1E1A16" }, "6px") },
       { layout: "split", theme: theme("fraunces", { bg: "#FFFFFF", ink: "#22301F", primary: "#2F5D3A", accent: "#D9A066" }, "16px") },
       { layout: "editorial", theme: theme("epilogue", { bg: "#F2F1EE", ink: "#2A2018", primary: "#7A4A26", accent: "#C98A4B", dark: "#2A2018" }, "4px") },
+      { layout: "craft", theme: theme("bitter", { bg: "#F3EEE8", ink: "#2B2119", primary: "#8A4E25", accent: "#47704C" }, "18px") },
+      { layout: "estate", theme: theme("cormorant", { bg: "#F6F4F0", ink: "#2A2119", primary: "#3B2A20", accent: "#8E6B45", dark: "#2A2119" }, "0px") },
     ],
   },
   remodeling: {
@@ -172,6 +183,8 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "editorial", theme: theme("playfair", { bg: "#FAFAF7", ink: "#1B1B1B", primary: "#1F3B57", accent: "#B08D57", dark: "#1B1B1B" }, "4px") },
       { layout: "split", theme: theme("jakarta", { bg: "#FFFFFF", ink: "#172033", primary: "#3B5BDB", accent: "#F59F00" }, "16px") },
       { layout: "photo", theme: theme("instrument", { bg: "#FFFFFF", ink: "#2B211C", primary: "#8A5A44", accent: "#C9A27E", dark: "#2B211C" }, "8px") },
+      { layout: "craft", theme: theme("robotoSlab", { bg: "#F2F3F5", ink: "#1C2330", primary: "#2F4A7A", accent: "#C48A3A" }, "18px") },
+      { layout: "estate", theme: theme("cormorant", { bg: "#F7F6F3", ink: "#1E2227", primary: "#1F2A36", accent: "#A88A5A", dark: "#1E2227" }, "0px") },
     ],
   },
   landscaping: {
@@ -190,10 +203,13 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("outfit", { bg: "#FBFDF8", ink: "#17301C", primary: "#2E7D32", accent: "#F4A51C" }, "22px") },
       { layout: "photo", theme: theme("fraunces", { bg: "#FFFFFF", ink: "#132A1A", primary: "#A4C639", accent: "#E9C46A", dark: "#132A1A" }, "12px") },
       { layout: "editorial", theme: theme("youngSerif", { bg: "#F1F5EC", ink: "#1F2D16", primary: "#3F6B2A", accent: "#D9822B", dark: "#1F2D16" }, "8px") },
+      { layout: "craft", theme: theme("alegreya", { bg: "#EEF2E6", ink: "#1F2D17", primary: "#3D6B26", accent: "#D9922E" }, "18px") },
+      { layout: "estate", theme: theme("cormorant", { bg: "#F6F6F1", ink: "#1C2A20", primary: "#1F3A2B", accent: "#9A7B4F", dark: "#1C2A20" }, "0px") },
     ],
   },
   "garage-doors": {
     copy: {
+      urgent: true,
       cta: "Book a repair",
       headline: (c) => `Garage door stuck? ${c ? `${c}, we` : "We"} can help.`,
       sub: "Spring and opener repairs, off-track doors and new door installs.",
@@ -207,6 +223,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("sora", { bg: "#FFFFFF", ink: "#111827", primary: "#E4572E", accent: "#2563EB" }, "14px") },
       { layout: "photo", theme: theme("bebas", { bg: "#FFFFFF", ink: "#16181B", primary: "#F2C230", accent: "#A9770B", dark: "#16181B" }, "4px") },
       { layout: "editorial", theme: theme("redHat", { bg: "#F4F6F6", ink: "#10201F", primary: "#0F766E", accent: "#F97316", dark: "#10201F" }, "10px") },
+      { layout: "craft", theme: theme("arvo", { bg: "#EFF2F4", ink: "#121A22", primary: "#D9482B", accent: "#33536E" }, "18px") },
     ],
   },
   flooring: {
@@ -225,6 +242,8 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "editorial", theme: theme("fraunces", { bg: "#F5F5F2", ink: "#2A211B", primary: "#7A4B2A", accent: "#C2A878", dark: "#2A211B" }, "4px") },
       { layout: "split", theme: theme("albert", { bg: "#FFFFFF", ink: "#1E2329", primary: "#8B5E34", accent: "#355C7D" }, "14px") },
       { layout: "photo", theme: theme("instrument", { bg: "#FFFFFF", ink: "#221A14", primary: "#D4A373", accent: "#A3B18A", dark: "#221A14" }, "8px") },
+      { layout: "craft", theme: theme("zilla", { bg: "#F4EFE9", ink: "#2A1F17", primary: "#6E4426", accent: "#9DAA8B" }, "18px") },
+      { layout: "estate", theme: theme("cormorant", { bg: "#F5F4F1", ink: "#262626", primary: "#2B2B2B", accent: "#A07A50", dark: "#262626" }, "0px") },
     ],
   },
   handyman: {
@@ -242,6 +261,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("chivo", { bg: "#FFFFFF", ink: "#1C1C1C", primary: "#F25C05", accent: "#1E3A8A" }, "10px") },
       { layout: "photo", theme: theme("oswald", { bg: "#FFFFFF", ink: "#17191C", primary: "#FFB000", accent: "#B86E00", dark: "#17191C" }, "4px") },
       { layout: "editorial", theme: theme("bricolage", { bg: "#EEF3F8", ink: "#0F1B2D", primary: "#1D4ED8", accent: "#F59E0B", dark: "#0F1B2D" }, "12px") },
+      { layout: "craft", theme: theme("robotoSlab", { bg: "#FFF6E8", ink: "#1E1E1E", primary: "#E2621B", accent: "#24467F" }, "18px") },
     ],
   },
   cleaning: {
@@ -259,6 +279,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("urbanist", { bg: "#FFFFFF", ink: "#0F2A43", primary: "#0F9E8E", accent: "#FDBA74" }, "24px") },
       { layout: "editorial", theme: theme("instrument", { bg: "#F2F7FA", ink: "#12303F", primary: "#2B7A8C", accent: "#E9A3B1", dark: "#12303F" }, "8px") },
       { layout: "photo", theme: theme("lexend", { bg: "#FFFFFF", ink: "#0C2233", primary: "#38BDF8", accent: "#A7F3D0", dark: "#0C2233" }, "16px") },
+      { layout: "craft", theme: theme("bitter", { bg: "#EEF7F6", ink: "#102C33", primary: "#138D80", accent: "#F28FAD" }, "18px") },
     ],
   },
   "carpet-cleaning": {
@@ -276,6 +297,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("lexend", { bg: "#FFFFFF", ink: "#1F2340", primary: "#5B5BD6", accent: "#34D399" }, "20px") },
       { layout: "photo", theme: theme("redHat", { bg: "#FFFFFF", ink: "#151A33", primary: "#60A5FA", accent: "#F9A8D4", dark: "#151A33" }, "12px") },
       { layout: "editorial", theme: theme("playfair", { bg: "#F4F1F8", ink: "#231B33", primary: "#6D28D9", accent: "#F59E0B", dark: "#231B33" }, "6px") },
+      { layout: "craft", theme: theme("alegreya", { bg: "#F1F0F8", ink: "#1E1D3A", primary: "#4C48C7", accent: "#2EB67D" }, "18px") },
     ],
   },
   "junk-removal": {
@@ -293,6 +315,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "photo", theme: theme("bebas", { bg: "#FFFFFF", ink: "#141614", primary: "#22C55E", accent: "#15803D", dark: "#141614" }, "6px") },
       { layout: "split", theme: theme("unbounded", { bg: "#FFFFFF", ink: "#111111", primary: "#16A34A", accent: "#FACC15" }, "16px") },
       { layout: "editorial", theme: theme("chivo", { bg: "#F2F2EE", ink: "#1A1A17", primary: "#EA580C", accent: "#15803D", dark: "#1A1A17" }, "4px") },
+      { layout: "craft", theme: theme("arvo", { bg: "#EEF5EC", ink: "#151B13", primary: "#2E8B3D", accent: "#F2B705" }, "18px") },
     ],
   },
   "tree-service": {
@@ -311,6 +334,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "photo", theme: theme("barlowCondensed", { bg: "#FFFFFF", ink: "#132016", primary: "#84CC16", accent: "#F59E0B", dark: "#132016" }, "6px") },
       { layout: "editorial", theme: theme("fraunces", { bg: "#F3F5EF", ink: "#1C2B1E", primary: "#4D7C0F", accent: "#A0522D", dark: "#1C2B1E" }, "8px") },
       { layout: "split", theme: theme("albert", { bg: "#FFFFFF", ink: "#14231A", primary: "#166534", accent: "#F97316" }, "16px") },
+      { layout: "craft", theme: theme("zilla", { bg: "#EDF2E9", ink: "#18241A", primary: "#2F6B2F", accent: "#A35A2A" }, "18px") },
     ],
   },
   "pressure-washing": {
@@ -328,6 +352,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "split", theme: theme("spaceGrotesk", { bg: "#FFFFFF", ink: "#0B2239", primary: "#0284C7", accent: "#E0A800" }, "14px") },
       { layout: "photo", theme: theme("unbounded", { bg: "#FFFFFF", ink: "#06202B", primary: "#22D3EE", accent: "#0E7490", dark: "#06202B" }, "12px") },
       { layout: "editorial", theme: theme("epilogue", { bg: "#EFF6FB", ink: "#0C2433", primary: "#0E7490", accent: "#F97316", dark: "#0C2433" }, "6px") },
+      { layout: "craft", theme: theme("robotoSlab", { bg: "#EAF4FB", ink: "#0B2233", primary: "#0B79C0", accent: "#F2B705" }, "18px") },
     ],
   },
   fencing: {
@@ -346,14 +371,15 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
       { layout: "editorial", theme: theme("rubik", { bg: "#F6F6F3", ink: "#23201C", primary: "#8C5A2B", accent: "#2F6B4F", dark: "#23201C" }, "4px") },
       { layout: "split", theme: theme("jakarta", { bg: "#FFFFFF", ink: "#1C2418", primary: "#3F6212", accent: "#D97706" }, "14px") },
       { layout: "photo", theme: theme("oswald", { bg: "#FFFFFF", ink: "#1D1A16", primary: "#E0B75A", accent: "#8E6A1E", dark: "#1D1A16" }, "6px") },
+      { layout: "craft", theme: theme("bitter", { bg: "#F1F0EA", ink: "#23211C", primary: "#5E7A2E", accent: "#8C5A2B" }, "18px") },
     ],
   },
 };
 
 /** The style a site uses: the owner's choice if set, otherwise a stable pick from the slug. */
-export function resolveStyle(slug: string, chosen?: number): number {
-  if (chosen === 0 || chosen === 1 || chosen === 2) return chosen;
+export function resolveStyle(slug: string, chosen: number | undefined, count: number): number {
+  if (chosen !== undefined && Number.isInteger(chosen) && chosen >= 0 && chosen < count) return chosen;
   let h = 0;
   for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h % 3;
+  return h % count;
 }

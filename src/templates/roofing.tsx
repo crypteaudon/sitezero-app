@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
 // page, an inspection diagram of a roof, and services laid out as photo tiles.
@@ -77,8 +77,8 @@ export default function RoofingTemplate({ site }: { site: Site }) {
           </h1>
           <div className="mt-10 flex flex-wrap items-center gap-5">
             <CallButton m={m} />
-            <RatingBadge m={m} tone="dark" />
           </div>
+          <TrustStrip m={m} tone="dark" className="mt-8" />
         </div>
         {/* gable peak where the hero meets the page */}
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-16 bg-white md:h-28" style={{ clipPath: "polygon(0 100%, 50% 0, 100% 100%)" }} />

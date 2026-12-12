@@ -7,6 +7,9 @@ interface Props {
   phone?: string;
   isPreview: boolean;
   services: string[];
+  /** Short version for the hero: no details box */
+  compact?: boolean;
+  submitLabel?: string;
   /** Class names so each template can style the form its own way */
   classes: { field: string; label: string; button: string; note: string };
 }
@@ -15,7 +18,7 @@ interface Props {
  * Service request form. On a preview it doesn't send anything: it explains that the form
  * goes live once the owner claims the site. Live sites will use the GoHighLevel form instead.
  */
-export function RequestForm({ businessName, phone, isPreview, services, classes }: Props) {
+export function RequestForm({ businessName, phone, isPreview, services, classes, compact = false, submitLabel = "Request service" }: Props) {
   const [sent, setSent] = useState(false);
 
   if (sent) {
@@ -39,7 +42,7 @@ export function RequestForm({ businessName, phone, isPreview, services, classes 
         e.preventDefault();
         setSent(true);
       }}
-      className="grid gap-4"
+      className={compact ? "grid gap-3" : "grid gap-4"}
     >
       <label className={classes.label}>
         Your name
@@ -61,12 +64,14 @@ export function RequestForm({ businessName, phone, isPreview, services, classes 
           <option>Something else</option>
         </select>
       </label>
-      <label className={classes.label}>
-        Details
-        <textarea name="message" rows={3} className={classes.field} />
-      </label>
+      {!compact && (
+        <label className={classes.label}>
+          Details
+          <textarea name="message" rows={3} className={classes.field} />
+        </label>
+      )}
       <button type="submit" className={classes.button}>
-        Request service
+        {submitLabel}
       </button>
     </form>
   );

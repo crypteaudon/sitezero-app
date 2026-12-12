@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Comfort": heating and cooling, told with a cool-to-warm spectrum. The hero carries a
 // thermostat-style control, and services are split into a cool side and a warm side.
@@ -57,7 +57,6 @@ export default function HvacTemplate({ site }: { site: Site }) {
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
-          <RatingBadge m={m} />
           <h1 className="display mt-6 text-5xl leading-[0.98] md:text-7xl">
             {m.headline ?? `Heating and cooling for ${m.city ?? "your"} homes.`}
           </h1>
@@ -69,6 +68,7 @@ export default function HvacTemplate({ site }: { site: Site }) {
             <CallButton m={m} />
             <a href="#contact" className="rounded-[13px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-[var(--c-surface)]">Request a visit</a>
           </div>
+          <TrustStrip m={m} className="mt-8" />
         </div>
         <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
           <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px] md:aspect-[5/6]" labelPos="tl" />

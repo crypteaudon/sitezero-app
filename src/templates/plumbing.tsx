@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
 // services list, with a fitting at each service like a run of pipe through the house.
@@ -42,7 +42,6 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
           labelPos="under-header"
         />
         <div className="mx-auto max-w-7xl px-5 pb-24 pt-36 md:px-8 md:pb-32 md:pt-48" data-reveal>
-          <RatingBadge m={m} tone="dark" />
           <h1 className="display mt-6 max-w-4xl text-5xl leading-[0.98] md:text-[5.5rem]">
             {m.headline ?? `${m.city ? `${m.city}'s` : "Your"} plumber for leaks, clogs and everything in between.`}
           </h1>
@@ -56,6 +55,7 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
               Request a plumber
             </a>
           </div>
+          <TrustStrip m={m} tone="dark" className="mt-8" />
         </div>
       </section>
 

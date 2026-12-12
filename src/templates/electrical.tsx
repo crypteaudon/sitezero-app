@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
 // Safety yellow is used only where it means "act here".
@@ -51,7 +51,6 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
-          <RatingBadge m={m} />
           <h1 className="display mt-6 text-5xl leading-[0.98] md:text-[5.25rem]">
             {m.headline ?? `Electrical repairs and upgrades${m.city ? ` in ${m.city}` : ""}.`}
           </h1>
@@ -62,6 +61,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
             <CallButton m={m} />
             <a href="#contact" className="rounded-[10px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-white">Schedule service</a>
           </div>
+          <TrustStrip m={m} className="mt-8" />
         </div>
         <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
           <div aria-hidden="true" className="offset-in absolute -bottom-4 -right-4 h-full w-full rounded-[20px] bg-[#FFD60A] md:-bottom-6 md:-right-6" />

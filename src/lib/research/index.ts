@@ -23,6 +23,7 @@ export interface ResearchResult {
   about?: string;
   services?: ServiceItem[];
   serviceAreas?: string[];
+  trustFacts?: string[];
 }
 
 const decode = (r: { body: Uint8Array }) => new TextDecoder("utf-8", { fatal: false }).decode(r.body);
@@ -120,7 +121,52 @@ const Output = z.object({
   about: z.string().max(900).optional(),
   services: z.array(z.object({ title: z.string().min(2).max(60), description: z.string().min(5).max(200) })).max(8).optional(),
   service_areas: z.array(z.string().min(2).max(60)).max(15).optional(),
+  trust_facts: z
+    .array(
+      z.object({
+        kind: z.enum(["founded_year", "family_owned", "locally_owned", "veteran_owned", "licensed", "insured", "licensed_and_insured", "certification"]),
+        value: z.string().max(40).optional(),
+      }),
+    )
+    .max(6)
+    .optional(),
 });
+
+function dedupeFacts(facts: { kind: string; value?: string }[]): string[] | undefined {
+  const kinds = new Set(facts.map((f) => f.kind));
+  // "Licensed & insured" covers the two separate facts.
+  if (kinds.has("licensed") && kinds.has("insured")) facts = [...facts.filter((f) => f.kind !== "licensed" && f.kind !== "insured"), { kind: "licensed_and_insured" }];
+  const labels = [...new Set(facts.map(trustLabel).filter((x): x is string => Boolean(x)))];
+  return labels.length ? labels.slice(0, 3) : undefined;
+}
+
+/** Our fixed wording for each kind of fact, so the strip never carries marketing claims. */
+function trustLabel(f: { kind: string; value?: string }): string | null {
+  const v = f.value?.trim();
+  switch (f.kind) {
+    case "founded_year": {
+      const year = Number(v);
+      return Number.isInteger(year) && year >= 1850 && year <= new Date().getFullYear() ? `Since ${year}` : null;
+    }
+    case "family_owned":
+      return "Family-owned";
+    case "locally_owned":
+      return "Locally owned";
+    case "veteran_owned":
+      return "Veteran-owned";
+    case "licensed":
+      return "Licensed";
+    case "insured":
+      return "Insured";
+    case "licensed_and_insured":
+      return "Licensed & insured";
+    case "certification":
+      // A named credential, e.g. "NATE-certified". Short and without marketing words.
+      return v && v.length <= 32 && !/best|top|#|award|guarantee/i.test(v) ? v : null;
+    default:
+      return null;
+  }
+}
 
 const TOOL = {
   name: "site_content",
@@ -144,6 +190,19 @@ const TOOL = {
         },
       },
       service_areas: { type: "array", items: { type: "string" }, description: "Cities, towns or counties the site explicitly says they serve. Names only, no state." },
+      trust_facts: {
+        type: "array",
+        description:
+          "Only facts the site states plainly about this business. founded_year: the year it was founded (value: 4-digit year; skip if only 'X years of experience'). certification: a named trade credential, e.g. 'NATE-certified' or 'ISA Certified Arborist' (value: the credential). Leave out anything implied, vague or about the owner's past employers.",
+        items: {
+          type: "object",
+          properties: {
+            kind: { type: "string", enum: ["founded_year", "family_owned", "locally_owned", "veteran_owned", "licensed", "insured", "licensed_and_insured", "certification"] },
+            value: { type: "string" },
+          },
+          required: ["kind"],
+        },
+      },
     },
     required: ["is_this_business"],
   },
@@ -176,5 +235,6 @@ ${pages}
     // Fewer than three services reads thin; keep the trade defaults instead.
     services: services.length >= 3 ? services.slice(0, 6) : undefined,
     serviceAreas: o.service_areas?.length ? [...new Set(o.service_areas.map((a) => a.trim()).filter(Boolean))] : undefined,
+    trustFacts: dedupeFacts(o.trust_facts ?? []),
   };
 }

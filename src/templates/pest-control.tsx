@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { SPECIMENS } from "./shared/specimens";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Field guide": pests are shown as specimen plates so a homeowner can point at what they
 // found. An editorial serif for headlines, a calm home-and-garden palette around it.
@@ -35,7 +35,6 @@ export default function PestControlTemplate({ site }: { site: Site }) {
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
-          <RatingBadge m={m} />
           <h1 className="display mt-6 text-6xl leading-[0.98] md:text-[5.75rem]">
             {m.headline ?? "Found something crawling? We can help."}
           </h1>
@@ -48,6 +47,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
               Book an inspection
             </a>
           </div>
+          <TrustStrip m={m} className="mt-8" />
         </div>
         <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
           <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px]" labelPos="tl" />

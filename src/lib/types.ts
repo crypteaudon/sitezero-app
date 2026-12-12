@@ -88,6 +88,11 @@ export interface SiteContent {
   serviceAreas?: string[];
   /** Which of the trade's designs to use (0, 1 or 2). Unset: picked from the slug so neighbors differ. */
   style?: number;
+  /**
+   * Short trust facts the business's own website states plainly, e.g. "Since 2005",
+   * "Family-owned", "Licensed & insured". Never written by us.
+   */
+  trustFacts?: string[];
   /** Service page bodies, keyed by the service's URL slug */
   servicePages?: Record<string, ServicePageContent>;
   /** Set when copy was drafted from the business's current website */
