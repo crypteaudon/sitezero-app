@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
@@ -25,11 +26,11 @@ const theme: Theme = {
 
 function Circuit({ n, title, description }: { n: number; title: string; description: string }) {
   return (
-    <li className="flex gap-4 rounded-[12px] bg-white p-5 shadow-[inset_0_0_0_1px_#E3E3DC]">
+    <li className="flex gap-4 rounded-[12px] bg-white p-5 shadow-[inset_0_0_0_1px_#E3E3DC]" style={{ "--d": `${200 + n * 160}ms` } as CSSProperties}>
       <div className="flex shrink-0 flex-col items-center gap-2">
         {/* breaker switch, on */}
         <span aria-hidden="true" className="flex h-14 w-8 flex-col justify-start rounded-[8px] bg-[#121212] p-1">
-          <span className="h-6 w-6 rounded-[6px] bg-[#FFD60A]" />
+          <span className="breaker-knob h-6 w-6 rounded-[6px] bg-[#FFD60A]" />
         </span>
         <span className="text-xs font-semibold tabular-nums text-[#5E5E58]">{String(n).padStart(2, "0")}</span>
       </div>
@@ -49,7 +50,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
       <Header m={m} cta="Schedule service" />
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:px-8 md:pb-24 md:pt-16">
-        <div>
+        <div data-reveal>
           <RatingBadge m={m} />
           <h1 className="display mt-6 text-5xl leading-[0.98] md:text-[5.25rem]">
             {m.headline ?? `Electrical repairs and upgrades${m.city ? ` in ${m.city}` : ""}.`}
@@ -62,8 +63,8 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
             <a href="#contact" className="rounded-[10px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-white">Schedule service</a>
           </div>
         </div>
-        <div className="relative">
-          <div aria-hidden="true" className="absolute -bottom-4 -right-4 h-full w-full rounded-[20px] bg-[#FFD60A] md:-bottom-6 md:-right-6" />
+        <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
+          <div aria-hidden="true" className="offset-in absolute -bottom-4 -right-4 h-full w-full rounded-[20px] bg-[#FFD60A] md:-bottom-6 md:-right-6" />
           <Img photo={m.hero} eager className="aspect-[4/5] rounded-[20px]" labelPos="tl" />
         </div>
       </section>
@@ -72,7 +73,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
           <SectionTitle id="services-title" title="What we work on" intro="Repairs, upgrades and new installs for your home." onDark />
           {/* the panel */}
-          <div className="mt-12 rounded-[24px] bg-gradient-to-b from-[#D9DAD4] to-[#C3C4BD] p-3 shadow-[inset_0_2px_0_rgba(255,255,255,.7)] md:p-5">
+          <div data-reveal className="mt-12 rounded-[24px] bg-gradient-to-b from-[#D9DAD4] to-[#C3C4BD] p-3 shadow-[inset_0_2px_0_rgba(255,255,255,.7)] md:p-5">
             <ol className="grid gap-3 text-[#121212] md:grid-cols-2">
               {m.services.map((s, i) => (
                 <Circuit key={s.title} n={i + 1} title={s.title} description={s.description} />
@@ -83,7 +84,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
       </section>
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4" data-reveal="scale">
           <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[16px]" />
           <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[16px]" />
         </div>

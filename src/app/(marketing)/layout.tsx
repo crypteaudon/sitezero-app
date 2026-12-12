@@ -1,3 +1,4 @@
+import { RevealObserver } from "@/components/motion/RevealObserver";
 import { Nav } from "./_components/Nav";
 import { SiteFooter } from "./_components/SiteFooter";
 import { SupportChat } from "./_components/SupportChat";
@@ -12,6 +13,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <main id="main">{children}</main>
       <SiteFooter />
       <SupportChat />
+      <RevealObserver />
     </div>
   );
 }

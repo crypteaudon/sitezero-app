@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { AUDIT_CHECKS } from "@/lib/marketing";
 import { Heading, Lede, wide } from "../_components/ui";
@@ -30,8 +31,8 @@ export default function AuditPage() {
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
           <Heading>What we check</Heading>
           <ul className="mt-12 grid gap-px overflow-hidden rounded-[24px] bg-line sm:grid-cols-2 lg:grid-cols-3">
-            {AUDIT_CHECKS.map((c) => (
-              <li key={c.title} className="bg-white p-8">
+            {AUDIT_CHECKS.map((c, i) => (
+              <li key={c.title} className="bg-white p-8" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
                 <p className="text-2xl font-extrabold" style={wide}>
                   {c.title}
                 </p>
@@ -43,7 +44,7 @@ export default function AuditPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-20 md:px-8">
-        <div className="grid gap-8 rounded-[24px] bg-navy p-8 text-white md:grid-cols-[1.4fr_1fr] md:p-12">
+        <div className="grid gap-8 rounded-[24px] bg-navy p-8 text-white md:grid-cols-[1.4fr_1fr] md:p-12" data-reveal="scale">
           <div>
             <h2 className="text-4xl font-extrabold tracking-[-0.03em]" style={wide}>
               Don&apos;t want to wait?

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DEMO_SITES } from "@/lib/demo-data";
 import { HOW_IT_WORKS } from "@/lib/marketing";
 import { SpeedLines } from "../../Wordmark";
-import { BrowserFrame, Heading, Lede, Steps } from "../_components/ui";
+import { Heading, HeroStack, Lede, Steps } from "../_components/ui";
 import { Generator } from "./Generator";
 
 export const metadata: Metadata = {
@@ -23,10 +23,13 @@ export default function StartPage() {
             <Generator />
           </div>
         </div>
-        <div className="relative hidden h-[480px] lg:block" aria-hidden="true">
-          <BrowserFrame slug={plumbing.slug} industry={plumbing.industry} className="absolute right-0 top-0 w-[82%] rotate-[2deg]" />
-          <BrowserFrame slug={hvac.slug} industry={hvac.industry} className="absolute bottom-0 left-0 w-[82%] -rotate-[2deg]" />
-        </div>
+        <HeroStack
+          className="h-[480px]"
+          frames={[
+            { slug: plumbing.slug, industry: plumbing.industry, pos: "right-0 top-0 w-[82%] rotate-[2deg]", depth: 10, float: "slow" },
+            { slug: hvac.slug, industry: hvac.industry, pos: "bottom-0 left-0 w-[82%] -rotate-[2deg]", depth: 20, float: "med" },
+          ]}
+        />
       </section>
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8">

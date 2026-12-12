@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { SPECIMENS } from "./shared/specimens";
@@ -33,7 +34,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
       <Header m={m} cta="Book an inspection" />
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
-        <div>
+        <div data-reveal>
           <RatingBadge m={m} />
           <h1 className="display mt-6 text-6xl leading-[0.98] md:text-[5.75rem]">
             {m.headline ?? "Found something crawling? We can help."}
@@ -48,11 +49,11 @@ export default function PestControlTemplate({ site }: { site: Site }) {
             </a>
           </div>
         </div>
-        <div className="relative">
+        <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
           <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px]" labelPos="tl" />
           <div className="absolute -bottom-6 -left-4 flex gap-3 md:-left-10">
-            {SPECIMENS.slice(0, 3).map((s) => (
-              <span key={s.name} className="grid h-20 w-20 place-items-center rounded-[18px] bg-white shadow-[0_12px_30px_rgba(20,40,29,.16)]" aria-hidden="true">
+            {SPECIMENS.slice(0, 3).map((s, i) => (
+              <span key={s.name} className={`${i % 2 ? "float-med" : "float-slow"} grid h-20 w-20 place-items-center rounded-[18px] bg-white shadow-[0_12px_30px_rgba(20,40,29,.16)]`} style={{ animationDelay: `${-i * 1.3}s` }} aria-hidden="true">
                 <svg viewBox="0 0 100 84" className="h-12 w-auto text-[#1F5135]">{s.svg}</svg>
               </span>
             ))}
@@ -65,7 +66,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
           <SectionTitle id="pests-title" title="Pests we treat" intro="Find what you're seeing below, or call and tell us what you found." />
           <ul className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3">
             {SPECIMENS.map((s, i) => (
-              <li key={s.name} className="rounded-[20px] bg-white p-6 md:p-8">
+              <li key={s.name} className="rounded-[20px] bg-white p-6 md:p-8" data-reveal style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties}>
                 <div className="flex items-start justify-between">
                   <span className="text-sm font-medium text-[var(--c-muted)]">No. {i + 1}</span>
                   <span className="text-sm italic text-[var(--c-muted)]">{s.latin}</span>
@@ -83,7 +84,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
           <SectionTitle id="services-title" title="Services" intro="One-time treatments and ongoing protection for your home and yard." />
           <Img photo={m.gallery[0]} className="mt-10 aspect-[4/3] rounded-[20px]" />
         </div>
-        <dl className="grid content-start gap-x-10 sm:grid-cols-2">
+        <dl className="grid content-start gap-x-10 sm:grid-cols-2" data-reveal="fade">
           {m.services.map((s) => (
             <div key={s.title} className="border-t border-[var(--c-line)] py-6">
               <dt className="display text-2xl">{s.title}</dt>

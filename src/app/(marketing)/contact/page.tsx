@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ContactForm } from "../_components/ContactForm";
@@ -27,8 +28,8 @@ export default function ContactPage(props: PageProps<"/contact">) {
         <Heading as="h1">Get in touch</Heading>
         <Lede className="mt-6">Send us a message here or from the chat button on any page. We&apos;ll reply by email.</Lede>
         <dl className="mt-12 space-y-8">
-          {REASONS.map((r) => (
-            <div key={r.title} className="border-l-4 border-electric pl-5">
+          {REASONS.map((r, i) => (
+            <div key={r.title} className="border-l-4 border-electric pl-5" data-reveal style={{ "--d": `${i * 110}ms` } as React.CSSProperties}>
               <dt className="text-lg font-bold">{r.title}</dt>
               <dd className="mt-1 text-muted">{r.body}</dd>
             </div>

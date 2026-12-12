@@ -1,3 +1,5 @@
+import type React from "react";
+
 // Small interface illustrations for the "more than a website" section. Decorative only.
 
 export function SiteArt() {
@@ -9,7 +11,7 @@ export function SiteArt() {
       </div>
       <div className="mt-4 h-3 w-4/5 rounded-full bg-navy/80" />
       <div className="mt-2 h-3 w-3/5 rounded-full bg-navy/80" />
-      <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold">
+      <div className="play-pop mt-4 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold" style={{ "--d": "500ms" } as React.CSSProperties}>
         <span className="text-[#F5A524]">★★★★★</span> 4.9 on Google
       </div>
     </div>
@@ -20,10 +22,10 @@ export function TextBackArt() {
   return (
     <div aria-hidden="true" className="space-y-2.5 rounded-2xl bg-white p-4 ring-1 ring-line">
       <p className="text-xs font-semibold text-muted">Missed call, 2:14 PM</p>
-      <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-electric px-3.5 py-2.5 text-sm text-white">
+      <p className="play-pop max-w-[85%] rounded-2xl rounded-bl-md bg-electric px-3.5 py-2.5 text-sm text-white" style={{ "--d": "500ms" } as React.CSSProperties}>
         Sorry we missed your call! How can we help?
       </p>
-      <p className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-surface px-3.5 py-2.5 text-sm">AC stopped cooling. Can someone come today?</p>
+      <p className="play-pop ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-surface px-3.5 py-2.5 text-sm" style={{ "--d": "1300ms" } as React.CSSProperties}>AC stopped cooling. Can someone come today?</p>
     </div>
   );
 }
@@ -42,12 +44,14 @@ export function ReceptionistArt() {
           <p className="text-xs text-success">Answered by your AI receptionist</p>
         </div>
       </div>
-      <div className="mt-4 flex items-end gap-1">
+      <div className="wave mt-4 flex h-5 items-end gap-1">
         {[6, 14, 9, 18, 12, 20, 8, 15, 10, 17, 7, 12].map((h, i) => (
-          <span key={i} className="w-1.5 rounded-full bg-electric/70" style={{ height: h }} />
+          <span key={i} className="w-1.5 rounded-full bg-electric/70" style={{ height: h, "--d": `${(i % 5) * -180}ms` } as React.CSSProperties} />
         ))}
       </div>
-      <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs font-semibold">Booked: Thursday, 10:00 AM</p>
+      <p className="play-pop mt-3 rounded-lg bg-surface px-3 py-2 text-xs font-semibold" style={{ "--d": "900ms" } as React.CSSProperties}>
+        Booked: Thursday, 10:00 AM
+      </p>
     </div>
   );
 }

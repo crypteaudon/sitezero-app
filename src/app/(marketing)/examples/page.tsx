@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { DEMO_SITES } from "@/lib/demo-data";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
@@ -34,7 +35,7 @@ export default function ExamplesPage() {
       <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
         <ul className="grid gap-16">
           {DEMO_SITES.map((s, i) => (
-            <li key={s.slug} className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
+            <li key={s.slug} className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-14" data-reveal>
               <Link href={previewPath(s.slug)} className={`group block ${i % 2 ? "lg:order-2" : ""}`}>
                 <BrowserFrame slug={s.slug} industry={s.industry} className="transition-transform group-hover:-translate-y-1" />
               </Link>
@@ -57,8 +58,8 @@ export default function ExamplesPage() {
           <Heading>Coming next</Heading>
           <Lede className="mt-4">We&apos;re designing for more trades. Don&apos;t see yours? Send us a message from the chat.</Lede>
           <ul className="mt-10 flex flex-wrap gap-3">
-            {TRADES_NEXT.map((t) => (
-              <li key={t} className="rounded-full bg-surface px-5 py-2.5 text-[17px] font-semibold">
+            {TRADES_NEXT.map((t, i) => (
+              <li key={t} className="rounded-full bg-surface px-5 py-2.5 text-[17px] font-semibold" data-reveal="scale" style={{ "--d": `${i * 50}ms` } as React.CSSProperties}>
                 {t}
               </li>
             ))}

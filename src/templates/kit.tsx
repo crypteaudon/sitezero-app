@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { RevealObserver } from "@/components/motion/RevealObserver";
 import type { Site } from "@/lib/types";
 import type { Photo, SiteModel } from "./shared/model";
 import { ContactDetails, Faqs } from "./shared/ContactDetails";
@@ -62,6 +63,7 @@ export function Shell({ theme, site, m, children }: { theme: Theme; site: Site; 
       <LocalBusinessJsonLd m={m} site={site} />
       <PreviewBar site={site} name={m.name} />
       {children}
+      <RevealObserver />
       {m.telHref && (
         <a
           href={m.telHref}
@@ -103,7 +105,7 @@ export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteMod
 export function Img({ photo, className = "", eager = false, fill = false, labelPos = "br", overlay }: { photo?: Photo; className?: string; eager?: boolean; fill?: boolean; labelPos?: "br" | "tl" | "under-header"; overlay?: string }) {
   if (!photo) return null;
   return (
-    <figure className={`${fill ? "absolute inset-0" : "relative"} overflow-hidden ${className}`}>
+    <figure className={`${fill ? "absolute inset-0" : "relative"} overflow-hidden ${eager ? "kenburns" : ""} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.src}
@@ -152,7 +154,7 @@ export function CallButton({ m, className = "" }: { m: SiteModel; className?: st
 
 export function SectionTitle({ id, title, intro, className = "", onDark = false }: { id?: string; title: string; intro?: string; className?: string; onDark?: boolean }) {
   return (
-    <div className={className}>
+    <div className={className} data-reveal>
       <h2 id={id} className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
       {intro && <p className={`mt-4 max-w-xl text-lg leading-relaxed ${onDark ? "text-white/70" : "text-[var(--c-muted)]"}`}>{intro}</p>}
     </div>
@@ -172,8 +174,8 @@ export function FactsBar({ m }: { m: SiteModel }) {
   return (
     <div className="border-y border-[var(--c-line)] bg-[var(--c-surface)]">
       <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-5 py-5 text-[15px] font-semibold md:px-8">
-        {facts.map((f) => (
-          <li key={f} className="flex items-center gap-2">
+        {facts.map((f, i) => (
+          <li key={f} className="flex items-center gap-2" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as CSSProperties}>
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--c-accent)]" />
             {f}
           </li>
@@ -196,7 +198,7 @@ export function Reviews({ m, title = "What customers say" }: { m: SiteModel; tit
       </div>
       <div className="mt-10 grid gap-5 md:grid-cols-3">
         {m.reviews.slice(0, 3).map((r, i) => (
-          <figure key={i} className="flex flex-col rounded-[var(--radius)] bg-[var(--c-surface)] p-7">
+          <figure key={i} className="flex flex-col rounded-[var(--radius)] bg-[var(--c-surface)] p-7" data-reveal style={{ "--d": `${i * 120}ms` } as CSSProperties}>
             <StarRow rating={r.rating} className="text-[#F5A524]" />
             <blockquote className="mt-4 flex-1 text-lg leading-relaxed">&ldquo;{r.text}&rdquo;</blockquote>
             <figcaption className="mt-5 text-sm font-semibold">
@@ -214,7 +216,7 @@ export function Areas({ m }: { m: SiteModel }) {
   if (m.areas.length === 0) return null;
   return (
     <section id="areas" className="mx-auto max-w-7xl px-5 pb-20 md:px-8" aria-labelledby="areas-title">
-      <div className="grid gap-6 rounded-[var(--radius)] border border-[var(--c-line)] p-8 md:grid-cols-[1fr_2fr] md:p-10">
+      <div className="grid gap-6 rounded-[var(--radius)] border border-[var(--c-line)] p-8 md:grid-cols-[1fr_2fr] md:p-10" data-reveal>
         <h2 id="areas-title" className="display text-3xl leading-tight md:text-4xl">Areas we serve</h2>
         <ul className="flex flex-wrap gap-2.5 self-center">
           {m.areas.map((a) => (
@@ -230,12 +232,12 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
   return (
     <section id="contact" className="bg-[var(--c-dark)] text-[var(--c-on-dark)]" aria-labelledby="contact-title">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:grid-cols-[1fr_1.05fr] md:px-8 md:py-28">
-        <div>
+        <div data-reveal>
           <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
           <p className="mt-4 max-w-md text-lg leading-relaxed opacity-75">{intro}</p>
           <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent)]" />
         </div>
-        <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9">
+        <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
           <p className="display text-2xl">Request service</p>
           <p className="mb-6 mt-1 text-[var(--c-muted)]">We&apos;ll get back to you to set up a time.</p>
           <RequestForm
@@ -293,7 +295,7 @@ export function Steps({ steps, onDark = false, stacked = false }: { steps: { tit
   return (
     <ol className={`grid gap-8 ${stacked ? "" : "md:grid-cols-3"}`}>
       {steps.map((s, i) => (
-        <li key={s.title} className={`border-t-2 pt-5 ${onDark ? "border-white/25" : "border-[var(--c-ink)]"}`}>
+        <li key={s.title} className={`border-t-2 pt-5 ${onDark ? "border-white/25" : "border-[var(--c-ink)]"}`} data-reveal style={{ "--d": `${i * 120}ms` } as CSSProperties}>
           <span className="display text-5xl text-[var(--c-accent)]">{i + 1}</span>
           <p className="mt-3 text-xl font-bold">{s.title}</p>
           <p className={`mt-2 text-[17px] leading-relaxed ${onDark ? "text-white/70" : "text-[var(--c-muted)]"}`}>{s.body}</p>

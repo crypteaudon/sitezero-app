@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
@@ -35,7 +36,7 @@ function ComfortDial() {
         <span className="text-4xl font-extrabold tracking-tight">72°</span>
       </div>
       <div className="relative mt-4 h-3 rounded-full" style={{ background: `linear-gradient(90deg, ${COOL}, #A9D2F5 45%, #FFD2BF 55%, ${WARM})` }}>
-        <span className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-[#0D1B2A] shadow" />
+        <span className="dial-knob absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-[#0D1B2A] shadow" />
       </div>
       <div className="mt-2 flex justify-between text-xs font-semibold">
         <span style={{ color: COOL }}>Cooling</span>
@@ -55,12 +56,12 @@ export default function HvacTemplate({ site }: { site: Site }) {
       <Header m={m} cta="Book a visit" />
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
-        <div>
+        <div data-reveal>
           <RatingBadge m={m} />
           <h1 className="display mt-6 text-5xl leading-[0.98] md:text-7xl">
             {m.headline ?? `Heating and cooling for ${m.city ?? "your"} homes.`}
           </h1>
-          <div className="mt-6 h-1.5 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${COOL}, ${WARM})` }} aria-hidden="true" />
+          <div className="draw-x mt-6 h-1.5 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${COOL}, ${WARM})`, "--d": "300ms" } as CSSProperties} aria-hidden="true" />
           <p className="mt-6 max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">
             {m.subheadline ?? `${m.name} keeps your home comfortable all year, from summer AC repairs to winter furnace calls.`}
           </p>
@@ -69,9 +70,9 @@ export default function HvacTemplate({ site }: { site: Site }) {
             <a href="#contact" className="rounded-[13px] px-6 py-4 text-lg font-bold ring-2 ring-[var(--c-ink)] hover:bg-[var(--c-surface)]">Request a visit</a>
           </div>
         </div>
-        <div className="relative">
+        <div className="relative" data-reveal="scale" style={{ "--d": "120ms" } as CSSProperties}>
           <Img photo={m.hero} eager className="aspect-[4/5] rounded-[28px] md:aspect-[5/6]" labelPos="tl" />
-          <div className="absolute -bottom-6 left-4 md:-left-10 md:bottom-10">
+          <div className="float-med absolute -bottom-6 left-4 md:-left-10 md:bottom-10">
             <ComfortDial />
           </div>
         </div>
@@ -86,7 +87,7 @@ export default function HvacTemplate({ site }: { site: Site }) {
             { label: "Cooling", items: cooling, color: COOL, tint: "#EAF3FC" },
             { label: "Heating & year-round", items: heating, color: WARM, tint: "#FFF1EA" },
           ].map((col) => (
-            <div key={col.label} className="rounded-[22px] p-7 md:p-9" style={{ background: col.tint }}>
+            <div key={col.label} className="rounded-[22px] p-7 md:p-9" style={{ background: col.tint }} data-reveal>
               <h3 className="flex items-center gap-3 text-2xl font-extrabold">
                 <span className="h-3 w-3 rounded-full" style={{ background: col.color }} aria-hidden="true" />
                 {col.label}
@@ -106,7 +107,9 @@ export default function HvacTemplate({ site }: { site: Site }) {
 
       <section className="bg-[var(--c-surface)]">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
-          <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[22px]" />
+          <div data-reveal="scale">
+            <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[22px]" />
+          </div>
           <div>
             <SectionTitle title="Getting help is simple" />
             <div className="mt-10">

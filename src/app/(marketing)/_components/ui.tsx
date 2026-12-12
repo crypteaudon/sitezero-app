@@ -1,6 +1,8 @@
 import Link from "next/link";
+import type React from "react";
 import type { ReactNode } from "react";
 import type { FaqItem } from "@/lib/marketing";
+import { Parallax } from "@/components/motion/Parallax";
 
 export const wide = { fontStretch: "112%" } as const;
 
@@ -55,7 +57,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
   return (
     <div className="border-t border-line">
       {items.map((f) => (
-        <details key={f.q} className="mfaq group border-b border-line py-6">
+        <details key={f.q} className="mfaq group border-b border-line py-6" data-reveal="fade">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-xl font-bold">
             {f.q}
             <span aria-hidden="true" className="text-3xl font-normal leading-none text-electric transition-transform group-open:rotate-45">
@@ -73,7 +75,7 @@ export function Steps({ steps }: { steps: { title: string; body: string }[] }) {
   return (
     <ol className="grid gap-10 md:grid-cols-3">
       {steps.map((s, i) => (
-        <li key={s.title} className="border-t-2 border-navy pt-5">
+        <li key={s.title} className="border-t-2 border-navy pt-5" data-reveal style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>
           <span className="text-5xl font-extrabold text-electric" style={wide}>
             {i + 1}
           </span>
@@ -89,9 +91,9 @@ export function Steps({ steps }: { steps: { title: string; body: string }[] }) {
 export function FinalCta() {
   return (
     <section className="mx-auto max-w-7xl px-5 pb-24 md:px-8">
-      <div className="relative overflow-hidden rounded-[28px] bg-electric px-8 py-16 text-white md:px-16 md:py-20">
+      <div className="relative overflow-hidden rounded-[28px] bg-electric px-8 py-16 text-white md:px-16 md:py-20" data-reveal="scale">
         <div aria-hidden="true" className="absolute -right-10 top-1/2 hidden -translate-y-1/2 md:block">
-          <svg viewBox="0 0 60 30" className="h-40 w-80 text-white/15">
+          <svg viewBox="0 0 60 30" className="speed-in h-40 w-80 text-white/15">
             <rect x="0" y="0" width="60" height="6" rx="3" fill="currentColor" />
             <rect x="14" y="12" width="46" height="6" rx="3" fill="currentColor" />
             <rect x="28" y="24" width="32" height="6" rx="3" fill="currentColor" />
@@ -104,5 +106,22 @@ export function FinalCta() {
         </Link>
       </div>
     </section>
+  );
+}
+
+/** Stacked sample sites for heroes: each floats gently and drifts with the pointer. */
+export function HeroStack({ frames, className = "" }: { frames: { slug: string; industry: string; pos: string; depth: number; float: "slow" | "med" }[]; className?: string }) {
+  return (
+    <Parallax className={`relative hidden lg:block ${className}`}>
+      {frames.map((f, i) => (
+        <div key={f.slug} className={`absolute ${f.pos}`} data-reveal="scale" style={{ "--d": `${150 + i * 140}ms` } as React.CSSProperties}>
+          <div className="parallax" style={{ "--depth": `${f.depth}px` } as React.CSSProperties}>
+            <div className={f.float === "slow" ? "float-slow" : "float-med"} style={{ animationDelay: `${-i * 1.7}s` }}>
+              <BrowserFrame slug={f.slug} industry={f.industry} eager />
+            </div>
+          </div>
+        </div>
+      ))}
+    </Parallax>
   );
 }

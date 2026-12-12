@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { FAQ_BILLING } from "@/lib/marketing";
 import { PLANS } from "@/lib/plans";
@@ -50,9 +51,11 @@ export default function PricingPage() {
         <Lede className="mt-6">See your site free first. When you&apos;re ready to go live, pick the plan that fits how you work.</Lede>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-3">
-          {PLANS.map((p) => (
+          {PLANS.map((p, i) => (
             <article
               key={p.id}
+              data-reveal
+              style={{ "--d": `${i * 120}ms` } as React.CSSProperties}
               className={`relative flex flex-col rounded-[24px] p-8 ${p.popular ? "bg-navy text-white shadow-[0_30px_60px_-30px_rgba(11,27,63,.7)]" : "bg-white ring-1 ring-line"}`}
             >
               {p.popular && <span className="absolute -top-3 left-8 rounded-full bg-electric px-3 py-1 text-sm font-bold text-white">Most popular</span>}
@@ -92,13 +95,13 @@ export default function PricingPage() {
 
       <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
         <div className="grid gap-5 md:grid-cols-2">
-          <div className="rounded-[24px] bg-electric p-8 text-white md:p-10">
+          <div className="rounded-[24px] bg-electric p-8 text-white md:p-10" data-reveal>
             <p className="text-5xl font-extrabold" style={wide}>
               $0 setup
             </p>
             <p className="mt-3 text-lg text-white/85">When you claim a site we already built for you. Your site is ready, so there&apos;s nothing to set up.</p>
           </div>
-          <div className="rounded-[24px] bg-white p-8 ring-1 ring-line md:p-10">
+          <div className="rounded-[24px] bg-white p-8 ring-1 ring-line md:p-10" data-reveal style={{ "--d": "120ms" } as React.CSSProperties}>
             <p className="text-2xl font-extrabold" style={wide}>
               Want us to customize it?
             </p>
@@ -120,7 +123,7 @@ export default function PricingPage() {
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
           <Heading>Compare plans</Heading>
-          <div className="mt-12 overflow-x-auto">
+          <div className="mt-12 overflow-x-auto" data-reveal="fade">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
                 <tr className="border-b-2 border-navy">

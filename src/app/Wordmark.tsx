@@ -20,7 +20,7 @@ export function Wordmark({ inverse = false, className = "" }: { inverse?: boolea
 /** Brand motif: three rounded speed lines stepping down in length. */
 export function SpeedLines({ className = "" }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 60 30" className={className}>
+    <svg aria-hidden="true" viewBox="0 0 60 30" className={`speed-in ${className}`}>
       <rect x="0" y="0" width="60" height="6" rx="3" fill="currentColor" />
       <rect x="14" y="12" width="46" height="6" rx="3" fill="currentColor" opacity=".75" />
       <rect x="28" y="24" width="32" height="6" rx="3" fill="currentColor" opacity=".5" />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import Link from "next/link";
 import { DEMO_SITES } from "@/lib/demo-data";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
@@ -9,7 +10,7 @@ import { SpeedLines } from "../Wordmark";
 import { Generator } from "./start/Generator";
 import { ReceptionistArt, SiteArt, TextBackArt } from "./_components/FeatureArt";
 import { Testimonials } from "./_components/Testimonials";
-import { BrowserFrame, FaqList, FinalCta, Heading, Lede, SecondaryLink, Steps, wide } from "./_components/ui";
+import { BrowserFrame, FaqList, FinalCta, Heading, HeroStack, Lede, SecondaryLink, Steps, wide } from "./_components/ui";
 
 export const metadata: Metadata = {
   title: "SiteZero — Your website. Already built.",
@@ -66,20 +67,23 @@ export default function HomePage() {
             <li>Plans from $47/month</li>
           </ul>
         </div>
-        <div className="relative hidden h-[560px] lg:block" aria-hidden="true">
-          <BrowserFrame slug={roofing.slug} industry={roofing.industry} eager className="absolute right-0 top-0 w-[78%] rotate-[3deg]" />
-          <BrowserFrame slug={plumbing.slug} industry={plumbing.industry} eager className="absolute left-0 top-28 w-[78%] -rotate-[2deg]" />
-          <BrowserFrame slug={hvac.slug} industry={hvac.industry} eager className="absolute bottom-0 right-6 w-[78%]" />
-        </div>
+        <HeroStack
+          className="h-[560px]"
+          frames={[
+            { slug: roofing.slug, industry: roofing.industry, pos: "right-0 top-0 w-[78%] rotate-[3deg]", depth: 8, float: "slow" },
+            { slug: plumbing.slug, industry: plumbing.industry, pos: "left-0 top-28 w-[78%] -rotate-[2deg]", depth: 14, float: "med" },
+            { slug: hvac.slug, industry: hvac.industry, pos: "bottom-0 right-6 w-[78%]", depth: 22, float: "slow" },
+          ]}
+        />
       </section>
 
       {/* Trades */}
       <section className="border-y border-line bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 px-5 py-6 md:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 px-5 py-6 md:px-8" data-reveal="fade">
           <p className="font-bold">Designs made for</p>
           <ul className="flex flex-wrap gap-2.5">
-            {TRADES_LIVE.map((t) => (
-              <li key={t} className="rounded-full bg-surface px-4 py-2 text-[15px] font-semibold">
+            {TRADES_LIVE.map((t, i) => (
+              <li key={t} className="play-pop rounded-full bg-surface px-4 py-2 text-[15px] font-semibold" style={{ "--d": `${i * 70}ms` } as React.CSSProperties}>
                 {t}
               </li>
             ))}
@@ -91,7 +95,7 @@ export default function HomePage() {
       {/* Built first */}
       <section className="bg-navy text-white">
         <div className="mx-auto grid max-w-7xl gap-14 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-2">
-          <div>
+          <div data-reveal>
             <Heading>We build it first. You decide after.</Heading>
             <p className="mt-6 max-w-lg text-xl leading-relaxed text-white/75">
               Most web designers start with a sales call. We start with your finished website, so you can see exactly what you&apos;re
@@ -99,17 +103,19 @@ export default function HomePage() {
             </p>
           </div>
           <div className="grid gap-4 self-center sm:grid-cols-2">
-            <div className="rounded-[20px] p-6 ring-1 ring-white/15">
+            <div className="rounded-[20px] p-6 ring-1 ring-white/15" data-reveal style={{ "--d": "100ms" } as React.CSSProperties}>
               <p className="text-sm font-semibold text-white/60">The usual way</p>
               <ul className="mt-4 space-y-3">
-                {OLD_WAY.map((o) => (
-                  <li key={o} className="text-lg text-white/60 line-through decoration-white/40">
-                    {o}
+                {OLD_WAY.map((o, i) => (
+                  <li key={o} className="text-lg text-white/60">
+                    <span className="strike" style={{ "--d": `${500 + i * 180}ms` } as React.CSSProperties}>
+                      {o}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-[20px] bg-electric p-6">
+            <div className="rounded-[20px] bg-electric p-6" data-reveal="scale" style={{ "--d": "1300ms" } as React.CSSProperties}>
               <p className="text-sm font-semibold text-white/80">With SiteZero</p>
               <p className="mt-4 text-2xl font-extrabold leading-tight" style={wide}>
                 Your finished site, before you pay anything.
@@ -134,8 +140,8 @@ export default function HomePage() {
           <Heading className="max-w-3xl">More than a website, when you&apos;re ready.</Heading>
           <Lede className="mt-5">Start with your site. Add tools that turn visitors and missed calls into booked jobs.</Lede>
           <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <article key={f.title} className="flex flex-col rounded-[24px] bg-surface p-7">
+            {FEATURES.map((f, i) => (
+              <article key={f.title} className="flex flex-col rounded-[24px] bg-surface p-7" data-reveal style={{ "--d": `${i * 140}ms` } as React.CSSProperties}>
                 {f.art}
                 <p className="mt-7 text-sm font-bold text-electric">{f.plan}</p>
                 <h3 className="mt-1 text-2xl font-extrabold leading-tight" style={wide}>
@@ -158,8 +164,8 @@ export default function HomePage() {
           <SecondaryLink href="/examples">See all examples</SecondaryLink>
         </div>
         <ul className="mt-12 grid gap-6 md:grid-cols-3">
-          {[hvac, plumbing, roofing].map((s) => (
-            <li key={s.slug}>
+          {[hvac, plumbing, roofing].map((s, i) => (
+            <li key={s.slug} data-reveal style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>
               <Link href={previewPath(s.slug)} className="group block">
                 <BrowserFrame slug={s.slug} industry={s.industry} className="transition-transform group-hover:-translate-y-1" />
                 <p className="mt-4 text-xl font-bold group-hover:text-electric">{INDUSTRY_PROFILES[s.industry].label}</p>
@@ -179,8 +185,8 @@ export default function HomePage() {
             <SecondaryLink href="/pricing">Compare plans</SecondaryLink>
           </div>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {PLANS.map((p) => (
-              <div key={p.id} className={`rounded-[24px] p-7 ${p.popular ? "bg-navy text-white" : "bg-surface"}`}>
+            {PLANS.map((p, i) => (
+              <div key={p.id} className={`rounded-[24px] p-7 ${p.popular ? "bg-navy text-white" : "bg-surface"}`} data-reveal style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>
                 <p className="text-xl font-extrabold">{p.name}</p>
                 <p className="mt-3">
                   <span className="text-5xl font-extrabold" style={wide}>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
@@ -40,7 +41,7 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
           overlay="linear-gradient(100deg, rgba(10,42,51,.94) 0%, rgba(10,42,51,.82) 45%, rgba(10,42,51,.25) 100%)"
           labelPos="under-header"
         />
-        <div className="mx-auto max-w-7xl px-5 pb-24 pt-36 md:px-8 md:pb-32 md:pt-48">
+        <div className="mx-auto max-w-7xl px-5 pb-24 pt-36 md:px-8 md:pb-32 md:pt-48" data-reveal>
           <RatingBadge m={m} tone="dark" />
           <h1 className="display mt-6 max-w-4xl text-5xl leading-[0.98] md:text-[5.5rem]">
             {m.headline ?? `${m.city ? `${m.city}'s` : "Your"} plumber for leaks, clogs and everything in between.`}
@@ -67,20 +68,22 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
       <section id="services" className="mx-auto grid max-w-7xl gap-14 px-5 py-20 md:grid-cols-[1.2fr_1fr] md:px-8 md:py-28" aria-labelledby="services-title">
         <div>
           <SectionTitle id="services-title" title="Plumbing services" intro="From a dripping faucet to a new water heater." />
-          <ol className="relative mt-12 pl-12">
-            <span aria-hidden="true" className="absolute bottom-6 left-[13px] top-2 w-[6px] rounded-full" style={{ background: COPPER }} />
-            {m.services.map((s) => (
+          <ol className="relative mt-12 pl-12" data-reveal="fade">
+            <span aria-hidden="true" className="copper-line absolute bottom-6 left-[13px] top-2 w-[6px] rounded-full" style={{ background: COPPER }} />
+            {m.services.map((s, i) => (
               <li key={s.title} className="relative pb-9 last:pb-0">
-                <span aria-hidden="true" className="absolute -left-12 top-1 grid h-8 w-8 place-items-center rounded-full bg-white ring-[5px] ring-[#C27A44]">
+                <span aria-hidden="true" className="play-pop absolute -left-12 top-1 grid h-8 w-8 place-items-center rounded-full bg-white ring-[5px] ring-[#C27A44]" style={{ "--d": `${250 + i * 220}ms` } as CSSProperties}>
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0E9FD8]" />
                 </span>
-                <p className="display text-2xl">{s.title}</p>
-                <p className="mt-1.5 max-w-lg text-lg text-[var(--c-muted)]">{s.description}</p>
+                <div className="play-pop" style={{ "--d": `${300 + i * 220}ms` } as CSSProperties}>
+                  <p className="display text-2xl">{s.title}</p>
+                  <p className="mt-1.5 max-w-lg text-lg text-[var(--c-muted)]">{s.description}</p>
+                </div>
               </li>
             ))}
           </ol>
         </div>
-        <div className="grid content-start gap-5 md:sticky md:top-24">
+        <div className="grid content-start gap-5 md:sticky md:top-24" data-reveal="scale">
           <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[18px]" />
           <Img photo={m.gallery[1]} className="aspect-[16/9] rounded-[18px]" />
         </div>

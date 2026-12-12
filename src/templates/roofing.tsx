@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
 import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
@@ -48,11 +49,11 @@ function RoofDiagram() {
         <rect x="225" y="31" width="50" height="11" rx="3" fill="#16191C" />
         <rect x="20" y="230" width="460" height="14" rx="3" fill="#16191C" />
       </svg>
-      {CHECKS.map((c) => (
+      {CHECKS.map((c, i) => (
         <span
           key={c.label}
-          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F2600C] px-3 py-1 text-sm font-bold text-white shadow-lg ring-4 ring-white"
-          style={{ left: `${c.x}%`, top: `${c.y}%` }}
+          className="play-pop absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F2600C] px-3 py-1 text-sm font-bold text-white shadow-lg ring-4 ring-white"
+          style={{ left: `${c.x}%`, top: `${c.y}%`, "--d": `${300 + i * 200}ms` } as CSSProperties}
         >
           {c.label}
         </span>
@@ -70,7 +71,7 @@ export default function RoofingTemplate({ site }: { site: Site }) {
       <section id="top" className="relative isolate overflow-hidden text-white">
         <Header m={m} tone="overlay" cta="Get an estimate" />
         <Img photo={m.hero} eager fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.55) 0%, rgba(22,25,28,.35) 40%, rgba(22,25,28,.9) 100%)" labelPos="under-header" />
-        <div className="mx-auto max-w-7xl px-5 pb-40 pt-40 md:px-8 md:pb-56 md:pt-52">
+        <div className="mx-auto max-w-7xl px-5 pb-40 pt-40 md:px-8 md:pb-56 md:pt-52" data-reveal>
           <h1 className="display max-w-5xl text-6xl leading-[0.92] md:text-[7.5rem]">
             {m.headline ?? `A roof you don't have to worry about${m.city ? ` in ${m.city}` : ""}.`}
           </h1>
@@ -84,14 +85,14 @@ export default function RoofingTemplate({ site }: { site: Site }) {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 pb-20 pt-6 md:px-8 md:pb-28">
-        <p className="mx-auto max-w-2xl text-center text-xl leading-relaxed text-[var(--c-muted)]">
+        <p className="mx-auto max-w-2xl text-center text-xl leading-relaxed text-[var(--c-muted)]" data-reveal="fade">
           {m.subheadline ?? `${m.name} handles roof inspections, repairs and full replacements, including help after storms.`}
         </p>
       </section>
 
       <section className="bg-[var(--c-surface)]" aria-labelledby="inspect-title">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-[1.2fr_1fr] md:px-8 md:py-28">
-          <div className="rounded-[10px] bg-white p-6 md:p-10">
+          <div className="rounded-[10px] bg-white p-6 md:p-10" data-reveal="scale">
             <RoofDiagram />
           </div>
           <div>
@@ -114,7 +115,7 @@ export default function RoofingTemplate({ site }: { site: Site }) {
           {m.services.map((s, i) => {
             const photo = tilePhotos[i];
             return (
-              <li key={s.title} className={`relative isolate flex min-h-72 flex-col justify-end overflow-hidden rounded-[10px] p-7 ${photo ? "text-white" : "bg-[var(--c-dark)] text-white"}`}>
+              <li key={s.title} data-reveal style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} className={`relative isolate flex min-h-72 flex-col justify-end overflow-hidden rounded-[10px] p-7 ${photo ? "text-white" : "bg-[var(--c-dark)] text-white"}`}>
                 {photo && <Img photo={photo} fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.1), rgba(22,25,28,.88))" labelPos="tl" />}
                 <p className="display text-3xl leading-none">{s.title}</p>
                 <p className="mt-3 text-white/80">{s.description}</p>
