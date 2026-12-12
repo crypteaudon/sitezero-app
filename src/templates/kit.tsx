@@ -105,19 +105,26 @@ export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteMod
 
 /**
  * The business's logo when we found one on its current website, otherwise its name. Logos sit
- * on a white chip over photos so dark marks stay readable. Square marks get the name beside them.
+ * on a white chip over photos so dark marks stay readable, and white logos sit on a dark chip
+ * on light headers. Square marks get the name beside them.
  */
 export function Brand({ m, overlay = false, small = false }: { m: SiteModel; overlay?: boolean; small?: boolean }) {
   const name = <span className={`display leading-none ${small ? "text-base text-[var(--c-ink)]" : "text-xl md:text-2xl"}`}>{m.name}</span>;
   if (!m.logo) return name;
   return (
     <>
-      <span className={overlay ? "rounded-[10px] bg-white px-2.5 py-1.5 shadow-sm" : ""}>
+      <span
+        className={
+          m.logo.light
+            ? overlay ? "" : "rounded-[10px] bg-[var(--c-dark)] px-2.5 py-1.5"
+            : overlay ? "rounded-[10px] bg-white px-2.5 py-1.5 shadow-sm" : ""
+        }
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={m.logo.src}
           alt={m.logo.icon ? "" : m.name}
-          className={`block w-auto object-contain ${small ? "h-7 max-w-[140px]" : m.logo.icon ? "h-10 md:h-11" : "h-9 max-w-[170px] md:h-11 md:max-w-[220px]"}`}
+          className={`block w-auto object-contain ${small ? "h-7 max-w-[140px]" : m.logo.icon ? "h-10 md:h-12" : "h-10 max-w-[190px] md:h-14 md:max-w-[260px]"}`}
         />
       </span>
       {m.logo.icon && <span className={small ? "" : "sr-only sm:not-sr-only"}>{name}</span>}

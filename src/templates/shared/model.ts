@@ -40,7 +40,7 @@ export interface SiteModel {
   industryLabel: string;
   isPreview: boolean;
   /** Logo from the business's current website. `icon` means show the name beside it. */
-  logo?: { src: string; icon: boolean };
+  logo?: { src: string; icon: boolean; light: boolean };
 }
 
 export function buildModel(site: Site): SiteModel {
@@ -84,6 +84,6 @@ export function buildModel(site: Site): SiteModel {
     about: site.content.about,
     industryLabel: profile.label,
     isPreview: site.status === "preview",
-    logo: b.logo?.url ? { src: b.logo.url, icon: b.logo.icon } : undefined,
+    logo: b.logo?.url ? { src: b.logo.url, icon: b.logo.icon, light: Boolean(b.logo.light) } : undefined,
   };
 }

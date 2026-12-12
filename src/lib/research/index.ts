@@ -17,7 +17,7 @@ const NOT_A_WEBSITE = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|tikt
 
 export interface ResearchResult {
   website: string;
-  logo?: { url: string; icon: boolean };
+  logo?: { url: string; icon: boolean; light: boolean };
   subheadline?: string;
   about?: string;
   services?: ServiceItem[];
@@ -84,9 +84,31 @@ async function pickLogo(html: string, base: string, name: string, key: string): 
     const ext = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg" }[type]!;
     const stored = hasSupabase() ? await storePublicFile(`logos/${key}.${ext}`, img.body, type) : null;
     const url = stored ?? (c.url.startsWith("https://") ? c.url : null);
-    if (url) return { url, icon };
+    if (url) return { url, icon, light: await isLight(img.body) };
   }
   return null;
+}
+
+/** True for white or very light logos (made for dark headers), judged on their opaque pixels. */
+async function isLight(body: Uint8Array): Promise<boolean> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const { data } = await sharp(Buffer.from(body), { density: 72 })
+      .resize(96, 96, { fit: "inside" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      n++;
+    }
+    return n > 30 && sum / n > 200;
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------- copy

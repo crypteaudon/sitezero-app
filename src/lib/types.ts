@@ -60,8 +60,11 @@ export interface BusinessData {
   category?: string;
   /** The business's current website, from its Google listing */
   website?: string;
-  /** Logo found on the current website. `icon` marks a square mark that needs the name beside it. */
-  logo?: { url: string; icon: boolean };
+  /**
+   * Logo found on the current website. `icon`: a square mark that needs the name beside it.
+   * `light`: a white or very light logo that needs a dark background.
+   */
+  logo?: { url: string; icon: boolean; light?: boolean };
 }
 
 export interface ServiceItem {
