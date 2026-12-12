@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { DEMO_SITES } from "@/lib/demo-data";
+import { isIndexable } from "@/lib/features";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
-import { getSiteByDomain, getSiteBySlug } from "@/lib/sites";
-import type { Site } from "@/lib/types";
+import { resolveSite } from "@/lib/sites";
+import { APP_ORIGIN } from "@/lib/urls";
 import { SiteTemplate } from "@/templates";
+import { buildModel } from "@/templates/shared/model";
 import { ExpiredNotice, isExpired } from "@/templates/shared/SiteChrome";
 
 // Every customer site renders here. The proxy rewrites:
@@ -18,21 +20,25 @@ export function generateStaticParams() {
   return DEMO_SITES.map((s) => ({ site: s.slug }));
 }
 
-async function resolveSite(key: string): Promise<Site | null> {
-  const decoded = decodeURIComponent(key);
-  return decoded.startsWith("@") ? getSiteByDomain(decoded.slice(1)) : getSiteBySlug(decoded);
-}
 
 export async function generateMetadata({ params }: PageProps<"/s/[site]">): Promise<Metadata> {
   const site = await resolveSite((await params).site);
   if (!site) return { title: "Site not found" };
   const b = site.business;
   const label = INDUSTRY_PROFILES[site.industry].label;
+  const m = buildModel(site);
+  const title = `${b.name}${b.city ? ` | ${label} in ${b.city}${b.region ? `, ${b.region}` : ""}` : ` | ${label}`}`;
+  const description =
+    (m.subheadline ? `${m.subheadline} ` : `${b.name}: ${label.toLowerCase()}${b.city ? ` in ${b.city}` : ""}. `) + (b.phone ? `Call ${b.phone}.` : "");
+  const image = m.hero.src.startsWith("http") ? m.hero.src : `${APP_ORIGIN}${m.hero.src}`;
   return {
-    title: `${b.name}${b.city ? ` | ${label} in ${b.city}${b.region ? `, ${b.region}` : ""}` : ` | ${label}`}`,
-    description: `${b.name} — ${label.toLowerCase()}${b.city ? ` in ${b.city}` : ""}.${b.phone ? ` Call ${b.phone}.` : ""}`,
+    title,
+    description: description.trim(),
+    alternates: { canonical: m.url },
+    openGraph: { type: "website", url: m.url, siteName: b.name, title, description: description.trim(), images: [{ url: image, alt: m.hero.alt }] },
+    twitter: { card: "summary_large_image", title, description: description.trim(), images: [image] },
     // Previews and samples stay out of search results until the owner claims the site.
-    robots: site.status === "active" ? undefined : { index: false, follow: false },
+    robots: isIndexable(site) ? undefined : { index: false, follow: false },
   };
 }
 

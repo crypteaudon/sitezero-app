@@ -36,7 +36,7 @@ export interface Theme {
   radius: string;
 }
 
-export function Shell({ theme, site, m, children }: { theme: Theme; site: Site; m: SiteModel; children: ReactNode }) {
+export function Shell({ theme, site, m, children, businessJsonLd = true }: { theme: Theme; site: Site; m: SiteModel; children: ReactNode; businessJsonLd?: boolean }) {
   const c = theme.colors;
   const vars = {
     "--c-bg": c.bg,
@@ -60,7 +60,7 @@ export function Shell({ theme, site, m, children }: { theme: Theme; site: Site; 
   return (
     <div className="tpl min-h-dvh pb-24 md:pb-0" style={vars}>
       <Fonts href={theme.fontsHref} />
-      <LocalBusinessJsonLd m={m} site={site} />
+      {businessJsonLd && <LocalBusinessJsonLd m={m} site={site} />}
       <PreviewBar site={site} name={m.name} />
       {children}
       <RevealObserver />
@@ -76,18 +76,20 @@ export function Shell({ theme, site, m, children }: { theme: Theme; site: Site; 
   );
 }
 
-export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteModel; tone?: "light" | "overlay"; cta?: string }) {
+export function Header({ m, tone = "light", cta = "Book service", subpage = false }: { m: SiteModel; tone?: "light" | "overlay"; cta?: string; subpage?: boolean }) {
   const overlay = tone === "overlay";
+  // On a service page the section links point back to the home page.
+  const home = subpage ? m.url : "";
   return (
     <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-0 z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-8">
-        <a href="#top" className="flex min-w-0 items-center gap-3">
+        <a href={subpage ? m.url : "#top"} className="flex min-w-0 items-center gap-3">
           <Brand m={m} overlay={overlay} />
         </a>
         <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Main">
-          <a href="#services" className="opacity-80 hover:opacity-100">Services</a>
-          {m.reviews.length > 0 && <a href="#reviews" className="opacity-80 hover:opacity-100">Reviews</a>}
-          <a href="#areas" className="opacity-80 hover:opacity-100">Service area</a>
+          <a href={`${home}#services`} className="opacity-80 hover:opacity-100">Services</a>
+          {m.reviews.length > 0 && <a href={`${home}#reviews`} className="opacity-80 hover:opacity-100">Reviews</a>}
+          <a href={`${home}#areas`} className="opacity-80 hover:opacity-100">Service area</a>
           <a href="#contact" className="opacity-80 hover:opacity-100">Contact</a>
         </nav>
         <div className="flex items-center gap-3">
@@ -320,8 +322,20 @@ export function Faq({ m, title = "Common questions" }: { m: SiteModel; title?: s
 }
 
 export function Footer({ m }: { m: SiteModel }) {
+  const linked = m.services.filter((s) => s.href);
   return (
     <footer className="border-t border-[var(--c-line)]">
+      {linked.length > 0 && (
+        <nav aria-label="Services" className="mx-auto max-w-7xl px-5 pt-8 md:px-8">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+            {linked.map((s) => (
+              <li key={s.slug}>
+                <a href={s.href} className="hover:underline">{s.title}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-[var(--c-muted)] md:px-8">
         <p className="flex flex-wrap gap-x-5 gap-y-1">
           <span className="flex items-center gap-2.5">

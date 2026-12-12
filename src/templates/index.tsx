@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
 import type { Industry, Site } from "@/lib/types";
-import ElectricalTemplate from "./electrical";
-import HvacTemplate from "./hvac";
-import PestControlTemplate from "./pest-control";
-import PlumbingTemplate from "./plumbing";
-import RoofingTemplate from "./roofing";
+import ElectricalTemplate, { theme as electricalTheme } from "./electrical";
+import HvacTemplate, { theme as hvacTheme } from "./hvac";
+import type { Theme } from "./kit";
+import PestControlTemplate, { theme as pestTheme } from "./pest-control";
+import PlumbingTemplate, { theme as plumbingTheme } from "./plumbing";
+import RoofingTemplate, { theme as roofingTheme } from "./roofing";
 import { LAYOUTS } from "./styles/layouts";
 import { resolveStyle, TRADE_STYLES } from "./styles/trades";
 
@@ -16,6 +17,20 @@ const BESPOKE: Partial<Record<Industry, ComponentType<{ site: Site }>>> = {
   electrical: ElectricalTemplate,
   "pest-control": PestControlTemplate,
 };
+
+const BESPOKE_THEMES: Partial<Record<Industry, Theme>> = {
+  hvac: hvacTheme,
+  plumbing: plumbingTheme,
+  roofing: roofingTheme,
+  electrical: electricalTheme,
+  "pest-control": pestTheme,
+};
+
+/** The colors and fonts of the site's chosen style, for its other pages. */
+export function siteTheme(site: Site): Theme {
+  const style = TRADE_STYLES[site.industry].styles[resolveStyle(site.slug, site.content.style)];
+  return style.layout === "bespoke" ? BESPOKE_THEMES[site.industry]! : style.theme;
+}
 
 /**
  * Every trade has three styles, so neighboring businesses in the same trade usually get

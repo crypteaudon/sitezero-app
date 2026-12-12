@@ -1,9 +1,11 @@
 import "server-only";
-import { cacheLife, cacheTag, updateTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { config, hasSupabase } from "./config";
 import { DEMO_SITES } from "./demo-data";
-import type { BusinessData, Industry, Site, SiteContent, SiteSource, SiteStatus } from "./types";
+import { INDUSTRY_PROFILES } from "./industries";
+import { writeServicePages } from "./research/service-pages";
+import type { BusinessData, Industry, PlanId, Site, SiteContent, SiteSource, SiteStatus } from "./types";
 import { isIndustry } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -22,6 +24,7 @@ interface SiteRow {
   business: BusinessData;
   content: SiteContent | null;
   custom_domain: string | null;
+  plan?: PlanId | null;
   claim_token: string | null;
   preview_expires_at: string | null;
   created_at: string;
@@ -51,13 +54,14 @@ function toSite(row: SiteRow): Site {
     business: row.business,
     content: row.content ?? {},
     customDomain: row.custom_domain,
+    plan: row.plan ?? null,
     previewExpiresAt: row.preview_expires_at,
     createdAt: row.created_at,
   };
 }
 
 const COLUMNS =
-  "id,slug,status,industry,source,place_id,owner_email,business,content,custom_domain,claim_token,preview_expires_at,created_at";
+  "id,slug,status,industry,source,place_id,owner_email,business,content,custom_domain,plan,claim_token,preview_expires_at,created_at";
 
 async function findRow(column: "slug" | "custom_domain" | "place_id", value: string): Promise<SiteRow | null> {
   if (!hasSupabase()) {
@@ -97,6 +101,12 @@ export async function getSiteByDomain(domain: string): Promise<Site | null> {
   return row ? toSite(row) : null;
 }
 
+/** A site from the /s/<key> route: "<slug>" or "@<custom domain>". */
+export async function resolveSite(key: string): Promise<Site | null> {
+  const decoded = decodeURIComponent(key);
+  return decoded.startsWith("@") ? getSiteByDomain(decoded.slice(1)) : getSiteBySlug(decoded);
+}
+
 /** For the claim page: checks an outbound claim token without caching it. */
 export async function checkClaimToken(slug: string, token: string | undefined): Promise<boolean> {
   if (!token) return false;
@@ -108,17 +118,8 @@ export async function checkClaimToken(slug: string, token: string | undefined): 
 // Writes
 // ---------------------------------------------------------------------------
 
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-}
+export { slugify } from "./slug";
+import { slugify } from "./slug";
 
 async function uniqueSlug(base: string): Promise<string> {
   const root = base || "site";
@@ -179,6 +180,23 @@ export async function createPreviewSite(input: CreateSiteInput): Promise<string>
   await saveRow(row, true);
   updateTag(siteTag(slug));
   return slug;
+}
+
+/**
+ * Writes the service page bodies for a site and saves them. Slow (one long Claude call), so
+ * it runs after the response, e.g. with after() when a preview is created.
+ */
+export async function fillServicePages(slug: string): Promise<void> {
+  const row = await findRow("slug", slug);
+  if (!row) return;
+  const site = toSite(row);
+  const services = site.content.services?.length ? site.content.services : INDUSTRY_PROFILES[site.industry].defaultServices;
+  const pages = await writeServicePages(site, services);
+  if (!pages) return;
+  // Read again so edits made while Claude was writing aren't lost.
+  const fresh = (await findRow("slug", slug)) ?? row;
+  await saveRow({ ...fresh, content: { ...(fresh.content ?? {}), servicePages: pages } });
+  revalidateTag(siteTag(slug), { expire: 0 });
 }
 
 async function saveRow(row: SiteRow, isNew = false): Promise<void> {

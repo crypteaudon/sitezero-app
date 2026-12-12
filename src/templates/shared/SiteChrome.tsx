@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Site } from "@/lib/types";
-import { claimUrl } from "@/lib/urls";
+import { APP_ORIGIN, claimUrl } from "@/lib/urls";
 import type { SiteModel } from "./model";
 import { PhoneIcon } from "./icons";
 
@@ -58,33 +58,71 @@ export function MobileCallBar({ m, className }: { m: SiteModel; className: strin
   );
 }
 
+const SCHEMA_TYPES: Record<Site["industry"], string> = {
+  hvac: "HVACBusiness",
+  plumbing: "Plumber",
+  roofing: "RoofingContractor",
+  electrical: "Electrician",
+  "pest-control": "HomeAndConstructionBusiness",
+  painting: "HousePainter",
+  decks: "GeneralContractor",
+  remodeling: "GeneralContractor",
+  landscaping: "HomeAndConstructionBusiness",
+  "garage-doors": "HomeAndConstructionBusiness",
+  flooring: "HomeAndConstructionBusiness",
+  handyman: "HomeAndConstructionBusiness",
+  cleaning: "HomeAndConstructionBusiness",
+  "carpet-cleaning": "HomeAndConstructionBusiness",
+  "junk-removal": "LocalBusiness",
+  "tree-service": "HomeAndConstructionBusiness",
+  "pressure-washing": "HomeAndConstructionBusiness",
+  fencing: "HomeAndConstructionBusiness",
+};
+
+/** "8:00 AM" -> "08:00" */
+function to24h(t: string): string | null {
+  const m = /^(\d{1,2})(?::(\d{2}))?\s*([AP])M$/i.exec(t.trim().replace(/\u202f|\u2009/g, " "));
+  if (!m) return null;
+  let h = Number(m[1]) % 12;
+  if (m[3].toUpperCase() === "P") h += 12;
+  return `${String(h).padStart(2, "0")}:${m[2] ?? "00"}`;
+}
+
+/** Google's "Monday: 8:00 AM – 5:00 PM" lines as schema.org opening hours. */
+function openingHours(m: SiteModel) {
+  const out: { "@type": string; dayOfWeek: string; opens: string; closes: string }[] = [];
+  for (const { day, time } of m.hours) {
+    if (/24 hours/i.test(time)) {
+      out.push({ "@type": "OpeningHoursSpecification", dayOfWeek: day, opens: "00:00", closes: "23:59" });
+      continue;
+    }
+    for (const range of time.split(",")) {
+      const [a, b] = range.split(/\s*[–-]\s*/);
+      if (!a || !b) continue;
+      // "8:00 – 11:00 AM": the first time takes the second's AM/PM.
+      const suffix = /([AP]M)$/i.exec(b.trim())?.[1] ?? "";
+      const opens = to24h(/[AP]M$/i.test(a.trim()) ? a : `${a} ${suffix}`);
+      const closes = to24h(b);
+      if (opens && closes) out.push({ "@type": "OpeningHoursSpecification", dayOfWeek: day, opens, closes });
+    }
+  }
+  return out.length ? out : undefined;
+}
+
+const absolute = (src: string) => (src.startsWith("http") ? src : `${APP_ORIGIN}${src}`);
+
 export function LocalBusinessJsonLd({ m, site }: { m: SiteModel; site: Site }) {
-  const types: Record<Site["industry"], string> = {
-    hvac: "HVACBusiness",
-    plumbing: "Plumber",
-    roofing: "RoofingContractor",
-    electrical: "Electrician",
-    "pest-control": "HomeAndConstructionBusiness",
-    painting: "HousePainter",
-    decks: "GeneralContractor",
-    remodeling: "GeneralContractor",
-    landscaping: "HomeAndConstructionBusiness",
-    "garage-doors": "HomeAndConstructionBusiness",
-    flooring: "HomeAndConstructionBusiness",
-    handyman: "HomeAndConstructionBusiness",
-    cleaning: "HomeAndConstructionBusiness",
-    "carpet-cleaning": "HomeAndConstructionBusiness",
-    "junk-removal": "LocalBusiness",
-    "tree-service": "HomeAndConstructionBusiness",
-    "pressure-washing": "HomeAndConstructionBusiness",
-    fencing: "HomeAndConstructionBusiness",
-  };
   const b = site.business;
-  const data = {
+  const business = {
     "@context": "https://schema.org",
-    "@type": types[site.industry],
+    "@type": SCHEMA_TYPES[site.industry],
+    "@id": `${m.url}#business`,
     name: m.name,
+    url: m.url,
+    description: m.about ?? m.subheadline,
     telephone: m.phone,
+    logo: m.logo ? absolute(m.logo.src) : undefined,
+    image: absolute(m.hero.src),
     address: b.formattedAddress
       ? {
           "@type": "PostalAddress",
@@ -92,15 +130,36 @@ export function LocalBusinessJsonLd({ m, site }: { m: SiteModel; site: Site }) {
           addressLocality: b.city,
           addressRegion: b.region,
           postalCode: b.postalCode,
+          addressCountry: "US",
         }
       : undefined,
     geo: b.lat && b.lng ? { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } : undefined,
-    areaServed: m.areas,
+    areaServed: m.areas.map((name) => ({ "@type": "City", name })),
+    openingHoursSpecification: openingHours(m),
+    hasMap: m.mapsUrl,
+    sameAs: m.mapsUrl ? [m.mapsUrl] : undefined,
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `${m.industryLabel} services`,
+      itemListElement: m.services.map((s) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name: s.title, description: s.description, url: s.href },
+      })),
+    },
     aggregateRating:
       m.rating && m.reviewCount && !m.reviewsAreSamples
         ? { "@type": "AggregateRating", ratingValue: m.rating, reviewCount: m.reviewCount }
         : undefined,
   };
+  const faq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: m.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+  return <JsonLd data={[business, faq]} />;
+}
+
+export function JsonLd({ data }: { data: unknown }) {
   return (
     <script
       type="application/ld+json"

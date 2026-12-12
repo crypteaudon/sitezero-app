@@ -1,7 +1,9 @@
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { STOCK, stockUrl } from "@/lib/stock";
 import type { Review, ServiceItem, Site } from "@/lib/types";
-import { photoUrl } from "@/lib/urls";
+import { hasServicePages } from "@/lib/features";
+import { slugify } from "@/lib/slug";
+import { photoUrl, siteUrl } from "@/lib/urls";
 
 export interface Photo {
   src: string;
@@ -27,7 +29,10 @@ export interface SiteModel {
   reviewsAreSamples: boolean;
   hours: { day: string; time: string }[];
   open24h: boolean;
-  services: ServiceItem[];
+  /** href is set when the plan includes service pages */
+  services: (ServiceItem & { slug: string; href?: string })[];
+  /** Absolute address of the site's home page */
+  url: string;
   faqs: { q: string; a: string }[];
   areas: string[];
   /** Hero photo: the business's own first photo, or a labeled stock photo */
@@ -74,7 +79,11 @@ export function buildModel(site: Site): SiteModel {
     reviewsAreSamples: site.source === "demo",
     hours,
     open24h: hours.length === 7 && hours.every((h) => /24 hours/i.test(h.time)),
-    services: site.content.services?.length ? site.content.services : profile.defaultServices,
+    services: (site.content.services?.length ? site.content.services : profile.defaultServices).map((s) => {
+      const slug = slugify(s.title);
+      return { ...s, slug, href: hasServicePages(site) ? `${siteUrl(site)}/services/${slug}` : undefined };
+    }),
+    url: siteUrl(site),
     faqs: profile.faqs,
     areas,
     hero: photos[0],

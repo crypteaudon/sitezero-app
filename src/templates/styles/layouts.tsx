@@ -43,6 +43,16 @@ function SecondaryCta({ label, onDark = false }: { label: string; onDark?: boole
   );
 }
 
+/** A service name, linked to its own page when the plan has service pages. */
+function ServiceTitle({ s }: { s: SiteModel["services"][number] }) {
+  if (!s.href) return <>{s.title}</>;
+  return (
+    <a href={s.href} className="underline decoration-[var(--c-line)] decoration-2 underline-offset-[6px] transition-colors hover:decoration-[var(--c-primary)]">
+      {s.title}
+    </a>
+  );
+}
+
 function Signature({ m, copy, onDark = false, className = "" }: { m: SiteModel; copy: TradeCopy; onDark?: boolean; className?: string }) {
   const Sig = copy.signature;
   if (!Sig) return null;
@@ -93,7 +103,7 @@ export function SplitLayout({ site, theme, copy }: LayoutProps) {
           {m.services.map((s, i) => (
             <li key={s.title} className="rounded-[var(--radius)] bg-[var(--c-surface)] p-7" data-reveal style={d(i * 80)}>
               <span aria-hidden="true" className="block h-1.5 w-10 rounded-full bg-[var(--c-primary)]" />
-              <p className="display mt-5 text-2xl">{s.title}</p>
+              <p className="display mt-5 text-2xl"><ServiceTitle s={s} /></p>
               <p className="mt-2 text-[17px] leading-relaxed text-[var(--c-muted)]">{s.description}</p>
             </li>
           ))}
@@ -169,7 +179,7 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
           <ul className="border-t border-white/15">
             {m.services.map((s, i) => (
               <li key={s.title} className="grid gap-2 border-b border-white/15 py-7 md:grid-cols-[1fr_1.2fr] md:gap-8" data-reveal="fade" style={d(i * 70)}>
-                <p className="display text-3xl leading-tight">{s.title}</p>
+                <p className="display text-3xl leading-tight"><ServiceTitle s={s} /></p>
                 <p className="text-[17px] leading-relaxed text-white/70">{s.description}</p>
               </li>
             ))}
@@ -238,7 +248,7 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
           <ul className="border-t-2 border-[var(--c-ink)]">
             {m.services.map((s, i) => (
               <li key={s.title} className="grid gap-2 border-b border-[var(--c-line)] py-8 md:grid-cols-[1.1fr_1fr] md:gap-10" data-reveal="fade" style={d(i * 70)}>
-                <p className="display text-3xl leading-[1.05] md:text-[2.75rem]">{s.title}</p>
+                <p className="display text-3xl leading-[1.05] md:text-[2.75rem]"><ServiceTitle s={s} /></p>
                 <p className="self-center text-[17px] leading-relaxed text-[var(--c-muted)]">{s.description}</p>
               </li>
             ))}

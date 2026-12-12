@@ -91,3 +91,6 @@ alter table public.audit_requests enable row level security;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('site-assets', 'site-assets', true, 2097152, array['image/png','image/jpeg','image/gif','image/webp','image/svg+xml'])
 on conflict (id) do nothing;
+
+-- The paid plan a claimed site is on ('site', 'leads' or 'ai'). Null for previews.
+alter table public.sites add column if not exists plan text check (plan in ('site', 'leads', 'ai'));

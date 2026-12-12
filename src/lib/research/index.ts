@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
-import { config, hasClaude, hasSupabase } from "../config";
+import { hasClaude, hasSupabase } from "../config";
 import { INDUSTRY_PROFILES } from "../industries";
 import { storePublicFile } from "../storage";
 import type { BusinessData, Industry, ServiceItem } from "../types";
 import { findLogoCandidates, findSubpages, htmlToText, imageSize, metaContent, pageTitle } from "./extract";
+import { callTool } from "./claude";
 import { safeFetch } from "./safe-fetch";
 
 // Reads a business's current website (the one on its Google listing) so the preview can use
@@ -164,40 +165,16 @@ Trade: ${INDUSTRY_PROFILES[industry].label}
 ${pages}
 </website_pages>`;
 
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": config.anthropicKey, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({
-        model: config.anthropicModel,
-        max_tokens: 1500,
-        system,
-        tools: [TOOL],
-        tool_choice: { type: "tool", name: TOOL.name },
-        messages: [{ role: "user", content: user }],
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(25_000),
-    });
-    if (!res.ok) {
-      console.error("research: Claude", res.status, (await res.text()).slice(0, 300));
-      return null;
-    }
-    const data = (await res.json()) as { content?: { type: string; name?: string; input?: unknown }[] };
-    const call = data.content?.find((c) => c.type === "tool_use" && c.name === TOOL.name);
-    const parsed = Output.safeParse(call?.input);
-    if (!parsed.success || !parsed.data.is_this_business) return null;
-    const o = parsed.data;
-    const services = (o.services ?? []).filter((s) => s.title.trim() && s.description.trim());
-    return {
-      subheadline: o.subheadline?.trim() || undefined,
-      about: o.about?.trim() || undefined,
-      // Fewer than three services reads thin; keep the trade defaults instead.
-      services: services.length >= 3 ? services.slice(0, 6) : undefined,
-      serviceAreas: o.service_areas?.length ? [...new Set(o.service_areas.map((a) => a.trim()).filter(Boolean))] : undefined,
-    };
-  } catch (err) {
-    console.error("research: Claude failed", err);
-    return null;
-  }
+  const input = await callTool({ system, user, tool: TOOL, maxTokens: 1500, timeoutMs: 25_000 });
+  const parsed = Output.safeParse(input);
+  if (!parsed.success || !parsed.data.is_this_business) return null;
+  const o = parsed.data;
+  const services = (o.services ?? []).filter((s) => s.title.trim() && s.description.trim());
+  return {
+    subheadline: o.subheadline?.trim() || undefined,
+    about: o.about?.trim() || undefined,
+    // Fewer than three services reads thin; keep the trade defaults instead.
+    services: services.length >= 3 ? services.slice(0, 6) : undefined,
+    serviceAreas: o.service_areas?.length ? [...new Set(o.service_areas.map((a) => a.trim()).filter(Boolean))] : undefined,
+  };
 }

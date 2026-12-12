@@ -1,10 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
 import { getVisitorLocation } from "@/lib/geo";
 import { getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
 import { researchBusiness, type ResearchResult } from "@/lib/research";
-import { createPreviewSite, recordLead } from "@/lib/sites";
+import { createPreviewSite, fillServicePages, recordLead } from "@/lib/sites";
 import { INDUSTRIES, type SiteContent } from "@/lib/types";
 import { previewUrl } from "@/lib/urls";
 
@@ -85,6 +86,8 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
       source: "inbound",
     });
     await recordLead({ email, slug, placeId: place.placeId });
+    // Service pages take a while to write, so they're filled in after the visitor sees the preview.
+    if (!isDemo) after(() => fillServicePages(slug).catch((err) => console.error("service pages:", err)));
     // TODO(nurture): send the "your preview is ready" email here once the email provider is chosen.
     return { ok: true, data: { slug, url: previewUrl(slug) } };
   } catch (err) {

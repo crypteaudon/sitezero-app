@@ -17,13 +17,17 @@ const ROWS: { label: string; values: [Cell, Cell, Cell] }[] = [
   { label: "Your domain, registered in your name", values: [true, true, true] },
   { label: "Google reviews on your site", values: [true, true, true] },
   { label: "Contact form and lead inbox", values: [true, true, true] },
+  { label: "SEO built in (titles, sitemap, structured data)", values: [true, true, true] },
+  { label: "Open to AI search (ChatGPT, Google AI, Perplexity)", values: [true, true, true] },
   { label: "Missed-call text back", values: [false, true, true] },
   { label: "Online booking with calendar sync", values: [false, true, true] },
   { label: "Review requests after each job", values: [false, true, true] },
   { label: "Estimates, invoices and payments", values: [false, true, true] },
+  { label: "A page for each service", values: [false, true, true] },
   { label: "AI receptionist for calls", values: [false, false, true] },
   { label: "24/7 website chat", values: [false, false, true] },
   { label: "New blog post every week", values: [false, false, true] },
+  { label: "Monthly AI visibility report", values: [false, false, true] },
 ];
 
 function Mark({ v }: { v: Cell }) {

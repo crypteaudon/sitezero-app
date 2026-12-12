@@ -194,7 +194,7 @@ export default function HomePage() {
                   </span>
                   <span className={p.popular ? "text-white/70" : "text-muted"}> / month</span>
                 </p>
-                <p className={`mt-4 ${p.popular ? "text-white/80" : "text-muted"}`}>{p.includes.slice(-2).join(". ")}.</p>
+                <p className={`mt-4 ${p.popular ? "text-white/80" : "text-muted"}`}>{p.summary}</p>
               </div>
             ))}
           </div>

@@ -9,6 +9,23 @@
 export const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN ?? "";
 export const PREVIEW_DOMAIN = process.env.NEXT_PUBLIC_PREVIEW_DOMAIN ?? "";
 
+/** The app's own origin, for absolute links (canonical URLs, sitemaps). */
+export const APP_ORIGIN = APP_DOMAIN
+  ? `https://${APP_DOMAIN}`
+  : process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000";
+
+/**
+ * Where a customer site lives: its own domain once live, otherwise its preview address.
+ * Always absolute, so links work whichever host a page was reached on.
+ */
+export function siteUrl(site: { slug: string; status: string; customDomain?: string | null }): string {
+  if (site.customDomain && site.status === "active") return `https://${site.customDomain}`;
+  if (PREVIEW_DOMAIN) return `https://${site.slug}.${PREVIEW_DOMAIN}`;
+  return `${APP_ORIGIN}${previewPath(site.slug)}`;
+}
+
 export function previewPath(slug: string): string {
   return `/s/${slug}`;
 }

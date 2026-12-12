@@ -5,7 +5,7 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadg
 
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
 // services list, with a fitting at each service like a run of pipe through the house.
-const theme: Theme = {
+export const theme: Theme = {
   fontsHref: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap",
   display: "'Outfit', system-ui, sans-serif",
   body: "'Outfit', system-ui, sans-serif",

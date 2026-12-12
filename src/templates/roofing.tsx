@@ -5,7 +5,7 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadg
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
 // page, an inspection diagram of a roof, and services laid out as photo tiles.
-const theme: Theme = {
+export const theme: Theme = {
   fontsHref: "https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;500;600;700;800&display=swap",
   display: "'Anton', Impact, sans-serif",
   body: "'Figtree', system-ui, sans-serif",

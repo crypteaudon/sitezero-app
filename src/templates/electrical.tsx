@@ -5,7 +5,7 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadg
 
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
 // Safety yellow is used only where it means "act here".
-const theme: Theme = {
+export const theme: Theme = {
   fontsHref: "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap",
   display: "'Sora', system-ui, sans-serif",
   body: "'Sora', system-ui, sans-serif",

@@ -72,6 +72,13 @@ export interface ServiceItem {
   description: string;
 }
 
+/** The written body of one service page (Site + Leads and Site + AI plans). */
+export interface ServicePageContent {
+  intro: string;
+  sections: { heading: string; body: string }[];
+  faqs: { q: string; a: string }[];
+}
+
 /** Owner-editable content. Anything left empty falls back to the industry defaults. */
 export interface SiteContent {
   headline?: string;
@@ -81,9 +88,13 @@ export interface SiteContent {
   serviceAreas?: string[];
   /** Which of the trade's designs to use (0, 1 or 2). Unset: picked from the slug so neighbors differ. */
   style?: number;
+  /** Service page bodies, keyed by the service's URL slug */
+  servicePages?: Record<string, ServicePageContent>;
   /** Set when copy was drafted from the business's current website */
   research?: { website: string; at: string };
 }
+
+export type PlanId = "site" | "leads" | "ai";
 
 export interface Site {
   id: string;
@@ -94,6 +105,8 @@ export interface Site {
   business: BusinessData;
   content: SiteContent;
   customDomain?: string | null;
+  /** Paid plan once claimed; null for previews */
+  plan?: PlanId | null;
   previewExpiresAt?: string | null;
   createdAt: string;
 }

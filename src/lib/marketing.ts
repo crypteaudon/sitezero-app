@@ -75,6 +75,10 @@ export const FAQ_GENERAL: FaqItem[] = [
     a: "18 home-service trades today, from HVAC, plumbing and roofing to painting, landscaping, cleaning and fencing. Each trade has three designs, so your site won't look like the business down the street. See them all on the Examples page.",
   },
   {
+    q: "Will my business show up on Google and in AI answers like ChatGPT?",
+    a: "Every plan is built so search engines and AI search can find and understand your business: clear page titles, a sitemap, and your services, hours, service area and reviews marked up in a format they read. Site + Leads adds a page for each service. No one can promise a ranking, and AI tools lean heavily on your Google reviews and profile, so the review requests in Site + Leads help too. Site + AI includes a monthly report showing how ChatGPT, Gemini and Perplexity answer for your trade and town.",
+  },
+  {
     q: "Can I change things on my site?",
     a: "Yes. You can update your services, service areas, photos and wording. If you'd rather we do it, add the done-for-you option when you claim your site.",
   },

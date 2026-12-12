@@ -5,7 +5,7 @@ import { About, Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, 
 
 // "Comfort": heating and cooling, told with a cool-to-warm spectrum. The hero carries a
 // thermostat-style control, and services are split into a cool side and a warm side.
-const theme: Theme = {
+export const theme: Theme = {
   fontsHref: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
   display: "'Plus Jakarta Sans', system-ui, sans-serif",
   body: "'Plus Jakarta Sans', system-ui, sans-serif",

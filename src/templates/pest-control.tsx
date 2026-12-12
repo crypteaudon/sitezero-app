@@ -6,7 +6,7 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadg
 
 // "Field guide": pests are shown as specimen plates so a homeowner can point at what they
 // found. An editorial serif for headlines, a calm home-and-garden palette around it.
-const theme: Theme = {
+export const theme: Theme = {
   fontsHref: "https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&display=swap",
   display: "'DM Serif Display', Georgia, serif",
   body: "'DM Sans', system-ui, sans-serif",
