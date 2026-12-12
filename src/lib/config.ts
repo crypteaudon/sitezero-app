@@ -1,10 +1,13 @@
 import "server-only";
 
+/** Reads a setting, ignoring stray whitespace or quotes picked up when pasting it in. */
+const env = (name: string) => (process.env[name] ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+
 /** Server-side settings. Every external service is optional so the app runs in demo mode locally. */
 export const config = {
-  supabaseUrl: process.env.SUPABASE_URL ?? "",
-  supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
-  googlePlacesKey: process.env.GOOGLE_PLACES_API_KEY ?? "",
+  supabaseUrl: env("SUPABASE_URL").replace(/\/+$/, ""),
+  supabaseServiceKey: env("SUPABASE_SERVICE_ROLE_KEY"),
+  googlePlacesKey: env("GOOGLE_PLACES_API_KEY"),
   /** Days a free preview stays online before it shows the "expired" page */
   previewDays: Number(process.env.PREVIEW_DAYS ?? 14),
 };
