@@ -57,6 +57,9 @@ const CreateInput = z.object({
   placeId: z.string().min(3).max(300),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(200),
   industry: z.enum(INDUSTRIES, { message: "Choose the closest match for your business." }),
+  // Where the visitor searched ("Smyrna, GA" or a ZIP). Used as the city for businesses
+  // that list only a service area and so have no address on Google.
+  area: z.string().max(80).optional(),
   // Honeypot: real people never see or fill this field.
   company: z.string().max(0).optional().or(z.literal("")),
 });
@@ -64,7 +67,7 @@ const CreateInput = z.object({
 export async function createPreview(input: unknown): Promise<Result<{ slug: string; url: string }>> {
   const parsed = CreateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
-  const { placeId, email, industry } = parsed.data;
+  const { placeId, email, industry, area } = parsed.data;
 
   try {
     const place = await getPlaceDetails(placeId);
@@ -73,6 +76,13 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
     const isDemo = placeId.startsWith("demo:");
     // Demo businesses carry sample reviews; never copy those onto a non-sample site.
     const business = isDemo ? { ...place.business, reviews: [] } : { ...place.business, website: place.website };
+    if (!business.city && area) {
+      const [city, region] = area.split(",").map((x) => x.trim());
+      if (city && !/^\d{5}(-\d{4})?$/.test(city)) {
+        business.city = city;
+        business.region ??= region?.slice(0, 2).toUpperCase() || undefined;
+      }
+    }
     const found = !isDemo && place.website ? await withDeadline(researchBusiness({ website: place.website, business, industry, key: place.placeId }), 40_000) : null;
     const content: SiteContent | undefined = found ? researchedContent(found, business.city) : undefined;
     if (found?.logo) business.logo = found.logo;

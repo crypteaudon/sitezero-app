@@ -70,7 +70,7 @@ export function Generator() {
     startTransition(async () => {
       // Let the build sequence play for at least a few seconds so each step is readable.
       const [res] = await Promise.all([
-        createPreview({ placeId: picked.placeId, email, industry, company }),
+        createPreview({ placeId: picked.placeId, email, industry, company, area: place || near || "" }),
         new Promise((r) => setTimeout(r, 3200)),
       ]);
       if (!res.ok) {
@@ -167,7 +167,7 @@ export function Generator() {
                   >
                     <span>
                       <span className="block text-lg font-semibold text-navy">{r.name}</span>
-                      <span className="block text-sm text-muted">{r.address}</span>
+                      <span className="block text-sm text-muted">{r.address || "Serves customers in their area"}</span>
                     </span>
                     {r.rating ? (
                       <span className="shrink-0 text-sm font-semibold text-navy">
@@ -187,7 +187,7 @@ export function Generator() {
         <form onSubmit={build} className="text-navy">
           <p className="text-sm text-muted">Building a site for</p>
           <p className="text-2xl font-extrabold">{picked.name}</p>
-          <p className="text-muted">{picked.address}</p>
+          <p className="text-muted">{picked.address || "Serves customers in their area"}</p>
 
           <label className="mt-6 grid gap-1.5 font-semibold">
             Where should we send your site?

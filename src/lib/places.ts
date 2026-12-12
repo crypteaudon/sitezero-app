@@ -85,6 +85,9 @@ export async function searchPlaces(query: string, near?: SearchNear): Promise<Pl
       textQuery: q,
       pageSize: 6,
       regionCode: "US",
+      // Many contractors hide their address and list only a service area. Without this,
+      // Google leaves them out of results entirely.
+      includePureServiceAreaBusinesses: true,
       ...(near?.lat !== undefined && near?.lng !== undefined
         ? { locationBias: { circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 50000 } } }
         : {}),
