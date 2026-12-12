@@ -4,6 +4,19 @@ export const INDUSTRIES = [
   "roofing",
   "electrical",
   "pest-control",
+  "painting",
+  "decks",
+  "remodeling",
+  "landscaping",
+  "garage-doors",
+  "flooring",
+  "handyman",
+  "cleaning",
+  "carpet-cleaning",
+  "junk-removal",
+  "tree-service",
+  "pressure-washing",
+  "fencing",
 ] as const;
 
 export type Industry = (typeof INDUSTRIES)[number];
@@ -59,6 +72,8 @@ export interface SiteContent {
   about?: string;
   services?: ServiceItem[];
   serviceAreas?: string[];
+  /** Which of the trade's designs to use (0, 1 or 2). Unset: picked from the slug so neighbors differ. */
+  style?: number;
 }
 
 export interface Site {

@@ -38,7 +38,7 @@ export function SecondaryLink({ href, children, className = "" }: { href: string
 }
 
 /** A sample site in a minimal browser frame. */
-export function BrowserFrame({ slug, industry, className = "", eager = false }: { slug: string; industry: string; className?: string; eager?: boolean }) {
+export function BrowserFrame({ slug, className = "", eager = false }: { slug: string; className?: string; eager?: boolean }) {
   return (
     <div className={`overflow-hidden rounded-[14px] bg-white shadow-[0_30px_60px_-20px_rgba(11,27,63,.35)] ring-1 ring-navy/10 ${className}`}>
       <div className="flex items-center gap-1.5 border-b border-line bg-surface px-3 py-2">
@@ -48,7 +48,7 @@ export function BrowserFrame({ slug, industry, className = "", eager = false }: 
         <span className="ml-2 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-muted">{slug}.sitezero.site</span>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/samples/${industry}.jpg`} alt="" loading={eager ? "eager" : "lazy"} className="block aspect-[3/2] w-full object-cover object-top" />
+      <img src={`/samples/${slug}.jpg`} alt="" loading={eager ? "eager" : "lazy"} className="block aspect-[3/2] w-full object-cover object-top" />
     </div>
   );
 }
@@ -117,7 +117,7 @@ export function HeroStack({ frames, className = "" }: { frames: { slug: string; 
         <div key={f.slug} className={`absolute ${f.pos}`} data-reveal="scale" style={{ "--d": `${150 + i * 140}ms` } as React.CSSProperties}>
           <div className="parallax" style={{ "--depth": `${f.depth}px` } as React.CSSProperties}>
             <div className={f.float === "slow" ? "float-slow" : "float-med"} style={{ animationDelay: `${-i * 1.7}s` }}>
-              <BrowserFrame slug={f.slug} industry={f.industry} eager />
+              <BrowserFrame slug={f.slug} eager />
             </div>
           </div>
         </div>

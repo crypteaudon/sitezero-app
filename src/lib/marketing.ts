@@ -14,21 +14,28 @@ export interface Testimonial {
  */
 export const TESTIMONIALS: Testimonial[] = [];
 
-export const TRADES_LIVE = ["HVAC", "Plumbing", "Roofing", "Electrical", "Pest control"];
-
-export const TRADES_NEXT = [
+export const TRADES_LIVE = [
+  "HVAC",
+  "Plumbing",
+  "Roofing",
+  "Electrical",
+  "Pest control",
+  "Painting",
+  "Decks & patios",
+  "Remodeling",
   "Landscaping",
   "Garage doors",
-  "Carpet cleaning",
-  "Painting",
-  "House cleaning",
+  "Flooring",
   "Handyman",
+  "House cleaning",
+  "Carpet cleaning",
+  "Junk removal",
   "Tree service",
-  "Pool service",
   "Pressure washing",
-  "Auto detailing",
-  "Accounting & CPAs",
+  "Fencing",
 ];
+
+export const TRADES_NEXT = ["Pool service", "Auto detailing", "Accounting & CPAs"];
 
 export const HOW_IT_WORKS = [
   {
@@ -65,7 +72,7 @@ export const FAQ_GENERAL: FaqItem[] = [
   },
   {
     q: "Which trades do you build sites for?",
-    a: "HVAC, plumbing, roofing, electrical and pest control today, each with its own design. More trades are on the way.",
+    a: "18 home-service trades today, from HVAC, plumbing and roofing to painting, landscaping, cleaning and fencing. Each trade has three designs, so your site won't look like the business down the street. See them all on the Examples page.",
   },
   {
     q: "Can I change things on my site?",

@@ -15,7 +15,7 @@ import { BrowserFrame, FaqList, FinalCta, Heading, HeroStack, Lede, SecondaryLin
 export const metadata: Metadata = {
   title: "SiteZero — Your website. Already built.",
   description:
-    "SiteZero builds websites for HVAC, plumbing, roofing, electrical and pest control businesses from their Google listing. See yours free in about a minute.",
+    "SiteZero builds websites for home-service businesses, from HVAC and plumbing to painting, landscaping and cleaning, using their Google listing. See yours free in about a minute.",
 };
 
 const OLD_WAY = ["Discovery calls", "Mockups and wireframes", "Weeks of back-and-forth", "Paying before you see anything"];
@@ -88,7 +88,7 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
-          <p className="text-muted">More trades coming soon.</p>
+          
         </div>
       </section>
 
@@ -159,7 +159,7 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <Heading id="examples-title">A design for every trade</Heading>
-            <Lede className="mt-4">Each trade gets its own look. Open a sample to see a full site.</Lede>
+            <Lede className="mt-4">Each trade gets three designs of its own. Open a sample to see a full site.</Lede>
           </div>
           <SecondaryLink href="/examples">See all examples</SecondaryLink>
         </div>
@@ -167,7 +167,7 @@ export default function HomePage() {
           {[hvac, plumbing, roofing].map((s, i) => (
             <li key={s.slug} data-reveal style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>
               <Link href={previewPath(s.slug)} className="group block">
-                <BrowserFrame slug={s.slug} industry={s.industry} className="transition-transform group-hover:-translate-y-1" />
+                <BrowserFrame slug={s.slug} className="transition-transform group-hover:-translate-y-1" />
                 <p className="mt-4 text-xl font-bold group-hover:text-electric">{INDUSTRY_PROFILES[s.industry].label}</p>
               </Link>
             </li>

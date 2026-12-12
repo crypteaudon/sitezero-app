@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { INDUSTRY_PROFILES } from "@/lib/industries";
 import type { PlaceSummary } from "@/lib/places";
 import type { Industry } from "@/lib/types";
 import { createPreview, detectLocation, searchBusinesses } from "./actions";
 
-const INDUSTRY_OPTIONS: { value: Industry; label: string }[] = [
-  { value: "hvac", label: "Heating & air conditioning" },
-  { value: "plumbing", label: "Plumbing" },
-  { value: "roofing", label: "Roofing" },
-  { value: "electrical", label: "Electrical" },
-  { value: "pest-control", label: "Pest control" },
-];
+// Every trade we build for, alphabetically.
+const INDUSTRY_OPTIONS = Object.values(INDUSTRY_PROFILES)
+  .map((p) => ({ value: p.id, label: p.label }))
+  .sort((a, b) => a.label.localeCompare(b.label));
 
 type Step = "search" | "details" | "building";
 

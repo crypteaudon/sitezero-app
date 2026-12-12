@@ -6,7 +6,7 @@ import { DEMO_SITES } from "@/lib/demo-data";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSiteByDomain, getSiteBySlug } from "@/lib/sites";
 import type { Site } from "@/lib/types";
-import { TEMPLATES } from "@/templates";
+import { SiteTemplate } from "@/templates";
 import { ExpiredNotice, isExpired } from "@/templates/shared/SiteChrome";
 
 // Every customer site renders here. The proxy rewrites:
@@ -46,8 +46,7 @@ async function SiteRoute({ params }: { params: PageProps<"/s/[site]">["params"] 
     if (isExpired(site)) return <ExpiredNotice site={site} name={site.business.name} />;
   }
 
-  const Template = TEMPLATES[site.industry];
-  return <Template site={site} />;
+  return <SiteTemplate site={site} />;
 }
 
 export default function Page(props: PageProps<"/s/[site]">) {

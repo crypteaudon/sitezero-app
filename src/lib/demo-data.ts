@@ -1,10 +1,10 @@
-import type { Site } from "./types";
+import type { Industry, Review, Site } from "./types";
 
 // Fictional sample businesses, used for local development and as showcase sites.
 // They are always labeled as samples on the page (see PreviewBar and Reviews).
 const created = "2026-12-01T00:00:00.000Z";
 
-export const DEMO_SITES: Site[] = [
+const LAUNCH_DEMOS: Site[] = [
   {
     id: "demo-hvac",
     slug: "demo-hvac",
@@ -168,8 +168,125 @@ export const DEMO_SITES: Site[] = [
   },
 ];
 
+const WEEKDAYS = (open: string, sat: string | null): string[] => [
+  ...["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => `${d}: ${open}`),
+  `Saturday: ${sat ?? "Closed"}`,
+  "Sunday: Closed",
+];
+const sample = (rating: number, text: string): Review => ({ author: "Sample reviewer", rating, text, when: "Sample" });
+
+function demo(
+  industry: Industry,
+  name: string,
+  city: string,
+  zip: string,
+  phone: string,
+  rating: number,
+  reviewCount: number,
+  category: string,
+  areas: string[],
+  reviews: Review[],
+  sat: string | null = "8:00 AM – 1:00 PM",
+): Site {
+  return {
+    id: `demo-${industry}`,
+    slug: `demo-${industry}`,
+    status: "preview",
+    industry,
+    source: "demo",
+    createdAt: created,
+    content: { serviceAreas: [city, ...areas] },
+    business: {
+      name,
+      phone,
+      formattedAddress: `100 Sample Rd, ${city}, GA ${zip}`,
+      city,
+      region: "GA",
+      rating,
+      reviewCount,
+      category,
+      hours: WEEKDAYS("8:00 AM – 5:00 PM", sat),
+      reviews,
+    },
+  };
+}
+
+const NEW_TRADE_DEMOS: Site[] = [
+  demo("painting", "Brushline Painting Co.", "Alpharetta", "30009", "(770) 555-0119", 4.9, 88, "Painter", ["Milton", "Roswell", "Johns Creek"], [
+    sample(5, "They taped, covered and moved everything before starting, and the lines along the ceiling are perfect."),
+    sample(5, "Helped us pick a finish for every room. The house looks brand new."),
+    sample(4, "On schedule and tidy every day."),
+  ]),
+  demo("decks", "Cedar & Rail Decks", "Canton", "30114", "(770) 555-0163", 4.8, 54, "Deck builder", ["Woodstock", "Holly Springs", "Ball Ground"], [
+    sample(5, "Our new deck is the best room in the house now. Solid, square and exactly what we drew on a napkin."),
+    sample(5, "They walked us through wood versus composite without any pressure."),
+  ]),
+  demo("remodeling", "Hearthstone Remodeling", "Peachtree City", "30269", "(678) 555-0108", 4.9, 47, "Remodeler", ["Fayetteville", "Newnan", "Tyrone"], [
+    sample(5, "Our kitchen remodel stayed on the schedule they gave us, and we always knew what was next."),
+    sample(5, "Clean job site, great communication, beautiful tile work."),
+    sample(4, "Small hiccup with a delivery, but they handled it quickly."),
+  ]),
+  demo("landscaping", "Fernway Landscapes", "Suwanee", "30024", "(678) 555-0131", 4.8, 112, "Landscaper", ["Buford", "Sugar Hill", "Duluth"], [
+    sample(5, "The yard has never looked this good. New beds, fresh mulch and a weekly mow."),
+    sample(5, "Reliable crew that shows up when they say they will."),
+  ]),
+  demo("garage-doors", "Liftline Garage Doors", "Kennesaw", "30144", "(770) 555-0156", 4.9, 203, "Garage door supplier", ["Marietta", "Acworth", "Powder Springs"], [
+    sample(5, "Spring snapped on a Saturday morning and they had us back in business by lunch."),
+    sample(5, "Explained the options for a new door and installed it in a day."),
+    sample(4, "Fair, clear pricing before they started."),
+  ], "8:00 AM – 4:00 PM"),
+  demo("flooring", "Plank & Grain Flooring", "Cumming", "30040", "(770) 555-0184", 4.7, 69, "Flooring contractor", ["Alpharetta", "Dawsonville", "Suwanee"], [
+    sample(5, "Our new hardwood floors are gorgeous and the transitions between rooms are seamless."),
+    sample(4, "Helped us choose a vinyl that stands up to two dogs."),
+  ]),
+  demo("handyman", "Fix-It Fred's Home Repair", "Smyrna", "30080", "(770) 555-0127", 4.9, 141, "Handyman", ["Vinings", "Mableton", "Marietta"], [
+    sample(5, "Knocked out eight things on our list in one afternoon."),
+    sample(5, "Mounted the TV, fixed a sticky door and patched drywall. Will call again."),
+    sample(5, "Friendly, careful and cleaned up after himself."),
+  ]),
+  demo("cleaning", "Brightnest Home Cleaning", "Dunwoody", "30338", "(678) 555-0149", 4.9, 176, "House cleaning service", ["Sandy Springs", "Brookhaven", "Chamblee"], [
+    sample(5, "Walking in after they clean is the best part of my week."),
+    sample(5, "They remember how we like things done every visit."),
+    sample(4, "Easy to reschedule when we travel."),
+  ], null),
+  demo("carpet-cleaning", "Fresh Fiber Carpet Care", "Lawrenceville", "30043", "(678) 555-0193", 4.8, 98, "Carpet cleaning service", ["Snellville", "Dacula", "Grayson"], [
+    sample(5, "Got out stains in the living room I'd given up on."),
+    sample(5, "Our rug looks the way it did the day we bought it."),
+  ]),
+  demo("junk-removal", "Haul Monkeys Junk Removal", "Marietta", "30062", "(770) 555-0171", 4.9, 158, "Junk removal service", ["Kennesaw", "Roswell", "East Cobb"], [
+    sample(5, "Cleared out our whole garage in two hours. We could park in it the same night."),
+    sample(5, "Took an old sofa and fridge down two flights of stairs without a scratch on the walls."),
+  ]),
+  demo("tree-service", "Tall Oak Tree Care", "Roswell", "30075", "(770) 555-0122", 4.8, 77, "Tree service", ["Alpharetta", "Milton", "Sandy Springs"], [
+    sample(5, "Took down a leaning pine right next to the house without touching the roof."),
+    sample(5, "Stump grinding was quick and they raked everything up."),
+  ]),
+  demo("pressure-washing", "Bluewave Pressure Washing", "Woodstock", "30188", "(678) 555-0166", 5.0, 64, "Pressure washing service", ["Canton", "Kennesaw", "Holly Springs"], [
+    sample(5, "The driveway looks poured yesterday."),
+    sample(5, "Soft washed the siding and it's white again. Neighbors asked who we used."),
+  ]),
+  demo("fencing", "Straightline Fence Co.", "McDonough", "30253", "(770) 555-0145", 4.7, 83, "Fence contractor", ["Stockbridge", "Locust Grove", "Hampton"], [
+    sample(5, "Our privacy fence is straight, solid and the gate closes perfectly."),
+    sample(4, "Helped us sort out the property line before building."),
+  ]),
+];
+
+/** One sample business per trade. */
+export const BASE_DEMOS: Site[] = [...LAUNCH_DEMOS, ...NEW_TRADE_DEMOS];
+
+/** Slug for a trade's sample in a given style (0, 1 or 2). */
+export const demoSlug = (industry: Industry, style: number) => (style === 0 ? `demo-${industry}` : `demo-${industry}-${style + 1}`);
+
+/** Every trade's sample in all three styles. The launch trades' first five stay first. */
+export const DEMO_SITES: Site[] = [0, 1, 2].flatMap((style) =>
+  BASE_DEMOS.map((s) => {
+    const slug = demoSlug(s.industry, style);
+    return { ...s, id: slug, slug, content: { ...s.content, style } };
+  }),
+);
+
 /** Fictional search results used when no Google Places key is configured. */
-export const DEMO_PLACES = DEMO_SITES.map((s) => ({
+export const DEMO_PLACES = BASE_DEMOS.map((s) => ({
   placeId: `demo:${s.slug}`,
   name: s.business.name,
   address: s.business.formattedAddress ?? "",

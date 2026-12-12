@@ -65,6 +65,19 @@ export function LocalBusinessJsonLd({ m, site }: { m: SiteModel; site: Site }) {
     roofing: "RoofingContractor",
     electrical: "Electrician",
     "pest-control": "HomeAndConstructionBusiness",
+    painting: "HousePainter",
+    decks: "GeneralContractor",
+    remodeling: "GeneralContractor",
+    landscaping: "HomeAndConstructionBusiness",
+    "garage-doors": "HomeAndConstructionBusiness",
+    flooring: "HomeAndConstructionBusiness",
+    handyman: "HomeAndConstructionBusiness",
+    cleaning: "HomeAndConstructionBusiness",
+    "carpet-cleaning": "HomeAndConstructionBusiness",
+    "junk-removal": "LocalBusiness",
+    "tree-service": "HomeAndConstructionBusiness",
+    "pressure-washing": "HomeAndConstructionBusiness",
+    fencing: "HomeAndConstructionBusiness",
   };
   const b = site.business;
   const data = {
