@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { getVisitorLocation } from "@/lib/geo";
-import { getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
+import { cityForZip, getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
 import { researchBusiness, type ResearchResult } from "@/lib/research";
 import { createPreviewSite, fillServicePages, recordLead } from "@/lib/sites";
 import { INDUSTRIES, type SiteContent } from "@/lib/types";
@@ -36,6 +36,17 @@ export async function searchBusinesses(query: string, place?: string): Promise<R
     console.error("searchBusinesses:", err);
     return { ok: false, error: "We couldn't search Google right now. Try again in a minute." };
   }
+}
+
+/** "Smyrna, GA" or a ZIP like "30082" as a city and state. */
+async function cityFromArea(area: string): Promise<{ city: string; region?: string } | null> {
+  const zip = /^\s*(\d{5})(?:-\d{4})?\s*$/.exec(area)?.[1];
+  if (zip) return cityForZip(zip);
+  const [city, rest] = area.split(",").map((x) => x.trim());
+  if (!city || /\d/.test(city)) return null;
+  // "GA" or "GA 30082"
+  const region = /^([A-Za-z]{2})\b/.exec(rest ?? "")?.[1]?.toUpperCase();
+  return { city, region };
 }
 
 /** Resolves to null if the work takes longer than ms; the preview then uses trade defaults. */
@@ -77,10 +88,10 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
     // Demo businesses carry sample reviews; never copy those onto a non-sample site.
     const business = isDemo ? { ...place.business, reviews: [] } : { ...place.business, website: place.website };
     if (!business.city && area) {
-      const [city, region] = area.split(",").map((x) => x.trim());
-      if (city && !/^\d{5}(-\d{4})?$/.test(city)) {
-        business.city = city;
-        business.region ??= region?.slice(0, 2).toUpperCase() || undefined;
+      const where = await cityFromArea(area);
+      if (where) {
+        business.city = where.city;
+        business.region ??= where.region;
       }
     }
     const found = !isDemo && place.website ? await withDeadline(researchBusiness({ website: place.website, business, industry, key: place.placeId }), 40_000) : null;

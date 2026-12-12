@@ -69,6 +69,33 @@ export interface SearchNear {
   lng?: number;
 }
 
+/**
+ * The city and state for a US ZIP code, e.g. "30082" -> { city: "Smyrna", region: "GA" }.
+ * Uses Places text search (the ZIP itself is a place), so no extra Google API is needed.
+ */
+export async function cityForZip(zip: string): Promise<{ city: string; region?: string } | null> {
+  if (!/^\d{5}$/.test(zip) || !hasPlaces()) return null;
+  try {
+    const data = await places<{ places?: GPlace[] }>("/places:searchText", {
+      method: "POST",
+      body: JSON.stringify({ textQuery: `${zip}, USA`, pageSize: 3, regionCode: "US" }),
+      fieldMask: "places.addressComponents,places.types",
+    });
+    // The ZIP area itself, not a business that happens to be in it.
+    const hit = data.places?.find((p) => p.types?.includes("postal_code")) ?? data.places?.[0];
+    if (!hit?.addressComponents?.some((a) => a.types.includes("postal_code") && a.longText === zip)) return null;
+    const c = hit.addressComponents;
+    const part = (type: string, short = false) => {
+      const hit = c.find((a) => a.types.includes(type));
+      return hit ? (short ? hit.shortText : hit.longText) : undefined;
+    };
+    const city = part("locality") ?? part("postal_town") ?? part("sublocality") ?? part("neighborhood");
+    return city ? { city, region: part("administrative_area_level_1", true) } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function searchPlaces(query: string, near?: SearchNear): Promise<PlaceSummary[]> {
   const q = query.trim();
   if (!q) return [];
