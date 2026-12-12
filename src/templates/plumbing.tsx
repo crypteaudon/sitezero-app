@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
 
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
 // services list, with a fitting at each service like a run of pipe through the house.
@@ -97,6 +97,8 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
           </div>
         </div>
       </section>
+
+      <About m={m} />
 
       <Reviews m={m} title="Customer reviews" />
       <Areas m={m} />

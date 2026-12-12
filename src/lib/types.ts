@@ -58,6 +58,10 @@ export interface BusinessData {
   lng?: number;
   /** Google's category label, e.g. "Plumber" */
   category?: string;
+  /** The business's current website, from its Google listing */
+  website?: string;
+  /** Logo found on the current website. `icon` marks a square mark that needs the name beside it. */
+  logo?: { url: string; icon: boolean };
 }
 
 export interface ServiceItem {
@@ -74,6 +78,8 @@ export interface SiteContent {
   serviceAreas?: string[];
   /** Which of the trade's designs to use (0, 1 or 2). Unset: picked from the slug so neighbors differ. */
   style?: number;
+  /** Set when copy was drafted from the business's current website */
+  research?: { website: string; at: string };
 }
 
 export interface Site {

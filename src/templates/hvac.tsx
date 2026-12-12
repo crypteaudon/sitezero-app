@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, FactsBar, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
 
 // "Comfort": heating and cooling, told with a cool-to-warm spectrum. The hero carries a
 // thermostat-style control, and services are split into a cool side and a warm side.
@@ -85,8 +85,10 @@ export default function HvacTemplate({ site }: { site: Site }) {
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           {[
             { label: "Cooling", items: cooling, color: COOL, tint: "#EAF3FC" },
-            { label: "Heating & year-round", items: heating, color: WARM, tint: "#FFF1EA" },
-          ].map((col) => (
+            { label: cooling.length ? "Heating & year-round" : "Services", items: heating, color: WARM, tint: "#FFF1EA" },
+          ]
+            .filter((col) => col.items.length > 0)
+            .map((col) => (
             <div key={col.label} className="rounded-[22px] p-7 md:p-9" style={{ background: col.tint }} data-reveal>
               <h3 className="flex items-center gap-3 text-2xl font-extrabold">
                 <span className="h-3 w-3 rounded-full" style={{ background: col.color }} aria-hidden="true" />
@@ -118,6 +120,8 @@ export default function HvacTemplate({ site }: { site: Site }) {
           </div>
         </div>
       </section>
+
+      <About m={m} />
 
       <Reviews m={m} title="What neighbors say" />
       <Areas m={m} />

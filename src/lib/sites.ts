@@ -136,6 +136,8 @@ export interface CreateSiteInput {
   business: BusinessData;
   ownerEmail: string;
   source: Exclude<SiteSource, "demo">;
+  /** Copy drafted from the business's current website, if any */
+  content?: SiteContent;
 }
 
 /**
@@ -146,7 +148,9 @@ export async function createPreviewSite(input: CreateSiteInput): Promise<string>
   if (input.placeId) {
     const existing = await findRow("place_id", input.placeId);
     if (existing && existing.status === "preview") {
-      await saveRow({ ...existing, owner_email: input.ownerEmail, industry: input.industry, business: input.business });
+      // Unclaimed previews aren't editable yet, so fresh research can replace earlier research.
+      const content = input.content ? { ...existing.content, ...input.content } : existing.content;
+      await saveRow({ ...existing, owner_email: input.ownerEmail, industry: input.industry, business: { ...input.business, logo: input.business.logo ?? existing.business.logo }, content });
       updateTag(siteTag(existing.slug));
       return existing.slug;
     }
@@ -166,7 +170,7 @@ export async function createPreviewSite(input: CreateSiteInput): Promise<string>
     place_id: input.placeId,
     owner_email: input.ownerEmail,
     business: input.business,
-    content: {},
+    content: input.content ?? {},
     custom_domain: null,
     claim_token: input.source === "outbound" ? crypto.randomUUID().replace(/-/g, "") : null,
     preview_expires_at: expires.toISOString(),

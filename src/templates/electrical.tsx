@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
 
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
 // Safety yellow is used only where it means "act here".
@@ -95,6 +95,8 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
           </div>
         </div>
       </section>
+
+      <About m={m} />
 
       <Reviews m={m} title="Reviews" />
       <Areas m={m} />

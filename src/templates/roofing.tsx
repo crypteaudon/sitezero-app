@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { buildModel } from "./shared/model";
-import { Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "./kit";
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
 // page, an inspection diagram of a roof, and services laid out as photo tiles.
@@ -133,6 +133,8 @@ export default function RoofingTemplate({ site }: { site: Site }) {
           </div>
         </div>
       </section>
+
+      <About m={m} />
 
       <Reviews m={m} title="Homeowner reviews" />
       <Areas m={m} />

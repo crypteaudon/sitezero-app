@@ -3,8 +3,9 @@
 import { z } from "zod";
 import { getVisitorLocation } from "@/lib/geo";
 import { getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
+import { researchBusiness, type ResearchResult } from "@/lib/research";
 import { createPreviewSite, recordLead } from "@/lib/sites";
-import { INDUSTRIES } from "@/lib/types";
+import { INDUSTRIES, type SiteContent } from "@/lib/types";
 import { previewUrl } from "@/lib/urls";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -36,6 +37,21 @@ export async function searchBusinesses(query: string, place?: string): Promise<R
   }
 }
 
+/** Resolves to null if the work takes longer than ms; the preview then uses trade defaults. */
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([work.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
+
+function researchedContent(r: ResearchResult, city?: string): SiteContent | undefined {
+  const content: SiteContent = {};
+  if (r.subheadline) content.subheadline = r.subheadline;
+  if (r.about) content.about = r.about;
+  if (r.services) content.services = r.services;
+  if (r.serviceAreas) content.serviceAreas = [...new Set([...(city ? [city] : []), ...r.serviceAreas])].slice(0, 12);
+  if (Object.keys(content).length === 0) return undefined;
+  return { ...content, research: { website: r.website, at: new Date().toISOString() } };
+}
+
 const CreateInput = z.object({
   placeId: z.string().min(3).max(300),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(200),
@@ -54,11 +70,17 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
     if (!place) return { ok: false, error: "We couldn't load that business from Google. Search again and pick it from the list." };
 
     const isDemo = placeId.startsWith("demo:");
+    // Demo businesses carry sample reviews; never copy those onto a non-sample site.
+    const business = isDemo ? { ...place.business, reviews: [] } : { ...place.business, website: place.website };
+    const found = !isDemo && place.website ? await withDeadline(researchBusiness({ website: place.website, business, industry, key: place.placeId }), 40_000) : null;
+    const content: SiteContent | undefined = found ? researchedContent(found, business.city) : undefined;
+    if (found?.logo) business.logo = found.logo;
+
     const slug = await createPreviewSite({
       placeId: isDemo ? null : place.placeId,
       industry,
-      // Demo businesses carry sample reviews; never copy those onto a non-sample site.
-      business: isDemo ? { ...place.business, reviews: [] } : place.business,
+      business,
+      content,
       ownerEmail: email,
       source: "inbound",
     });

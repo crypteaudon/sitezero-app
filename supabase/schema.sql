@@ -86,3 +86,8 @@ create table if not exists public.audit_requests (
 
 alter table public.contact_messages enable row level security;
 alter table public.audit_requests enable row level security;
+
+-- Public bucket for customer logos copied from their current websites (server writes only).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('site-assets', 'site-assets', true, 2097152, array['image/png','image/jpeg','image/gif','image/webp','image/svg+xml'])
+on conflict (id) do nothing;

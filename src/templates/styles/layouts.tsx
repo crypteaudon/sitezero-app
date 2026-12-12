@@ -1,6 +1,6 @@
 import type { ComponentType, CSSProperties } from "react";
 import type { Site } from "@/lib/types";
-import { Areas, CallButton, Contact, Faq, FactsBar, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "../kit";
+import { About, Areas, CallButton, Contact, Faq, FactsBar, Footer, Header, Img, RatingBadge, Reviews, SectionTitle, Shell, Steps, VISIT_STEPS, type Theme } from "../kit";
 import { buildModel, type SiteModel } from "../shared/model";
 import type { SignatureProps } from "./signatures";
 
@@ -112,6 +112,7 @@ export function SplitLayout({ site, theme, copy }: LayoutProps) {
         </div>
       </section>
 
+      <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
       <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
@@ -192,6 +193,7 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
         <Img photo={m.gallery[2]} className="aspect-[4/3] md:aspect-[16/9]" />
       </div>
 
+      <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
       <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
@@ -260,6 +262,7 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
         </div>
       </section>
 
+      <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
       <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />

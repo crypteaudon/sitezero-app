@@ -39,6 +39,8 @@ export interface SiteModel {
   about?: string;
   industryLabel: string;
   isPreview: boolean;
+  /** Logo from the business's current website. `icon` means show the name beside it. */
+  logo?: { src: string; icon: boolean };
 }
 
 export function buildModel(site: Site): SiteModel {
@@ -82,5 +84,6 @@ export function buildModel(site: Site): SiteModel {
     about: site.content.about,
     industryLabel: profile.label,
     isPreview: site.status === "preview",
+    logo: b.logo?.url ? { src: b.logo.url, icon: b.logo.icon } : undefined,
   };
 }

@@ -21,7 +21,9 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Public business information.</strong> To build a website preview, we use information a business has made public
-          on its Google Business Profile, such as its name, phone number, address, hours, rating, reviews and photos.
+          on its Google Business Profile, such as its name, phone number, address, hours, rating, reviews and photos. If the
+          profile links to the business&apos;s own website, we also read that site&apos;s public pages for its logo and for what it
+          says about its services and service areas, and we draft the preview&apos;s wording from them.
         </li>
         <li>
           <strong>Information you give us.</strong> Your email address when you build a preview or request an audit; your name,
@@ -62,6 +64,7 @@ export default function PrivacyPage() {
         <li>Hosting and infrastructure (Vercel)</li>
         <li>Database storage (Supabase)</li>
         <li>Business listing data and photos (Google)</li>
+        <li>Drafting website wording from a business&apos;s public pages (Anthropic)</li>
         <li>Payments (our payment processor)</li>
         <li>Customer relationship, messaging and booking tools used in our Site + Leads and Site + AI plans</li>
       </ul>

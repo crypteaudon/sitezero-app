@@ -81,7 +81,9 @@ export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteMod
   return (
     <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-0 z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-8">
-        <a href="#top" className="display text-xl leading-none md:text-2xl">{m.name}</a>
+        <a href="#top" className="flex min-w-0 items-center gap-3">
+          <Brand m={m} overlay={overlay} />
+        </a>
         <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Main">
           <a href="#services" className="opacity-80 hover:opacity-100">Services</a>
           {m.reviews.length > 0 && <a href="#reviews" className="opacity-80 hover:opacity-100">Reviews</a>}
@@ -98,6 +100,41 @@ export function Header({ m, tone = "light", cta = "Book service" }: { m: SiteMod
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * The business's logo when we found one on its current website, otherwise its name. Logos sit
+ * on a white chip over photos so dark marks stay readable. Square marks get the name beside them.
+ */
+export function Brand({ m, overlay = false, small = false }: { m: SiteModel; overlay?: boolean; small?: boolean }) {
+  const name = <span className={`display leading-none ${small ? "text-base text-[var(--c-ink)]" : "text-xl md:text-2xl"}`}>{m.name}</span>;
+  if (!m.logo) return name;
+  return (
+    <>
+      <span className={overlay ? "rounded-[10px] bg-white px-2.5 py-1.5 shadow-sm" : ""}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={m.logo.src}
+          alt={m.logo.icon ? "" : m.name}
+          className={`block w-auto object-contain ${small ? "h-7 max-w-[140px]" : m.logo.icon ? "h-10 md:h-11" : "h-9 max-w-[170px] md:h-11 md:max-w-[220px]"}`}
+        />
+      </span>
+      {m.logo.icon && <span className={small ? "" : "sr-only sm:not-sr-only"}>{name}</span>}
+    </>
+  );
+}
+
+/** What the business says about itself, written from its current website. */
+export function About({ m, title }: { m: SiteModel; title?: string }) {
+  if (!m.about) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-24" aria-labelledby="about-title">
+      <div className="grid gap-8 border-t border-[var(--c-line)] pt-12 md:grid-cols-[1fr_1.6fr] md:gap-12" data-reveal>
+        <h2 id="about-title" className="display text-4xl leading-[1.02] md:text-5xl">{title ?? `About ${m.name}`}</h2>
+        <p className="max-w-3xl text-xl leading-relaxed md:text-2xl md:leading-relaxed">{m.about}</p>
+      </div>
+    </section>
   );
 }
 
@@ -280,7 +317,9 @@ export function Footer({ m }: { m: SiteModel }) {
     <footer className="border-t border-[var(--c-line)]">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-[var(--c-muted)] md:px-8">
         <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <span className="display text-base text-[var(--c-ink)]">{m.name}</span>
+          <span className="flex items-center gap-2.5">
+            <Brand m={m} small />
+          </span>
           {m.cityLine && <span>{m.cityLine}</span>}
           {m.phone && <a href={m.telHref} className="hover:text-[var(--c-ink)]">{m.phone}</a>}
         </p>
