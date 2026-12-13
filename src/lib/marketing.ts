@@ -120,6 +120,22 @@ export const AUDIT_CHECKS = [
   { title: "Booking", body: "Whether customers can request a time without waiting on a callback." },
 ];
 
+/** AI search part of the audit: can ChatGPT, Google AI and Perplexity find, read and recommend the business. */
+export const AI_AUDIT_CHECKS = [
+  {
+    title: "Mentioned by AI",
+    body: "We ask ChatGPT, Gemini and Perplexity who to call for your trade in your town, and show you whether your business comes up.",
+  },
+  {
+    title: "Readable by AI",
+    body: "Whether AI search tools are allowed to visit your site, and whether your name, services, hours and service area are marked up so they can read them.",
+  },
+  {
+    title: "Answers AI can quote",
+    body: "Whether your site plainly says what you do, where you work and answers common questions, so AI tools have something to cite.",
+  },
+];
+
 /** Contact form topics (key -> label stored with the message). */
 export const TOPICS = {
   question: "A question about SiteZero",
