@@ -33,10 +33,10 @@ export default function AuditPage() {
           <Heading as="h3" className="mt-12">
             Your website
           </Heading>
-          <ul className="mt-6 grid gap-px overflow-hidden rounded-[24px] bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-px overflow-hidden bg-line sm:rounded-[24px] sm:grid-cols-2 lg:grid-cols-3">
             {AUDIT_CHECKS.map((c, i) => (
-              <li key={c.title} className="bg-white p-8" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
-                <p className="text-2xl font-extrabold" style={wide}>
+              <li key={c.title} className="bg-white py-7 sm:p-8" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
+                <p className="text-xl font-extrabold sm:text-2xl" style={wide}>
                   {c.title}
                 </p>
                 <p className="mt-3 text-[17px] leading-relaxed text-muted">{c.body}</p>
@@ -51,10 +51,10 @@ export default function AuditPage() {
             More customers now ask ChatGPT, Google&apos;s AI answers or Perplexity who to hire. These tools lean on your website and your
             Google reviews to decide who to name.
           </p>
-          <ul className="mt-6 grid gap-px overflow-hidden rounded-[24px] bg-line md:grid-cols-3">
+          <ul className="mt-6 grid gap-px overflow-hidden bg-line sm:rounded-[24px] md:grid-cols-3">
             {AI_AUDIT_CHECKS.map((c, i) => (
-              <li key={c.title} className="bg-white p-8" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
-                <p className="text-2xl font-extrabold" style={wide}>
+              <li key={c.title} className="bg-white py-7 sm:p-8" data-reveal="fade" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
+                <p className="text-xl font-extrabold sm:text-2xl" style={wide}>
                   {c.title}
                 </p>
                 <p className="mt-3 text-[17px] leading-relaxed text-muted">{c.body}</p>
