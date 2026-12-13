@@ -158,5 +158,5 @@ export const STOCK: Record<Industry, { hero: StockPhoto; more: StockPhoto[] }> =
 };
 
 export function stockUrl(id: string, width = 1600): string {
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=75`;
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=60`;
 }

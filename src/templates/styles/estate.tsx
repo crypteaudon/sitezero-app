@@ -40,7 +40,7 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
           eager
           fill
           className="-z-10"
-          overlay="linear-gradient(90deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.32) 55%, rgba(0,0,0,.08) 100%), linear-gradient(180deg, rgba(0,0,0,.4) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.5) 100%)"
+          overlay="linear-gradient(90deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.32) 55%, rgba(0,0,0,.08) 100%), linear-gradient(180deg, rgba(0,0,0,.4) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.5) 100%)" phoneScrim="rgba(0,0,0,.42)"
           labelPos="under-header"
         />
         <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-40 md:px-8 md:pb-24" data-reveal>
@@ -75,7 +75,7 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
         <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((s, i) => (
             <li key={s.slug} data-reveal style={d(i * 110)}>
-              <Img photo={tilePhotos[i]} className="aspect-[4/5]" />
+              <Img photo={tilePhotos[i]} className="aspect-[4/5]" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
               <div className="mt-5">
                 <h3 className="display text-[1.75rem] leading-tight">
                   {s.href ? (

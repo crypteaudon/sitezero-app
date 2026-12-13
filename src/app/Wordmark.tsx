@@ -5,7 +5,7 @@ export function Wordmark({ inverse = false, className = "" }: { inverse?: boolea
   return (
     <span
       className={`inline-flex items-center text-2xl leading-none ${className}`}
-      style={{ fontFamily: "'Archivo', system-ui, sans-serif", fontWeight: 800, fontStretch: "112%", letterSpacing: "-0.02em", color: word }}
+      style={{ fontFamily: "var(--font-archivo), system-ui, sans-serif", fontWeight: 800, fontStretch: "112%", letterSpacing: "-0.02em", color: word }}
       aria-label="SiteZero"
     >
       <span aria-hidden="true">site</span>

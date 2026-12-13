@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
+import { sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
@@ -7,9 +8,8 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, S
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
 // Safety yellow is used only where it means "act here".
 export const theme: Theme = {
-  fontsHref: "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap",
-  display: "'Sora', system-ui, sans-serif",
-  body: "'Sora', system-ui, sans-serif",
+  display: sans("Sora"),
+  body: sans("Sora"),
   colors: {
     bg: "#FAFAF7",
     surface: "#F0F0EA",
@@ -88,8 +88,8 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
         <div className="grid grid-cols-2 gap-4" data-reveal="scale">
-          <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[16px]" />
-          <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[16px]" />
+          <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[16px]" sizes="(min-width: 768px) 25vw, 50vw" />
+          <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[16px]" sizes="(min-width: 768px) 25vw, 50vw" />
         </div>
         <div>
           <SectionTitle title="How it works" />

@@ -5,7 +5,8 @@ import type { Photo, SiteModel } from "./shared/model";
 import { ContactDetails, Faqs } from "./shared/ContactDetails";
 import { PhoneIcon, StarRow } from "./shared/icons";
 import { RequestForm } from "./shared/RequestForm";
-import { Fonts, LocalBusinessJsonLd, PoweredBy, PreviewBar, ReviewSource } from "./shared/SiteChrome";
+import { StickyCall } from "./shared/StickyCall";
+import { LocalBusinessJsonLd, PoweredBy, PreviewBar, ReviewSource } from "./shared/SiteChrome";
 
 /**
  * Shared building blocks for the customer templates. Every template sets a Theme (colors,
@@ -13,7 +14,6 @@ import { Fonts, LocalBusinessJsonLd, PoweredBy, PreviewBar, ReviewSource } from 
  * own signature section for its trade.
  */
 export interface Theme {
-  fontsHref: string;
   display: string;
   body: string;
   /** Uppercase display type (roofing) or sentence case */
@@ -55,22 +55,19 @@ export function Shell({ theme, site, m, children, businessJsonLd = true }: { the
     "--display-case": theme.displayCase === "upper" ? "uppercase" : "none",
     "--display-weight": String(theme.displayWeight ?? 800),
     "--display-tracking": theme.displayTracking ?? "-0.02em",
+    "--sz-top": site.status === "preview" ? "var(--sz-bar-h)" : "0px",
   } as CSSProperties;
 
   return (
     <div className="tpl min-h-dvh pb-24 md:pb-0" style={vars}>
-      <Fonts href={theme.fontsHref} />
       {businessJsonLd && <LocalBusinessJsonLd m={m} site={site} />}
       <PreviewBar site={site} name={m.name} />
       {children}
       <RevealObserver />
       {m.telHref && (
-        <a
-          href={m.telHref}
-          className="btn-primary fixed inset-x-3 bottom-3 z-40 flex items-center justify-center gap-2 py-4 text-lg shadow-[0_10px_30px_rgba(0,0,0,.25)] md:hidden"
-        >
+        <StickyCall href={m.telHref}>
           <PhoneIcon /> Call {m.phone}
-        </a>
+        </StickyCall>
       )}
     </div>
   );
@@ -81,7 +78,7 @@ export function Header({ m, tone = "light", cta = "Book service", subpage = fals
   // On a service page the section links point back to the home page.
   const home = subpage ? m.url : "";
   return (
-    <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-0 z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
+    <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-[var(--sz-top,0px)] z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-8">
         <a href={subpage ? m.url : "#top"} className="flex min-w-0 items-center gap-3">
           <Brand m={m} overlay={overlay} />
@@ -147,20 +144,55 @@ export function About({ m, title }: { m: SiteModel; title?: string }) {
   );
 }
 
+const WIDTHS = [480, 800, 1200, 1600];
+
+/**
+ * Width variants for our two photo sources (Unsplash stock and the Google Places photo proxy),
+ * so phones download a phone-sized photo instead of the 1600px original.
+ */
+function srcSet(src: string): string | undefined {
+  if (!/[?&]w=\d+/.test(src) || !(src.startsWith("https://images.unsplash.com/") || src.startsWith("/api/photo"))) return undefined;
+  return WIDTHS.map((w) => `${src.replace(/([?&]w=)\d+/, `$1${w}`)} ${w}w`).join(", ");
+}
+
 /** A photo, labeled when it's illustrative stock rather than the business's own. */
-export function Img({ photo, className = "", eager = false, fill = false, labelPos = "br", overlay }: { photo?: Photo; className?: string; eager?: boolean; fill?: boolean; labelPos?: "br" | "tl" | "under-header" | "none"; overlay?: string }) {
+export function Img({
+  photo,
+  className = "",
+  eager = false,
+  fill = false,
+  labelPos = "br",
+  overlay,
+  phoneScrim,
+  sizes,
+}: {
+  photo?: Photo;
+  className?: string;
+  eager?: boolean;
+  fill?: boolean;
+  labelPos?: "br" | "tl" | "under-header" | "none";
+  overlay?: string;
+  /** Extra tint on phones only, where hero text runs across the whole photo */
+  phoneScrim?: string;
+  /** How wide the photo shows; defaults suit full-bleed (fill) and half-width photos */
+  sizes?: string;
+}) {
   if (!photo) return null;
   return (
     <figure className={`${fill ? "absolute inset-0" : "relative"} overflow-hidden ${eager ? "kenburns" : ""} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.src}
+        srcSet={srcSet(photo.src)}
+        sizes={sizes ?? (fill ? "100vw" : "(min-width: 768px) 50vw, 100vw")}
         alt={photo.alt}
+        decoding="async"
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : undefined}
         className="absolute inset-0 h-full w-full object-cover"
       />
       {overlay && <div aria-hidden="true" className="absolute inset-0" style={{ background: overlay }} />}
+      {phoneScrim && <div aria-hidden="true" className="absolute inset-0 md:hidden" style={{ background: phoneScrim }} />}
       {photo.stock && labelPos !== "none" && (
         <figcaption
           className={`absolute ${labelPos === "br" ? "bottom-2 right-2" : labelPos === "tl" ? "left-2 top-2" : "right-3 top-20"} rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur`}

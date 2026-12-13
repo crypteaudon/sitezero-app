@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
+import { sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
@@ -7,9 +8,8 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, S
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
 // services list, with a fitting at each service like a run of pipe through the house.
 export const theme: Theme = {
-  fontsHref: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap",
-  display: "'Outfit', system-ui, sans-serif",
-  body: "'Outfit', system-ui, sans-serif",
+  display: sans("Outfit"),
+  body: sans("Outfit"),
   colors: {
     bg: "#FFFFFF",
     surface: "#F1F6F8",

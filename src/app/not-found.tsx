@@ -2,6 +2,8 @@ import { Nav } from "./(marketing)/_components/Nav";
 import { SiteFooter } from "./(marketing)/_components/SiteFooter";
 import { Heading, Lede, PrimaryLink } from "./(marketing)/_components/ui";
 
+// No brand-font import here: the root not-found is part of every route, so importing it
+// would preload SiteZero's font on customer sites. This page falls back to system-ui.
 export default function NotFound() {
   return (
     <div className="min-h-dvh bg-surface font-brand text-navy">

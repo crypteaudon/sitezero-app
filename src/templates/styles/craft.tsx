@@ -85,8 +85,8 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[var(--radius)]" />
-            <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[var(--radius)]" />
+            <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
+            <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
           </div>
         </div>
       </section>

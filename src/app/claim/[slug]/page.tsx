@@ -7,6 +7,7 @@ import { checkClaimToken, getSiteBySlug } from "@/lib/sites";
 import { previewPath } from "@/lib/urls";
 import { Wordmark } from "../../Wordmark";
 import { ClaimForm } from "./ClaimForm";
+import { brand } from "../../brand-font";
 
 export const metadata: Metadata = {
   title: "Claim your site | SiteZero",
@@ -49,7 +50,7 @@ async function Claim({ params, searchParams }: PageProps<"/claim/[slug]">) {
 
 export default function ClaimPage(props: PageProps<"/claim/[slug]">) {
   return (
-    <div className="min-h-dvh bg-surface font-brand text-navy">
+    <div className={`${brand.variable} min-h-dvh bg-surface font-brand text-navy`}>
       <header className="mx-auto max-w-6xl px-5 py-6">
         <Link href="/" aria-label="SiteZero home">
           <Wordmark />

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
+import { sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
 import {
@@ -24,9 +25,8 @@ import {
 // "Comfort": heating and cooling, told with a cool-to-warm spectrum. The hero carries a
 // thermostat-style control, and services are split into a cool side and a warm side.
 export const theme: Theme = {
-  fontsHref: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-  display: "'Plus Jakarta Sans', system-ui, sans-serif",
-  body: "'Plus Jakarta Sans', system-ui, sans-serif",
+  display: sans("Plus Jakarta Sans"),
+  body: sans("Plus Jakarta Sans"),
   colors: {
     bg: "#FFFFFF",
     surface: "#F3F6FA",

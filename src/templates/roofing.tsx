@@ -1,14 +1,14 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
+import { condensed, sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
 // page, an inspection diagram of a roof, and services laid out as photo tiles.
 export const theme: Theme = {
-  fontsHref: "https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;500;600;700;800&display=swap",
-  display: "'Anton', Impact, sans-serif",
-  body: "'Figtree', system-ui, sans-serif",
+  display: condensed("Anton"),
+  body: sans("Figtree"),
   displayCase: "upper",
   colors: {
     bg: "#FFFFFF",
@@ -70,7 +70,7 @@ export default function RoofingTemplate({ site }: { site: Site }) {
     <Shell theme={theme} site={site} m={m}>
       <section id="top" className="relative isolate overflow-hidden text-white">
         <Header m={m} tone="overlay" cta="Get an estimate" />
-        <Img photo={m.hero} eager fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.55) 0%, rgba(22,25,28,.35) 40%, rgba(22,25,28,.9) 100%)" labelPos="under-header" />
+        <Img photo={m.hero} eager fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.55) 0%, rgba(22,25,28,.35) 40%, rgba(22,25,28,.9) 100%)" phoneScrim="rgba(0,0,0,.42)" labelPos="under-header" />
         <div className="mx-auto max-w-7xl px-5 pb-40 pt-40 md:px-8 md:pb-56 md:pt-52" data-reveal>
           <h1 className="display max-w-5xl text-6xl leading-[0.92] md:text-[7.5rem]">
             {m.headline ?? `A roof you don't have to worry about${m.city ? ` in ${m.city}` : ""}.`}

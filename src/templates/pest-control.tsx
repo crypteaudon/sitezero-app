@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
+import { sans, serif } from "./fonts";
 import { buildModel } from "./shared/model";
 import { SPECIMENS } from "./shared/specimens";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
@@ -7,9 +8,8 @@ import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, S
 // "Field guide": pests are shown as specimen plates so a homeowner can point at what they
 // found. An editorial serif for headlines, a calm home-and-garden palette around it.
 export const theme: Theme = {
-  fontsHref: "https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&display=swap",
-  display: "'DM Serif Display', Georgia, serif",
-  body: "'DM Sans', system-ui, sans-serif",
+  display: serif("DM Serif Display"),
+  body: sans("DM Sans"),
   colors: {
     bg: "#FFFFFF",
     surface: "#EFF5F0",

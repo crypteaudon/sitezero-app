@@ -202,7 +202,7 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
           eager
           fill
           className="-z-10"
-          overlay="linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 35%, rgba(0,0,0,.78) 100%)"
+          overlay="linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 35%, rgba(0,0,0,.78) 100%)" phoneScrim="rgba(0,0,0,.42)"
           labelPos="under-header"
         />
         <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-40 md:px-8 md:pb-24" data-reveal>
@@ -343,8 +343,8 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
         </div>
         <div className="grid grid-cols-2 gap-4 self-start">
           <Img photo={m.gallery[1]} className="col-span-2 aspect-[16/10] rounded-[var(--radius)]" />
-          <Img photo={m.gallery[0]} className="aspect-square rounded-[var(--radius)]" />
-          <Img photo={m.gallery[2]} className="aspect-square rounded-[var(--radius)]" />
+          <Img photo={m.gallery[0]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
+          <Img photo={m.gallery[2]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
         </div>
       </section>
 

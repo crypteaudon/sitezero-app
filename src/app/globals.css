@@ -12,7 +12,11 @@
   --color-line: #d5def2;
   --color-success: #047857;
   --color-warning: #b45309;
-  --font-brand: "Archivo", system-ui, sans-serif;
+}
+
+/* Resolved where it is used, so it picks up the --font-archivo set by next/font. */
+@theme inline {
+  --font-brand: var(--font-archivo), system-ui, sans-serif;
 }
 
 html {
@@ -33,10 +37,15 @@ details > summary::-webkit-details-marker {
 }
 
 /* SiteZero preview bar shown on top of unclaimed customer sites */
+.tpl {
+  --sz-bar-h: 48px;
+}
 .sz-bar {
+  height: var(--sz-bar-h);
   background: #0b1b3f;
   color: #fff;
-  font-family: "Archivo", system-ui, sans-serif;
+  /* System font: keeps SiteZero's brand font off customer sites */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 .sz-bar-btn {
   display: inline-block;

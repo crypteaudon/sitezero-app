@@ -2,18 +2,7 @@ import type { ReactNode } from "react";
 import type { Site } from "@/lib/types";
 import { APP_ORIGIN, claimUrl } from "@/lib/urls";
 import type { SiteModel } from "./model";
-import { PhoneIcon } from "./icons";
 
-/** Loads a template's Google Fonts. React hoists <link precedence> into <head>. */
-export function Fonts({ href }: { href: string }) {
-  return (
-    <>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link rel="stylesheet" href={href} precedence="default" />
-    </>
-  );
-}
 
 export function isExpired(site: Site): boolean {
   return site.status === "preview" && site.source !== "demo" && Boolean(site.previewExpiresAt) &&
@@ -25,13 +14,21 @@ export function PreviewBar({ site, name }: { site: Site; name: string }) {
   if (site.status !== "preview") return null;
   const sample = site.source === "demo";
   return (
-    <div className="sz-bar sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2.5 text-center text-sm">
-      <p>
+    <div className="sz-bar sticky top-0 z-50 flex items-center justify-center gap-3 px-4 text-sm sm:gap-4">
+      <p className="min-w-0 truncate">
         {sample ? (
-          <>Sample website for a fictional business, built by SiteZero.</>
+          <>
+            <span className="sm:hidden">Sample site by SiteZero</span>
+            <span className="hidden sm:inline">Sample website for a fictional business, built by SiteZero.</span>
+          </>
         ) : (
           <>
-            Free preview of {name}&apos;s new website, built by <strong>SiteZero</strong>.
+            <span className="sm:hidden">
+              Preview by <strong>SiteZero</strong>
+            </span>
+            <span className="hidden sm:inline">
+              Free preview of {name}&apos;s new website, built by <strong>SiteZero</strong>.
+            </span>
           </>
         )}
       </p>
@@ -45,16 +42,6 @@ export function PreviewBar({ site, name }: { site: Site; name: string }) {
         </a>
       )}
     </div>
-  );
-}
-
-/** Fixed call button on phones, so calling is always one tap away. */
-export function MobileCallBar({ m, className }: { m: SiteModel; className: string }) {
-  if (!m.telHref) return null;
-  return (
-    <a href={m.telHref} className={`fixed inset-x-3 bottom-3 z-40 flex items-center justify-center gap-2 md:hidden ${className}`}>
-      <PhoneIcon /> Call {m.phone}
-    </a>
   );
 }
 
