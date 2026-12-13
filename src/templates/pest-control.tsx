@@ -41,7 +41,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
           <p className="mt-6 max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">
             {m.subheadline ?? `${m.name} treats homes${m.city ? ` in and around ${m.city}` : ""} for ants, roaches, termites, rodents and more.`}
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
             <a href="#contact" className="rounded-[12px] px-6 py-4 text-lg font-bold text-[var(--c-primary)] ring-2 ring-[var(--c-primary)] hover:bg-[var(--c-surface)]">
               Book an inspection

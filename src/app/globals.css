@@ -60,6 +60,20 @@ details > summary::-webkit-details-marker {
   background: #1d4ed8;
 }
 
+/* Hero buttons on phones: stacked, full width and centered, so they line up evenly */
+@media (max-width: 639px) {
+  .cta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cta-row > a,
+  .cta-row > button {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 /* ---- Motion (subtle). Everything below is off for prefers-reduced-motion. ---- */
 
 /* Scroll reveal: elements marked data-reveal ease in once. Only hidden after JS is ready. */

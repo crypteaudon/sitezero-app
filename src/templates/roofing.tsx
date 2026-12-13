@@ -69,13 +69,13 @@ export default function RoofingTemplate({ site }: { site: Site }) {
   return (
     <Shell theme={theme} site={site} m={m}>
       <section id="top" className="relative isolate overflow-hidden text-white">
-        <Header m={m} tone="overlay" cta="Get an estimate" />
+        <Header m={m} tone="overlay" cta="Get an inspection" />
         <Img photo={m.hero} eager fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.55) 0%, rgba(22,25,28,.35) 40%, rgba(22,25,28,.9) 100%)" phoneScrim="rgba(0,0,0,.42)" labelPos="under-header" />
         <div className="mx-auto max-w-7xl px-5 pb-40 pt-40 md:px-8 md:pb-56 md:pt-52" data-reveal>
           <h1 className="display max-w-5xl text-6xl leading-[0.92] md:text-[7.5rem]">
             {m.headline ?? `A roof you don't have to worry about${m.city ? ` in ${m.city}` : ""}.`}
           </h1>
-          <div className="mt-10 flex flex-wrap items-center gap-5">
+          <div className="cta-row mt-10 flex flex-wrap items-center gap-5">
             <CallButton m={m} />
           </div>
           <TrustStrip m={m} tone="dark" className="mt-8" />
@@ -138,7 +138,7 @@ export default function RoofingTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="Homeowner reviews" />
       <Areas m={m} />
-      <Contact m={m} title="Get an estimate" intro="Tell us about your roof and we'll set up a time to take a look." />
+      <Contact m={m} title="Get an inspection" intro="Tell us about your roof and we'll set up a time to take a look." />
       <Faq m={m} title="Roofing questions" />
       <Footer m={m} />
     </Shell>

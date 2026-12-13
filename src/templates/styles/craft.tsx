@@ -31,7 +31,7 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
           </p>
           <h1 className="display mt-4 break-words text-5xl leading-[1] md:text-[4.5rem]">{headline(m, copy)}</h1>
           <p className="mt-6 max-w-xl text-xl leading-relaxed text-[var(--c-muted)]">{sub(m, copy)}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
             {!copy.urgent && <SecondaryCta label={copy.cta} />}
           </div>

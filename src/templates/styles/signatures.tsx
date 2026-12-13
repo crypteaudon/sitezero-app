@@ -235,12 +235,12 @@ export function FlooringSignature({ onDark }: SignatureProps) {
 
 // ---------- Handyman: the honey-do list ----------
 const LIST = ["Patch that hole in the drywall", "Mount the TV and hide the cords", "Fix the door that won't latch", "Hang shelves in the garage", "Swap the old light fixture", "Assemble the new bookcase", "Re-caulk the tub"];
-export function HandymanSignature({ m, onDark }: SignatureProps) {
+export function HandymanSignature({ onDark }: SignatureProps) {
   return (
     <div className="grid items-center gap-12 lg:grid-cols-[1fr_1fr]">
       <div>
         <Head title="Send us the whole list" intro="Small jobs add up. Put them together and we can often take care of several in one visit." onDark={onDark} />
-        <a href="#contact" className="btn-primary mt-8 inline-flex px-6 py-4 text-lg">Send your list to {m.name}</a>
+        <a href="#contact" className="btn-primary mt-8 inline-flex px-6 py-4 text-lg">Send your list</a>
       </div>
       <div className="rotate-[-1.5deg] rounded-[6px] bg-[#FFFDF5] p-8 text-[#24211B] shadow-[0_24px_50px_-20px_rgba(0,0,0,.35)]" data-reveal="scale" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 39px, #CFE0EE 39px 40px)", backgroundPositionY: "52px" }}>
         <p className="text-2xl font-bold" style={{ fontFamily: "var(--font-display)" }}>To do</p>

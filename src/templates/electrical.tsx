@@ -48,7 +48,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
 
   return (
     <Shell theme={theme} site={site} m={m}>
-      <Header m={m} cta="Schedule service" />
+      <Header m={m} cta="Book an electrician" />
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
@@ -58,7 +58,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
           <p className="mt-6 max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">
             {m.subheadline ?? `From a dead outlet to a panel upgrade or EV charger, ${m.name} can help.`}
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
           </div>
           <TrustStrip m={m} className="mt-8" />

@@ -124,7 +124,7 @@ export function SplitLayout({ site, theme, copy }: LayoutProps) {
         <div data-reveal>
           <h1 className="display break-words hyphens-auto md:hyphens-none text-5xl leading-[0.98] md:text-7xl">{headline(m, copy)}</h1>
           <p className="mt-6 max-w-xl text-xl leading-relaxed text-[var(--c-muted)]">{sub(m, copy)}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
             <SecondaryCta label={copy.cta} />
           </div>
@@ -215,7 +215,7 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
               </h1>
               <div className={`mt-8 grid gap-8 ${copy.urgent ? "" : "md:grid-cols-[1fr_auto]"} md:items-end`}>
                 <p className="max-w-xl text-xl leading-relaxed text-white/85">{sub(m, copy)}</p>
-                <div className="flex flex-wrap gap-4">
+                <div className="cta-row flex flex-wrap gap-4">
                   <CallButton m={m} />
                   <SecondaryCta label={copy.cta} onDark />
                 </div>
@@ -303,7 +303,7 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
             <p className="max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">{sub(m, copy)}</p>
             <TrustStrip m={m} className="mt-5" />
           </div>
-          <div className="flex flex-wrap gap-4">
+          <div className="cta-row flex flex-wrap gap-4">
             <CallButton m={m} />
             <SecondaryCta label={copy.cta} />
           </div>

@@ -51,7 +51,7 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
               {m.subheadline ?? `Call ${m.name} and talk to someone who can help.`}
               {m.open24h ? " We pick up day and night, every day of the week." : ""}
             </p>
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            <div className="cta-row mt-10 flex flex-wrap items-center gap-4">
               <CallButton m={m} />
             </div>
             <TrustStrip m={m} tone="dark" className="mt-8" />

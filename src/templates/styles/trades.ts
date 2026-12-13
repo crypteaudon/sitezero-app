@@ -111,7 +111,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   },
   "pest-control": {
     copy: {
-      cta: "Schedule a treatment",
+      cta: "Book an inspection",
       headline: (c) => `Keep pests out of ${c ? `your ${c} home` : "your home"}.`,
       sub: "Ants, roaches, rodents, termites and more, with treatments explained before we start.",
       servicesTitle: "Pest control services",
@@ -130,7 +130,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   // ---- New trades ----
   painting: {
     copy: {
-      cta: "Get a painting estimate",
+      cta: "Get an estimate",
       headline: (c) => `Fresh paint for ${place(c, "your home")}, inside and out.`,
       sub: "Interior and exterior painting with the prep done properly and the mess cleaned up.",
       servicesTitle: "Painting services",
@@ -228,7 +228,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   },
   flooring: {
     copy: {
-      cta: "Get a flooring estimate",
+      cta: "Get an estimate",
       headline: (c) => `New floors for ${c ? `${c} homes` : "your home"}, start to finish.`,
       sub: "Hardwood, vinyl, tile, carpet and laminate, measured, installed and finished.",
       servicesTitle: "Flooring",
@@ -302,7 +302,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   },
   "junk-removal": {
     copy: {
-      cta: "Get a pickup quote",
+      cta: "Book a pickup",
       headline: (c) => `Clear the clutter${c ? ` in ${c}` : ""}. We'll do the lifting.`,
       sub: "Furniture, appliances, cleanouts and debris, with the lifting done for you.",
       servicesTitle: "What we haul",
@@ -320,7 +320,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   },
   "tree-service": {
     copy: {
-      cta: "Get a tree estimate",
+      cta: "Get an estimate",
       headline: (c) => `Tree trimming and removal${c ? ` in ${c}` : ""}, done carefully.`,
       sub: "Pruning, removals, stump grinding and storm cleanup around homes and roofs.",
       servicesTitle: "Tree services",
@@ -357,7 +357,7 @@ export const TRADE_STYLES: Record<Industry, TradeStyles> = {
   },
   fencing: {
     copy: {
-      cta: "Get a fence estimate",
+      cta: "Get an estimate",
       headline: (c) => `Fences built for ${c ? `${c} yards` : "your yard"}, post by post.`,
       sub: "Wood, vinyl, aluminum and chain link, plus gates and repairs.",
       servicesTitle: "Fencing",

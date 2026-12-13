@@ -71,7 +71,7 @@ export default function HvacTemplate({ site }: { site: Site }) {
 
   return (
     <Shell theme={theme} site={site} m={m}>
-      <Header m={m} cta="Book a visit" />
+      <Header m={m} cta="Book service" />
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_1fr] md:px-8 md:pb-24 md:pt-16">
         <div data-reveal>
@@ -84,7 +84,7 @@ export default function HvacTemplate({ site }: { site: Site }) {
           <p className="mt-6 max-w-lg text-xl leading-relaxed text-[var(--c-muted)]">
             {m.subheadline ?? `${m.name} keeps your home comfortable all year, from summer AC repairs to winter furnace calls.`}
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
+          <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
           </div>
           <TrustStrip m={m} className="mt-8" />
