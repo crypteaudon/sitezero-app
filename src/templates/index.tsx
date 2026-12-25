@@ -7,6 +7,7 @@ import PestControlTemplate, { theme as pestTheme } from "./pest-control";
 import PlumbingTemplate, { theme as plumbingTheme } from "./plumbing";
 import RoofingTemplate, { theme as roofingTheme } from "./roofing";
 import { LAYOUTS } from "./styles/registry";
+import { currentMonth, withSeasonalServices } from "./seasonal";
 import { resolveStyle, TRADE_STYLES } from "./styles/trades";
 
 /** Hand-built templates for the launch trades. Each is style 0 of its trade. */
@@ -37,7 +38,9 @@ export function siteTheme(site: Site): Theme {
  * Every trade has several styles, so neighboring businesses in the same trade usually get
  * different designs. Add a new trade in lib/industries.ts, lib/stock.ts and styles/trades.ts.
  */
-export function SiteTemplate({ site }: { site: Site }) {
+export async function SiteTemplate({ site: original }: { site: Site }) {
+  // In-season services first (cooling in summer for HVAC, cleanups in fall for landscaping).
+  const site = withSeasonalServices(original, await currentMonth());
   const trade = TRADE_STYLES[site.industry];
   const style = trade.styles[resolveStyle(site.slug, site.content.style, trade.styles.length)];
   if (style.layout === "bespoke") {

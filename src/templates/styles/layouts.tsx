@@ -36,9 +36,13 @@ export interface TradeCopy {
   signature?: ComponentType<SignatureProps>;
   /** Urgent trades put a short request form in the hero */
   urgent?: boolean;
+  /** Planner card, first question: situations to tap. Defaults to the first five services. */
+  needs?: string[];
+  /** Planner card, second question. Defaults depend on whether the trade is urgent. */
+  ask?: { label: string; options: string[] };
 }
 
-export type LayoutName = "split" | "photo" | "editorial" | "craft" | "estate";
+export type LayoutName = "split" | "photo" | "editorial" | "craft" | "estate" | "planner";
 
 export interface LayoutProps {
   site: Site;

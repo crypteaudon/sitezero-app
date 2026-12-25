@@ -36,7 +36,7 @@ const IDEAS: Record<Industry, string> = {
   fencing: "A chart of fence styles, from privacy to ornamental.",
 };
 
-const LAYOUT_NAMES = { bespoke: "Signature", split: "Bright", photo: "Photo-led", editorial: "Bold type", craft: "Craft", estate: "Estate" } as const;
+const LAYOUT_NAMES = { bespoke: "Signature", split: "Bright", photo: "Photo-led", editorial: "Bold type", craft: "Craft", estate: "Estate", planner: "Planner" } as const;
 
 export default function ExamplesPage() {
   return (
@@ -59,7 +59,7 @@ export default function ExamplesPage() {
                 </h2>
                 <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted">{IDEAS[s.industry]}</p>
               </div>
-              <ul className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
+              <ul className="mt-6 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-6">
                 {TRADE_STYLES[s.industry].styles.map((style, i) => {
                   const slug = demoSlug(s.industry, i);
                   return (

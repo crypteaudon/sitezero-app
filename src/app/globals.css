@@ -223,4 +223,70 @@ details > summary::-webkit-details-marker {
 .tpl .faq[open] summary::after {
   transform: rotate(45deg);
 }
+
+/* Planner: the hero request card */
+.tpl .rb-card {
+  background: #fff;
+  color: var(--c-ink);
+  border-radius: calc(var(--radius) + 6px);
+  padding: 1.75rem;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--c-ink) 6%, transparent),
+    0 24px 60px -24px color-mix(in srgb, var(--c-ink) 35%, transparent);
+}
+@media (min-width: 768px) {
+  .tpl .rb-card {
+    padding: 2.25rem;
+  }
+}
+.tpl .rb-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--c-line);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+@media (max-width: 639px) {
+  .tpl .rb-chip {
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
+    font-size: 14px;
+  }
+}
+.tpl .rb-chip:hover {
+  border-color: var(--c-ink);
+}
+.tpl .rb-chip:has(input:checked) {
+  background: var(--c-ink);
+  border-color: var(--c-ink);
+  color: var(--c-bg);
+}
+.tpl .rb-chip:has(input:focus-visible) {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.tpl .rb-field {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: calc(var(--radius) * 0.6);
+  border: 1.5px solid var(--c-line);
+  background: var(--c-bg);
+  font-weight: 400;
+  font-size: 16px;
+}
+.tpl .rb-field:focus {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+  border-color: transparent;
+}
 }

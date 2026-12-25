@@ -59,7 +59,7 @@ export function Shell({ theme, site, m, children, businessJsonLd = true }: { the
   } as CSSProperties;
 
   return (
-    <div className="tpl min-h-dvh pb-24 md:pb-0" style={vars}>
+    <div className="tpl min-h-dvh overflow-x-clip pb-24 md:pb-0" style={vars}>
       {businessJsonLd && <LocalBusinessJsonLd m={m} site={site} />}
       <PreviewBar site={site} name={m.name} />
       {children}

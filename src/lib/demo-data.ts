@@ -275,11 +275,11 @@ const NEW_TRADE_DEMOS: Site[] = [
 /** One sample business per trade. */
 export const BASE_DEMOS: Site[] = [...LAUNCH_DEMOS, ...NEW_TRADE_DEMOS];
 
-/** Slug for a trade's sample in a given style (0, 1 or 2). */
+/** Slug for a trade's sample in a given style (0-based). */
 export const demoSlug = (industry: Industry, style: number) => (style === 0 ? `demo-${industry}` : `demo-${industry}-${style + 1}`);
 
 /** Every trade's sample in each of its styles. The launch trades' first five stay first. */
-export const DEMO_SITES: Site[] = [0, 1, 2, 3, 4].flatMap((style) =>
+export const DEMO_SITES: Site[] = [0, 1, 2, 3, 4, 5].flatMap((style) =>
   BASE_DEMOS.filter((s) => style < TRADE_STYLES[s.industry].styles.length).map((s) => {
     const slug = demoSlug(s.industry, style);
     return { ...s, id: slug, slug, content: { ...s.content, style } };
