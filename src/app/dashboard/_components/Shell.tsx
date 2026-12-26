@@ -31,7 +31,7 @@ export function Shell({ site, embedded, active, owner, children }: { site: Site;
   return (
     <div className="flex min-h-dvh flex-wrap bg-surface">
       {!embedded && (
-        <nav aria-label="Dashboard" className="flex w-full flex-col gap-5 bg-navy px-4 py-5 text-white md:sticky md:top-0 md:h-dvh md:w-[248px]">
+        <nav aria-label="Dashboard" className="flex w-full flex-col gap-4 md:gap-5 bg-navy px-4 py-5 text-white md:sticky md:top-0 md:h-dvh md:w-[248px]">
           <Link href="/" className="flex items-center gap-2.5 px-2 font-extrabold text-[19px] tracking-tight" style={{ fontStretch: "112%" }}>
             <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
               <rect width="32" height="32" rx="8" fill="#2563FF" />
@@ -57,13 +57,13 @@ export function Shell({ site, embedded, active, owner, children }: { site: Site;
               </li>
             ))}
           </ul>
-          <div className="mt-auto flex flex-col gap-1 text-[15px]">
+          <div className="flex flex-row gap-1 text-[15px] md:mt-auto md:flex-col">
             <Link href="/contact" className="flex min-h-10 items-center rounded-[10px] px-3 text-[#C9D6F5] hover:bg-white/10 hover:text-white">
               Help &amp; chat
             </Link>
             {owner && (
               <form action="/api/auth/signout" method="post">
-                <button className="flex min-h-10 w-full items-center rounded-[10px] px-3 text-left text-[#C9D6F5] hover:bg-white/10 hover:text-white">Sign out</button>
+                <button className="flex min-h-10 items-center md:w-full rounded-[10px] px-3 text-left text-[#C9D6F5] hover:bg-white/10 hover:text-white">Sign out</button>
               </form>
             )}
           </div>

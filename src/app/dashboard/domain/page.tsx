@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { previewUrl } from "@/lib/urls";
+import { siteUrl } from "@/lib/urls";
 import { DNS_RECORDS } from "@/lib/vercel-domains";
 import { loadDashboard } from "../_data";
 import { DomainForm } from "../_components/DomainForm";
@@ -29,7 +29,7 @@ async function Domain({ searchParams }: PageProps<"/dashboard/domain">) {
         <h2 className="text-xl font-extrabold">Don&apos;t have a domain yet?</h2>
         <p className="mt-2 text-muted">
           Chat with us and we&apos;ll help you pick one and register it in your name. Until then your site stays at{" "}
-          <span className="font-semibold break-all text-navy">{previewUrl(site.slug).replace(/^https?:\/\//, "")}</span>.
+          <span className="font-semibold break-all text-navy">{siteUrl({ ...site, customDomain: null }).replace(/^https?:\/\//, "")}</span>.
         </p>
       </Card>
     </Shell>

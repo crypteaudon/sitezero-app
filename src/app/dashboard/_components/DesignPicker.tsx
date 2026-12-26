@@ -44,7 +44,7 @@ export function DesignPicker({ options, current }: { options: DesignOption[]; cu
                 <img src={o.thumb} alt="" loading="lazy" className="block aspect-[3/2] w-full object-cover object-top" />
                 <span className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-bold">
                   {o.name}
-                  {on && <span className="rounded-full bg-sky px-2 py-0.5 text-xs text-electric-deep">In use</span>}
+                  {on && <span className="shrink-0 whitespace-nowrap rounded-full bg-sky px-2 py-0.5 text-xs text-electric-deep">In use</span>}
                 </span>
               </button>
             </li>

@@ -53,7 +53,7 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
         </a>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="flex flex-wrap items-center gap-3">
             {live ? <Badge tone="live">Live</Badge> : site.status === "cancelled" ? <Badge tone="warn">Paused</Badge> : <Badge tone="info">Preview</Badge>}

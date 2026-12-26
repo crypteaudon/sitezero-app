@@ -32,7 +32,7 @@ export function DomainForm({ current, records }: { current: string | null; recor
       <form action={action} className="flex flex-col gap-3">
         <label htmlFor="domain" className="font-bold">Your domain</label>
         <div className="flex flex-wrap gap-3">
-          <input id="domain" name="domain" placeholder="yourbusiness.com" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={`${field} max-w-md flex-1`} />
+          <input id="domain" name="domain" placeholder="yourbusiness.com" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={`${field} min-w-0 basis-full sm:max-w-md sm:flex-1 sm:basis-auto`} />
           <button type="submit" disabled={pending} className={btn.primary}>
             {pending ? "Connecting…" : "Connect domain"}
           </button>
