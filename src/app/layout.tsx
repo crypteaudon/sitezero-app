@@ -1,7 +1,9 @@
+import { APP_ORIGIN } from "@/lib/urls";
 import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_ORIGIN),
   title: "SiteZero — Your website. Already built.",
   description: "SiteZero builds your business website from your Google listing in about a minute.",
 };

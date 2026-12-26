@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { APP_DOMAIN, PREVIEW_DOMAIN } from "@/lib/urls";
 
 /**
  * Routes each request by host name:
@@ -7,8 +8,11 @@ import { NextResponse, type NextRequest } from "next/server";
  *  - any other host (a customer's own domain)      -> /s/@<host>
  * The path is kept, so /services/<name>, /robots.txt and /sitemap.xml work on customer hosts.
  */
-const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN ?? "";
-const PREVIEW_DOMAIN = process.env.NEXT_PUBLIC_PREVIEW_DOMAIN ?? "";
+
+// The old production address. Pages there move to the app domain; the dashboard and
+// GoHighLevel embed paths stay put (sign-in cookies are per host), and /api is never matched.
+const OLD_APP_HOST = "sitezero-app.vercel.app";
+const STAY_ON_OLD_HOST = /^\/(portal|ghl|dashboard|manage)(\/|$)/;
 
 function isAppHost(host: string): boolean {
   // With no domains configured (local dev, first Vercel deploy) everything is the app.
@@ -32,6 +36,10 @@ export function proxy(request: NextRequest) {
   if (host.endsWith(".localhost")) {
     const slug = host.slice(0, -".localhost".length);
     return NextResponse.rewrite(new URL(`/s/${slug}${path}${search}`, request.url));
+  }
+
+  if (APP_DOMAIN && (host === `www.${APP_DOMAIN}` || (host === OLD_APP_HOST && !STAY_ON_OLD_HOST.test(pathname)))) {
+    return NextResponse.redirect(new URL(`https://${APP_DOMAIN}${pathname}${search}`), 308);
   }
 
   if (isAppHost(host)) return NextResponse.next();

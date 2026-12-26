@@ -6,7 +6,10 @@
  *                              -> https://joes-plumbing.sitezero.site
  * Without a preview domain, previews use the path form /s/<slug> on the app domain.
  */
-export const APP_DOMAIN = process.env.NEXT_PUBLIC_APP_DOMAIN ?? "";
+// SiteZero's own domain. Defaults to mysitezero.com on the production deployment; preview
+// deployments and local dev leave it empty (every host is then the app).
+export const APP_DOMAIN =
+  process.env.NEXT_PUBLIC_APP_DOMAIN || (process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "mysitezero.com" : "");
 export const PREVIEW_DOMAIN = process.env.NEXT_PUBLIC_PREVIEW_DOMAIN ?? "";
 
 /** The app's own origin, for absolute links (canonical URLs, sitemaps). */

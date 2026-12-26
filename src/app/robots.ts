@@ -1,7 +1,13 @@
 import type { MetadataRoute } from "next";
+import { APP_ORIGIN } from "@/lib/urls";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/s/", "/claim/", "/api/"] },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/s/", "/claim/", "/api/", "/dashboard", "/manage/", "/portal", "/ghl", "/remove/"],
+    },
+    host: APP_ORIGIN,
   };
 }
