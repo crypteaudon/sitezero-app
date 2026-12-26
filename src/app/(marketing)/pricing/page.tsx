@@ -26,7 +26,7 @@ const ROWS: { label: string; values: [Cell, Cell, Cell] }[] = [
   { label: "A page for each service", values: [false, true, true] },
   { label: "AI receptionist for calls", values: [false, false, true] },
   { label: "24/7 website chat", values: [false, false, true] },
-  { label: "New blog post every week", values: [false, false, true] },
+  { label: "New blog post every week", values: [false, true, true] },
   { label: "Monthly AI visibility report", values: [false, false, true] },
 ];
 
