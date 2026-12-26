@@ -69,7 +69,27 @@ export function Shell({ site, embedded, active, owner, children }: { site: Site;
           </div>
         </nav>
       )}
-      <main className={`mx-auto flex w-full min-w-0 max-w-[1180px] flex-1 basis-[560px] flex-col gap-6 px-5 pb-16 md:px-10 ${embedded ? "pt-6" : "pt-8"}`}>{children}</main>
+      <main className={`mx-auto flex w-full min-w-0 max-w-[1180px] flex-1 basis-[560px] flex-col gap-6 px-5 pb-16 md:px-10 ${embedded ? "pt-4" : "pt-8"}`}>
+        {embedded && (
+          // Inside GoHighLevel the app's own menu is on screen, so our pages become tabs.
+          <nav aria-label="Website settings" className="-mx-5 overflow-x-auto border-b border-line px-5 md:-mx-10 md:px-10">
+            <ul className="flex gap-1">
+              {NAV.map((n) => (
+                <li key={n.id}>
+                  <Link
+                    href={dashHref(n.path, true)}
+                    aria-current={n.id === active ? "page" : undefined}
+                    className={`flex min-h-11 items-center whitespace-nowrap border-b-[3px] px-3 text-[15px] ${n.id === active ? "border-electric font-bold text-navy" : "border-transparent text-muted hover:text-navy"}`}
+                  >
+                    {n.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
