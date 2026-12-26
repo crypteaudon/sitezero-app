@@ -45,7 +45,7 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
     <Shell site={site} embedded={embedded} active="visibility" owner={session.via === "owner"}>
       <PageHeader title="Visibility" intro="How people find you on Google and in AI search, and what you can do to help." />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
         <Card>
           <h2 className="text-xl font-extrabold">Google rating</h2>
           {b.rating ? (
