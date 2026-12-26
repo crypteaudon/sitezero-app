@@ -11,6 +11,14 @@ export const config = {
   /** Claude rewrites copy from a business's current website. Optional. */
   anthropicKey: env("ANTHROPIC_API_KEY"),
   anthropicModel: env("ANTHROPIC_MODEL") || "claude-haiku-5-5",
+  /** Signs dashboard sessions. Optional: falls back to a key derived from the Supabase service key. */
+  sessionSecret: env("SESSION_SECRET"),
+  /** GoHighLevel Marketplace app: Shared Secret that decrypts the signed-in user's details */
+  ghlSharedSecret: env("GHL_APP_SHARED_SECRET"),
+  /** Connecting customer domains: a Vercel token with access to the sitezero-app project */
+  vercelToken: env("VERCEL_TOKEN"),
+  vercelProjectId: env("VERCEL_PROJECT_ID") || "prj_e7O5y6iC1bSPWRMQxGneqNUdTmPE",
+  vercelTeamId: env("VERCEL_TEAM_ID") || "team_Wyw7sXrZcxrqRlc2jou5ElcY",
   /** Days a free preview stays online before it shows the "expired" page */
   previewDays: Number(process.env.PREVIEW_DAYS ?? 14),
 };
@@ -18,3 +26,5 @@ export const config = {
 export const hasSupabase = () => Boolean(config.supabaseUrl && config.supabaseServiceKey);
 export const hasPlaces = () => Boolean(config.googlePlacesKey);
 export const hasClaude = () => Boolean(config.anthropicKey);
+export const hasVercelDomains = () => Boolean(config.vercelToken);
+export const hasGhlSso = () => Boolean(config.ghlSharedSecret);

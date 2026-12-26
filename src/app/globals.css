@@ -12,6 +12,7 @@
   --color-line: #d5def2;
   --color-success: #047857;
   --color-warning: #b45309;
+  --color-danger: #b91c1c;
 }
 
 /* Resolved where it is used, so it picks up the --font-archivo set by next/font. */

@@ -6,6 +6,7 @@ import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { TRADES_NEXT } from "@/lib/marketing";
 import type { Industry } from "@/lib/types";
 import { previewPath } from "@/lib/urls";
+import { DESIGN_NAMES } from "@/templates/styles/names";
 import { TRADE_STYLES } from "@/templates/styles/trades";
 import { BrowserFrame, FinalCta, Heading, Lede, wide } from "../_components/ui";
 
@@ -36,7 +37,7 @@ const IDEAS: Record<Industry, string> = {
   fencing: "A chart of fence styles, from privacy to ornamental.",
 };
 
-const LAYOUT_NAMES = { bespoke: "Signature", split: "Bright", photo: "Photo-led", editorial: "Bold type", craft: "Craft", estate: "Estate", planner: "Planner" } as const;
+const LAYOUT_NAMES = DESIGN_NAMES;
 
 export default function ExamplesPage() {
   return (

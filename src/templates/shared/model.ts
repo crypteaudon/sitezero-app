@@ -62,7 +62,8 @@ export function buildModel(site: Site): SiteModel {
   });
   const areas = site.content.serviceAreas?.length ? site.content.serviceAreas : b.city ? [b.city] : [];
 
-  const own: Photo[] = (b.photos ?? []).map((p) => ({ src: photoUrl(p, 1600), alt: `${b.name}`, stock: false }));
+  const uploaded: Photo[] = (site.content.photos ?? []).map((src) => ({ src, alt: `${b.name}`, stock: false }));
+  const own: Photo[] = [...uploaded, ...(b.photos ?? []).map((p) => ({ src: photoUrl(p, 1600), alt: `${b.name}`, stock: false }))];
   const stock = STOCK[site.industry];
   const stockPhotos: Photo[] = [stock.hero, ...stock.more].map((s) => ({ src: stockUrl(s.id), alt: s.alt, stock: true }));
   const photos = [...own, ...stockPhotos];
@@ -89,7 +90,7 @@ export function buildModel(site: Site): SiteModel {
     }),
     url: siteUrl(site),
     trustFacts: site.content.trustFacts ?? [],
-    openDays: openDaysLine(hours),
+    openDays: site.content.hideOpenDays ? undefined : openDaysLine(hours),
     faqs: profile.faqs,
     areas,
     hero: photos[0],
@@ -99,7 +100,11 @@ export function buildModel(site: Site): SiteModel {
     about: site.content.about,
     industryLabel: profile.label,
     isPreview: site.status === "preview",
-    logo: b.logo?.url ? { src: b.logo.url, icon: b.logo.icon, light: Boolean(b.logo.light) } : undefined,
+    logo: site.content.logo?.url
+      ? { src: site.content.logo.url, icon: false, light: Boolean(site.content.logo.light) }
+      : b.logo?.url
+        ? { src: b.logo.url, icon: b.logo.icon, light: Boolean(b.logo.light) }
+        : undefined,
   };
 }
 

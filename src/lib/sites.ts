@@ -26,6 +26,8 @@ interface SiteRow {
   custom_domain: string | null;
   plan?: PlanId | null;
   claim_token: string | null;
+  manage_token?: string | null;
+  ghl_location_id?: string | null;
   preview_expires_at: string | null;
   created_at: string;
 }
@@ -61,9 +63,9 @@ function toSite(row: SiteRow): Site {
 }
 
 const COLUMNS =
-  "id,slug,status,industry,source,place_id,owner_email,business,content,custom_domain,plan,claim_token,preview_expires_at,created_at";
+  "id,slug,status,industry,source,place_id,owner_email,business,content,custom_domain,plan,claim_token,manage_token,ghl_location_id,preview_expires_at,created_at";
 
-async function findRow(column: "slug" | "custom_domain" | "place_id", value: string): Promise<SiteRow | null> {
+async function findRow(column: "id" | "slug" | "custom_domain" | "place_id" | "manage_token" | "ghl_location_id", value: string): Promise<SiteRow | null> {
   if (!hasSupabase()) {
     const key = column === "slug" ? "slug" : column;
     for (const row of memoryStore().values()) if (row[key] === value) return row;
@@ -112,6 +114,65 @@ export async function checkClaimToken(slug: string, token: string | undefined): 
   if (!token) return false;
   const row = await findRow("slug", slug);
   return Boolean(row?.claim_token && row.claim_token === token);
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard (never cached: owners must see their own edits at once)
+// ---------------------------------------------------------------------------
+
+/** The site a dashboard session manages, read fresh. */
+export async function getSiteForDashboard(id: string): Promise<Site | null> {
+  if (!id) return null;
+  const row = await findRow("id", id);
+  return row && row.source !== ("demo" as SiteSource) ? toSite(row) : null;
+}
+
+/** Owner link check: the site whose private manage token this is, if the slug matches too. */
+export async function findSiteByManageToken(slug: string, token: string): Promise<Site | null> {
+  if (!token || token.length < 20) return null;
+  const row = await findRow("manage_token", token);
+  return row && row.slug === slug ? toSite(row) : null;
+}
+
+/** The site linked to a GoHighLevel sub-account (set when GoHighLevel creates it on purchase). */
+export async function findSiteByGhlLocation(locationId: string): Promise<Site | null> {
+  if (!locationId) return null;
+  const row = await findRow("ghl_location_id", locationId);
+  return row ? toSite(row) : null;
+}
+
+/** Returns the site's private owner-link token, creating one if it has none. */
+export async function ensureManageToken(slug: string): Promise<string | null> {
+  const row = await findRow("slug", slug);
+  if (!row) return null;
+  if (row.manage_token) return row.manage_token;
+  const token = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
+  await saveRow({ ...row, manage_token: token });
+  return token;
+}
+
+/** Another site already uses this domain (so it can't be connected twice). */
+export async function domainTaken(domain: string, exceptId: string): Promise<boolean> {
+  const row = await findRow("custom_domain", domain);
+  return Boolean(row && row.id !== exceptId);
+}
+
+/**
+ * Saves an owner's edits. `content` is merged into what's stored (keys set to undefined are
+ * removed). Returns the saved site; the caller refreshes the site's cache tags.
+ */
+export async function updateSite(id: string, patch: { content?: Partial<SiteContent>; customDomain?: string | null }): Promise<Site | null> {
+  const row = await findRow("id", id);
+  if (!row) return null;
+  const content: SiteContent = { ...(row.content ?? {}) };
+  for (const [k, v] of Object.entries(patch.content ?? {})) {
+    if (v === undefined) delete (content as Record<string, unknown>)[k];
+    else (content as Record<string, unknown>)[k] = v;
+  }
+  const next: SiteRow = { ...row, content };
+  if (patch.customDomain !== undefined) next.custom_domain = patch.customDomain;
+  await saveRow(next);
+  return toSite(next);
 }
 
 // ---------------------------------------------------------------------------

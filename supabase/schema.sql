@@ -24,6 +24,12 @@ create table if not exists public.sites (
   updated_at timestamptz not null default now()
 );
 
+-- Dashboard access: a private owner link (until every customer signs in through the SiteZero app)
+-- and the GoHighLevel account a site belongs to.
+alter table public.sites add column if not exists manage_token text;
+create unique index if not exists sites_manage_token_idx on public.sites (manage_token) where manage_token is not null;
+create unique index if not exists sites_ghl_location_id_idx on public.sites (ghl_location_id) where ghl_location_id is not null;
+
 create index if not exists sites_place_id_idx on public.sites (place_id);
 create index if not exists sites_status_idx on public.sites (status);
 

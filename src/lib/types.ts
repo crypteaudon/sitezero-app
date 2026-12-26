@@ -86,14 +86,20 @@ export interface SiteContent {
   about?: string;
   services?: ServiceItem[];
   serviceAreas?: string[];
-  /** Which of the trade's designs to use (0, 1 or 2). Unset: picked from the slug so neighbors differ. */
+  /** Which of the trade's designs to use (0-based). Unset: picked from the slug so neighbors differ. */
   style?: number;
   /**
    * Short trust facts the business's own website states plainly, e.g. "Since 2005",
    * "Family-owned", "Licensed & insured". Never written by us.
    */
   trustFacts?: string[];
-  /** Service page bodies, keyed by the service's URL slug */
+  /** Photos the owner uploaded in the dashboard (public URLs). Shown before Google's and stock. */
+  photos?: string[];
+  /** Logo the owner uploaded; replaces one found on their old website. `light`: needs a dark chip. */
+  logo?: { url: string; light?: boolean };
+  /** Owner turned off the "Open 6 days a week" line under the call button */
+  hideOpenDays?: boolean;
+    /** Service page bodies, keyed by the service's URL slug */
   servicePages?: Record<string, ServicePageContent>;
   /** Set when copy was drafted from the business's current website */
   research?: { website: string; at: string };
