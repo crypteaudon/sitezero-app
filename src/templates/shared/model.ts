@@ -1,3 +1,4 @@
+import { BUDGETS } from "../budgets";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { STOCK, stockUrl } from "@/lib/stock";
 import type { Review, ServiceItem, Site } from "@/lib/types";
@@ -27,6 +28,10 @@ export interface SiteModel {
   reviewCount?: number;
   reviews: Review[];
   reviewsAreSamples: boolean;
+  /** Budget choices for request forms; unset for trades that don't ask */
+  budgets?: string[];
+  /** "Hablamos español" section, when the owner turned it on */
+  spanish?: NonNullable<Site["content"]["spanish"]>;
   hours: { day: string; time: string }[];
   open24h: boolean;
   /** href is set when the plan includes service pages */
@@ -84,6 +89,8 @@ export function buildModel(site: Site): SiteModel {
     // Reviewers shown as "Maria G." rather than full names.
     reviews: (b.reviews ?? []).map((r) => ({ ...r, author: shortName(r.author) })),
     reviewsAreSamples: site.source === "demo",
+    budgets: site.content.hideBudget ? undefined : BUDGETS[site.industry],
+    spanish: site.content.spanish,
     hours,
     open24h: hours.length === 7 && hours.every((h) => /24 hours/i.test(h.time)),
     services: (site.content.services?.length ? site.content.services : profile.defaultServices).map((s) => {

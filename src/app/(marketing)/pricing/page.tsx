@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type React from "react";
 import Link from "next/link";
 import { FAQ_BILLING } from "@/lib/marketing";
-import { PLANS } from "@/lib/plans";
+import { PLANS, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { FaqList, FinalCta, Heading, Lede, PrimaryLink, wide } from "../_components/ui";
 
 export const metadata: Metadata = {
@@ -120,6 +120,33 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-5 md:grid-cols-[1.4fr_1fr]">
+          <div className="rounded-[24px] bg-navy p-8 text-white md:p-10" data-reveal>
+            <p className="text-sm font-semibold text-volt">Add-on for any plan</p>
+            <p className="mt-2 text-2xl font-extrabold" style={wide}>
+              {SCREENER.name}: ${SCREENER.monthly}/mo
+            </p>
+            <p className="mt-3 text-lg text-[#C9D6F5]">{SCREENER.summary} Included in Site + AI.</p>
+            <ul className="mt-5 grid gap-2 text-[16px] sm:grid-cols-2">
+              {SCREENER.includes.map((i) => (
+                <li key={i} className="flex gap-2.5">
+                  <span aria-hidden="true" className="font-bold text-volt">✓</span>
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-[24px] bg-white p-8 ring-1 ring-line md:p-10" data-reveal style={{ "--d": "120ms" } as React.CSSProperties}>
+            <p className="text-sm font-semibold text-muted">For lawn care</p>
+            <p className="mt-2 text-2xl font-extrabold" style={wide}>
+              Winter pause: ${WINTER_PAUSE.monthly}/mo
+            </p>
+            <p className="mt-3 text-lg text-muted">
+              Pause for up to {WINTER_PAUSE.maxMonths} months in the slow season. Your website, domain and reviews stay up; lead tools switch off until spring.
+            </p>
           </div>
         </div>
       </section>

@@ -103,6 +103,15 @@ export interface SiteContent {
   hideOpenDays?: boolean;
   /** Set when the business asked us to take its preview down. The preview then stays offline. */
   removedAt?: string;
+  /** Turns off the budget question on request forms (higher-ticket trades ask it by default). */
+  hideBudget?: boolean;
+  /** Owner mobile numbers (E.164) allowed to text photos to the site */
+  photoPhones?: string[];
+  /** "Hablamos español" section, translated by Claude from the English content */
+  spanish?: { intro: string; about?: string; services: { title: string; description: string }[]; updatedAt: string };
+  /** Add-ons and requests the owner made from the dashboard (fulfilled in GoHighLevel) */
+  screener?: { requestedAt: string; hours: string; status: "requested" | "active" };
+  winterPause?: { requestedAt: string; start: string; months: number; status: "requested" | "active" };
     /** Service page bodies, keyed by the service's URL slug */
   servicePages?: Record<string, ServicePageContent>;
   /** Set when copy was drafted from the business's current website */
@@ -122,6 +131,8 @@ export interface Site {
   customDomain?: string | null;
   /** Paid plan once claimed; null for previews */
   plan?: PlanId | null;
+  /** GoHighLevel sub-account linked to this site (set when they buy a plan) */
+  ghlLocationId?: string | null;
   previewExpiresAt?: string | null;
   createdAt: string;
 }

@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
+import { formatUs } from "@/lib/phone";
+import { BUDGETS } from "@/templates/budgets";
 import { loadDashboard } from "../_data";
 import { ContentForm } from "../_components/ContentForm";
+import { PhotoTexting, SpanishToggle } from "../_components/ExtrasCards";
 import { PageHeader, Shell } from "../_components/Shell";
 import { SignIn } from "../_components/SignIn";
 
@@ -34,8 +37,11 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
           photos: c.photos ?? [],
           logo,
           ownLogo: Boolean(c.logo),
+          askBudget: BUDGETS[site.industry] ? !c.hideBudget : null,
         }}
       />
+      <PhotoTexting phones={(c.photoPhones ?? []).map(formatUs)} connected={Boolean(site.ghlLocationId) && site.status === "active"} />
+      <SpanishToggle on={Boolean(c.spanish)} updatedAt={c.spanish?.updatedAt} />
     </Shell>
   );
 }

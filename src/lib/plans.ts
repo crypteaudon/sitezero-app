@@ -1,5 +1,5 @@
 // Tiers and prices, matched to Todd's Websites (see "SiteZero Product Strategy v2").
-import type { PlanId } from "./types";
+import type { Industry, PlanId } from "./types";
 
 export type { PlanId };
 
@@ -64,3 +64,23 @@ export const PLANS: Plan[] = [
 ];
 
 export const isPlanId = (v: unknown): v is PlanId => v === "site" || v === "leads" || v === "ai";
+
+/** Add-on any plan can buy: AI answers only when the owner can't, sorts emergencies from quotes and texts the owner. */
+export const SCREENER = {
+  id: "screener",
+  name: "After-hours call screener",
+  monthly: 99,
+  summary: "An AI assistant answers when you can't: nights, weekends, or while you're on a job.",
+  includes: [
+    "Tells callers it's your AI assistant and takes their name, number and what they need",
+    "Sorts emergencies from quote requests and texts you about emergencies right away",
+    "Every call summarized in your inbox",
+  ],
+  /** Site + AI already includes a full AI receptionist */
+  includedIn: ["ai"] as PlanId[],
+};
+
+/** Seasonal trades can pause in the off-season: the website, domain and reviews stay up; lead tools switch off. */
+export const WINTER_PAUSE = { monthly: 19, maxMonths: 4 };
+const PAUSABLE: Industry[] = ["landscaping"];
+export const pausable = (industry: Industry) => PAUSABLE.includes(industry);

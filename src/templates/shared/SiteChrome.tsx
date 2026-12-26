@@ -219,3 +219,35 @@ export function ExpiredNotice({ site, name, children }: { site: Site; name: stri
     </main>
   );
 }
+
+/**
+ * Printed on every unclaimed preview: what claiming means, in plain terms, so the page can't be
+ * mistaken for a "free site, locked contract" pitch.
+ */
+export function PreviewTerms({ site, name }: { site: Site; name: string }) {
+  if (site.status !== "preview" || site.source === "demo") return null;
+  return (
+    <section aria-label="About this preview" className="bg-[#0B1B3F] px-6 py-10 text-white" style={{ fontFamily: "system-ui, sans-serif" }}>
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-md">
+          <h2 className="text-xl font-bold">This is a free preview, not a live website</h2>
+          <p className="mt-2 text-[15px] text-[#C9D6F5]">
+            SiteZero built it from {name}&apos;s public Google listing. Search engines can&apos;t see it, and it comes down on its own if it isn&apos;t claimed. Photos marked &ldquo;Sample photo&rdquo; are stand-ins until you add your own.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-bold">If you claim it</h3>
+          <ul className="mt-2 space-y-1.5 text-[15px] text-[#C9D6F5]">
+            <li>No contract. Cancel online anytime.</li>
+            <li>Your domain is registered in your name.</li>
+            <li>Your words and photos are yours to take with you.</li>
+          </ul>
+          <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            <a href={claimUrl(site.slug)} className="font-bold underline underline-offset-4">Claim this site</a>
+            <a href={`/remove/${site.slug}`} rel="nofollow" className="underline underline-offset-4 opacity-80 hover:opacity-100">Remove this preview</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

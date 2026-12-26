@@ -48,7 +48,7 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
               <Img photo={m.hero} eager fill labelPos="none" />
             </div>
           </div>
-          {m.hero.stock && <p className="mt-3 text-right text-[12px] font-medium text-[var(--c-muted)] md:mt-6">Illustrative photo</p>}
+          {m.hero.stock && <p className="mt-3 text-right text-[12px] font-medium text-[var(--c-muted)] md:mt-6">Sample photo</p>}
           {copy.urgent && <HeroQuote m={m} copy={copy} className="relative mx-3 -mt-16 md:mx-8 md:-mt-24" />}
         </div>
       </section>

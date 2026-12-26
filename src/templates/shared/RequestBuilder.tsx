@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { BUDGET_UNSURE } from "../budgets";
 
 interface Props {
   title: string;
@@ -12,6 +13,8 @@ interface Props {
   /** Second question, e.g. "How soon?" with its options */
   ask: { label: string; options: string[] };
   submitLabel: string;
+  /** Budget choices (higher-ticket trades) */
+  budgets?: string[];
 }
 
 /**
@@ -19,10 +22,11 @@ interface Props {
  * with easy taps before asking for contact details keeps the card light. On a preview nothing
  * is sent; live sites will hand the same fields to the GoHighLevel form.
  */
-export function RequestBuilder({ title, businessName, phone, isPreview, needs, ask, submitLabel }: Props) {
+export function RequestBuilder({ title, businessName, phone, isPreview, needs, ask, submitLabel, budgets }: Props) {
   const id = useId();
   const [need, setNeed] = useState<string>();
   const [when, setWhen] = useState<string>();
+  const [budget, setBudget] = useState<string>();
   const [sent, setSent] = useState(false);
 
   if (sent) {
@@ -79,6 +83,20 @@ export function RequestBuilder({ title, businessName, phone, isPreview, needs, a
           ))}
         </div>
       </fieldset>
+
+      {budgets && (
+        <fieldset className="mt-6">
+          <legend className="text-[15px] font-semibold">Rough budget?</legend>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[...budgets, BUDGET_UNSURE].map((b) => (
+              <label key={b} className="rb-chip">
+                <input type="radio" name="budget" value={b} checked={budget === b} onChange={() => setBudget(b)} className="sr-only" />
+                {b}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <label className="text-[15px] font-semibold" htmlFor={`${id}-name`}>

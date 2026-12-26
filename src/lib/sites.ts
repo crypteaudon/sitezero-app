@@ -57,6 +57,7 @@ function toSite(row: SiteRow): Site {
     content: row.content ?? {},
     customDomain: row.custom_domain,
     plan: row.plan ?? null,
+    ghlLocationId: row.ghl_location_id ?? null,
     previewExpiresAt: row.preview_expires_at,
     createdAt: row.created_at,
   };

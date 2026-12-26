@@ -58,6 +58,7 @@ export function PlannerLayout({ site, theme, copy }: LayoutProps) {
               needs={needs}
               ask={ask}
               submitLabel={copy.cta}
+              budgets={m.budgets}
             />
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { PLANS } from "@/lib/plans";
+import { pausable, PLANS, SCREENER, WINTER_PAUSE } from "@/lib/plans";
+import { ScreenerForm, WinterPauseForm } from "../_components/AddonForms";
 import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
 import { Badge, Card, PageHeader, Shell, btn } from "../_components/Shell";
@@ -42,6 +43,39 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
               Chat with us
             </Link>
           )}
+        </Card>
+      )}
+
+      {current && site.status === "active" && !SCREENER.includedIn.includes(current.id) && (
+        <Card>
+          <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl font-extrabold">{SCREENER.name}</h2>
+                <Badge tone="info">Add-on · ${SCREENER.monthly}/mo</Badge>
+              </div>
+              <p className="mt-2 text-muted">{SCREENER.summary}</p>
+              <ul className="mt-4 flex flex-col gap-2 text-[15px]">
+                {SCREENER.includes.map((i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span aria-hidden="true" className="font-bold text-success">✓</span>
+                    {i}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ScreenerForm requested={site.content.screener} />
+          </div>
+        </Card>
+      )}
+
+      {current && site.status === "active" && pausable(site.industry) && (
+        <Card>
+          <h2 className="text-xl font-extrabold">Winter pause</h2>
+          <p className="mt-2 mb-5 max-w-2xl text-muted">
+            Slow season? Pay ${WINTER_PAUSE.monthly} a month for up to {WINTER_PAUSE.maxMonths} months. Your website, domain and reviews stay up; texting, booking and AI switch off until you&apos;re back.
+          </p>
+          <WinterPauseForm maxMonths={WINTER_PAUSE.maxMonths} requested={site.content.winterPause} />
         </Card>
       )}
 

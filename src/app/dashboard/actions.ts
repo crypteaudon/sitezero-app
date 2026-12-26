@@ -1,16 +1,21 @@
 "use server";
 
 import { after } from "next/server";
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { normalizeHex } from "@/lib/color";
 import { hasServicePages } from "@/lib/features";
 import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { domainTaken, fillServicePages, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
-import { storePublicFile } from "@/lib/storage";
-import type { ServiceItem, Site } from "@/lib/types";
+import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
+import { hasClaude } from "@/lib/config";
+import { toE164 } from "@/lib/phone";
+import { pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
+import { callTool } from "@/lib/research/claude";
+import type { ServiceItem, Site, SiteContent } from "@/lib/types";
 import { addDomain, domainState, normalizeDomain, removeDomain, type DomainState } from "@/lib/vercel-domains";
+import { BUDGETS } from "@/templates/budgets";
 import { TRADE_STYLES } from "@/templates/styles/trades";
 
 export interface ActionState {
@@ -63,21 +68,10 @@ function jsonList<T>(v: FormDataEntryValue | null): T[] {
   }
 }
 
-const IMAGE_TYPES: Record<string, { ext: string; magic: (b: Uint8Array) => boolean }> = {
-  "image/jpeg": { ext: "jpg", magic: (b) => b[0] === 0xff && b[1] === 0xd8 },
-  "image/png": { ext: "png", magic: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
-  "image/webp": { ext: "webp", magic: (b) => String.fromCharCode(...b.slice(8, 12)) === "WEBP" },
-};
-const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_PHOTOS = 12;
-
-/** Stores an uploaded picture after checking it really is a JPEG, PNG or WebP. */
+/** Stores an uploaded picture after checking it really is a JPEG, PNG or WebP under 8 MB. */
 async function storeImage(site: Site, file: File, kind: "photo" | "logo"): Promise<string | null | "bad"> {
-  const type = IMAGE_TYPES[file.type];
-  if (!type || file.size > MAX_BYTES) return "bad";
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!type.magic(bytes)) return "bad";
-  return storePublicFile(`owners/${site.id}/${kind}-${crypto.randomUUID()}.${type.ext}`, bytes, file.type);
+  if (file.size > MAX_IMAGE_BYTES) return "bad";
+  return storeOwnerImage(site.id, new Uint8Array(await file.arrayBuffer()), file.type || null, kind);
 }
 
 const sameServices = (a: ServiceItem[], b: ServiceItem[]) => a.length === b.length && a.every((s, i) => s.title === b[i].title);
@@ -99,7 +93,7 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
   const photos = jsonList<string>(form.get("keepPhotos")).filter((u) => had.has(u));
   for (const f of form.getAll("newPhotos")) {
     if (!(f instanceof File) || !f.size) continue;
-    if (photos.length >= MAX_PHOTOS) return { status: "error", message: `You can have up to ${MAX_PHOTOS} photos.` };
+    if (photos.length >= MAX_OWNER_PHOTOS) return { status: "error", message: `You can have up to ${MAX_OWNER_PHOTOS} photos.` };
     const url = await storeImage(site, f, "photo");
     if (url === "bad") return { status: "error", message: `${f.name} isn't a JPEG, PNG or WebP under 8 MB.` };
     if (!url) return { status: "error", message: "A photo didn't upload. Try again." };
@@ -128,6 +122,7 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
       services,
       serviceAreas: areas.length ? areas : undefined,
       hideOpenDays: form.get("showOpenDays") === "on" ? undefined : true,
+      hideBudget: BUDGETS[site.industry] && form.get("askBudget") !== "on" ? true : undefined,
       photos: photos.length ? photos : undefined,
       logo,
     },
@@ -136,6 +131,7 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
   refresh(saved);
   // New or renamed services need their own pages written (one Claude call, after the response).
   if (hasServicePages(saved) && !sameServices(before, services)) after(() => fillServicePages(saved.slug));
+  if (saved.content.spanish) after(() => refreshSpanish(saved.id));
   return { status: "saved", message: "Saved. Your site shows the changes now." };
 }
 
@@ -220,4 +216,134 @@ export async function requestCustomDesign(_prev: ActionState, form: FormData): P
     return { status: "error", message: "Your request didn't send. Try again, or chat with us." };
   }
   return { status: "saved", message: "Request sent. We'll email you a quote soon." };
+}
+
+// ---- Text-in photos ------------------------------------------------------------
+
+export async function savePhotoPhones(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  const raw = String(form.get("phones") ?? "")
+    .split(/[\n,;]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const phones = [...new Set(raw.map(toE164))];
+  if (phones.some((p) => !p)) return { status: "error", message: "Enter US mobile numbers, like (770) 555-0199." };
+  if (phones.length > 3) return { status: "error", message: "You can add up to 3 numbers." };
+  const saved = await updateSite(site.id, { content: { photoPhones: phones.length ? (phones as string[]) : undefined } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: phones.length ? "Saved. Photos you text from these numbers go straight onto your site." : "Photo texting is off." };
+}
+
+// ---- Spanish section -------------------------------------------------------------
+
+/** Translates the site's own words into a Spanish section. Called when turned on and after edits. */
+async function translateToSpanish(site: Site): Promise<SiteContent["spanish"] | null> {
+  if (!hasClaude()) return null;
+  const services = (site.content.services?.length ? site.content.services : INDUSTRY_PROFILES[site.industry].defaultServices).slice(0, 12);
+  const input = await callTool({
+    system:
+      "You translate a small home-service business's website text into natural, plain US Spanish (Latin American, usted form). Translate faithfully: add no claims, prices, licenses, guarantees or details that aren't in the English. Keep business and place names as they are.",
+    user: JSON.stringify({
+      business: site.business.name,
+      trade: INDUSTRY_PROFILES[site.industry].label,
+      city: site.business.city ?? null,
+      about: site.content.about ?? null,
+      services,
+    }),
+    tool: {
+      name: "spanish_section",
+      description: "The Spanish section of the website.",
+      input_schema: {
+        type: "object",
+        properties: {
+          intro: { type: "string", description: "One or two sentences in Spanish saying the business serves Spanish-speaking customers and what trade it does, using only the facts given." },
+          about: { type: "string", description: "Spanish translation of the about text, or empty if none was given." },
+          services: { type: "array", items: { type: "object", properties: { title: { type: "string" }, description: { type: "string" } }, required: ["title", "description"] } },
+        },
+        required: ["intro", "services"],
+      },
+    },
+    maxTokens: 2500,
+    timeoutMs: 45000,
+  });
+  const r = input as { intro?: unknown; about?: unknown; services?: unknown } | null;
+  if (!r || typeof r.intro !== "string" || !Array.isArray(r.services)) return null;
+  const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  return {
+    intro: clean(r.intro, 400),
+    about: clean(r.about, 1800) || undefined,
+    services: r.services
+      .map((s) => ({ title: clean((s as { title?: unknown })?.title, 80), description: clean((s as { description?: unknown })?.description, 300) }))
+      .filter((s) => s.title)
+      .slice(0, 12),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export async function setSpanish(on: boolean): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (!on) {
+    const saved = await updateSite(site.id, { content: { spanish: undefined } });
+    if (saved) refresh(saved);
+    return { status: "saved", message: "Spanish section removed." };
+  }
+  const spanish = await translateToSpanish(site);
+  if (!spanish) return { status: "error", message: "We couldn't write the Spanish section just now. Try again in a minute." };
+  const saved = await updateSite(site.id, { content: { spanish } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: "Spanish section added. It updates when you save changes to your content." };
+}
+
+/** Keeps the Spanish section in step with English edits (runs after the response). */
+async function refreshSpanish(siteId: string): Promise<void> {
+  const site = await getSiteForDashboard(siteId);
+  if (!site?.content.spanish) return;
+  const spanish = await translateToSpanish(site);
+  if (!spanish) return;
+  const saved = await updateSite(site.id, { content: { spanish } });
+  if (saved) {
+    revalidateTag(siteTag(saved.slug), { expire: 0 });
+    if (saved.customDomain) revalidateTag(`domain:${saved.customDomain}`, { expire: 0 });
+  }
+}
+
+// ---- Add-ons and winter pause (fulfilled by us in GoHighLevel) ----------------------
+
+async function notifyUs(site: Site, topic: string, lines: string[], email?: string) {
+  await saveContactMessage({
+    name: site.business.name,
+    email: email ?? "dashboard@sitezero.invalid",
+    business: site.business.name,
+    topic,
+    source: "contact",
+    message: [`Site: ${site.slug} (${site.industry}, ${site.plan ?? "preview"})`, ...lines].join("\n"),
+  }).catch((e) => console.error("notify:", e));
+}
+
+export async function requestScreener(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  const hours = text(form.get("hours"), 200);
+  if (!hours) return { status: "error", message: "Choose when the screener should answer." };
+  await notifyUs(site, `Add-on: ${SCREENER.name}`, [`Hours: ${hours}`]);
+  const saved = await updateSite(site.id, { content: { screener: { requestedAt: new Date().toISOString(), hours, status: "requested" } } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: `Requested. We'll set up your screener and confirm before your first $${SCREENER.monthly} charge.` };
+}
+
+export async function requestWinterPause(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (!pausable(site.industry)) return { status: "error", message: "Winter pause isn't available for this trade." };
+  const start = text(form.get("start"), 20);
+  const months = Number(form.get("months"));
+  if (!start || !/^\d{4}-\d{2}$/.test(start) || !Number.isInteger(months) || months < 1 || months > WINTER_PAUSE.maxMonths) {
+    return { status: "error", message: `Pick a start month and 1 to ${WINTER_PAUSE.maxMonths} months.` };
+  }
+  await notifyUs(site, "Winter pause request", [`Start: ${start}`, `Months: ${months}`]);
+  const saved = await updateSite(site.id, { content: { winterPause: { requestedAt: new Date().toISOString(), start, months, status: "requested" } } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: "Requested. We'll confirm by email and switch your billing for those months." };
 }

@@ -7,7 +7,7 @@ import { ContactDetails, Faqs } from "./shared/ContactDetails";
 import { PhoneIcon, StarRow } from "./shared/icons";
 import { RequestForm } from "./shared/RequestForm";
 import { StickyCall } from "./shared/StickyCall";
-import { LocalBusinessJsonLd, PoweredBy, PreviewBar, ReviewSource } from "./shared/SiteChrome";
+import { LocalBusinessJsonLd, PoweredBy, PreviewBar, PreviewTerms, ReviewSource } from "./shared/SiteChrome";
 
 /**
  * Shared building blocks for the customer templates. Every template sets a Theme (colors,
@@ -76,6 +76,7 @@ export function Shell({ theme, site, m, children, businessJsonLd = true }: { the
       {businessJsonLd && <LocalBusinessJsonLd m={m} site={site} />}
       <PreviewBar site={site} name={m.name} />
       {children}
+      <PreviewTerms site={site} name={m.name} />
       <RevealObserver />
       {m.telHref && (
         <StickyCall href={m.telHref}>
@@ -210,7 +211,7 @@ export function Img({
         <figcaption
           className={`absolute ${labelPos === "br" ? "bottom-2 right-2" : labelPos === "tl" ? "left-2 top-2" : "right-3 top-20"} rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur`}
         >
-          Illustrative photo
+          Sample photo
         </figcaption>
       )}
     </figure>
@@ -239,7 +240,7 @@ export function RatingBadge({ m, tone = "light" }: { m: SiteModel; tone?: "light
  * business's own website states (or that its Google hours show). Nothing here is written by us.
  */
 export function TrustStrip({ m, tone = "light", className = "" }: { m: SiteModel; tone?: "light" | "dark"; className?: string }) {
-  const facts = [...m.trustFacts, ...(m.openDays ? [m.openDays] : [])].slice(0, 3);
+  const facts = [...(m.spanish ? ["Hablamos español"] : []), ...m.trustFacts, ...(m.openDays ? [m.openDays] : [])].slice(0, 3);
   if (!m.rating && facts.length === 0) return null;
   const dark = tone === "dark";
   const divider = dark ? "border-white/25" : "border-[var(--c-line)]";
@@ -404,8 +405,52 @@ export function Areas({ m }: { m: SiteModel }) {
   );
 }
 
+/** The owner's Spanish section, shown just before the contact section. */
+function SpanishSection({ m }: { m: SiteModel }) {
+  const es = m.spanish;
+  if (!es) return null;
+  return (
+    <section id="espanol" lang="es" className="bg-[var(--c-surface)]" aria-labelledby="espanol-title">
+      <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-24">
+        <div className="grid gap-10 md:grid-cols-[1fr_1.3fr]">
+          <div data-reveal>
+            <p className="flex items-center gap-2 text-sm font-semibold text-[var(--c-muted)]">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--c-accent)]" />
+              En español
+            </p>
+            <h2 id="espanol-title" className="display mt-3 text-4xl leading-[1.05] md:text-5xl">Hablamos español</h2>
+            <p className="mt-4 max-w-md text-lg leading-relaxed text-[var(--c-muted)]">{es.intro}</p>
+            {es.about && <p className="mt-4 max-w-md text-[17px] leading-relaxed">{es.about}</p>}
+            <div className="cta-row mt-8 flex flex-wrap gap-3">
+              {m.telHref && (
+                <a href={m.telHref} className="btn-primary px-6 py-3.5 text-lg">
+                  <PhoneIcon /> Llámenos
+                </a>
+              )}
+              <a href="#contact" className="inline-flex items-center rounded-[calc(var(--radius)*.6)] px-6 py-3.5 text-lg font-bold ring-2 ring-[var(--c-line)] hover:ring-[var(--c-ink)]">
+                Pida una cotización
+              </a>
+            </div>
+            <p className="mt-3 text-sm text-[var(--c-muted)]">Puede escribir su mensaje en español.</p>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2" data-reveal>
+            {es.services.map((s) => (
+              <li key={s.title} className="rounded-[var(--radius)] bg-[var(--c-bg)] p-5 ring-1 ring-[var(--c-line)]">
+                <p className="font-bold">{s.title}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--c-muted)]">{s.description}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Contact({ m, title, intro }: { m: SiteModel; title: string; intro: string }) {
   return (
+    <>
+    <SpanishSection m={m} />
     <section id="contact" className="bg-[var(--c-dark)] text-[var(--c-on-dark)]" aria-labelledby="contact-title">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:grid-cols-[1fr_1.05fr] md:px-8 md:py-28">
         <div data-reveal>
@@ -421,6 +466,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
             phone={m.phone}
             isPreview={m.isPreview}
             services={m.services.map((s) => s.title)}
+            budgets={m.budgets}
             classes={{
               label: "grid gap-1.5 text-sm font-semibold",
               field:
@@ -432,6 +478,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
         </div>
       </div>
     </section>
+    </>
   );
 }
 

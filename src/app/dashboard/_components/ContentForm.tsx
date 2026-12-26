@@ -14,6 +14,8 @@ export interface ContentValues {
   showOpenDays: boolean;
   photos: string[];
   logo?: { url: string; light?: boolean };
+  /** Higher-ticket trades: whether request forms ask for a rough budget (null = trade doesn't ask) */
+  askBudget: boolean | null;
   /** True when the logo is one the owner uploaded (only those can be removed) */
   ownLogo: boolean;
 }
@@ -139,6 +141,12 @@ export function ContentForm({ initial }: { initial: ContentValues }) {
           <input type="checkbox" name="showOpenDays" defaultChecked={initial.showOpenDays} className="h-5 w-5 accent-electric" />
           Show my opening days from Google
         </label>
+        {initial.askBudget !== null && (
+          <label className="mt-3 flex items-center gap-3 font-semibold">
+            <input type="checkbox" name="askBudget" defaultChecked={initial.askBudget} className="h-5 w-5 accent-electric" />
+            Ask customers for a rough budget on request forms
+          </label>
+        )}
       </section>
 
       <section className={section}>

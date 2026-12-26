@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BUDGET_UNSURE } from "../budgets";
 
 interface Props {
   businessName: string;
@@ -10,6 +11,8 @@ interface Props {
   /** Short version for the hero: no details box */
   compact?: boolean;
   submitLabel?: string;
+  /** Budget choices (higher-ticket trades); asked after the service */
+  budgets?: string[];
   /** Class names so each template can style the form its own way */
   classes: { field: string; label: string; button: string; note: string };
 }
@@ -18,7 +21,7 @@ interface Props {
  * Service request form. On a preview it doesn't send anything: it explains that the form
  * goes live once the owner claims the site. Live sites will use the GoHighLevel form instead.
  */
-export function RequestForm({ businessName, phone, isPreview, services, classes, compact = false, submitLabel = "Request service" }: Props) {
+export function RequestForm({ businessName, phone, isPreview, services, classes, compact = false, submitLabel = "Request service", budgets }: Props) {
   const [sent, setSent] = useState(false);
 
   if (sent) {
@@ -64,6 +67,20 @@ export function RequestForm({ businessName, phone, isPreview, services, classes,
           <option>Something else</option>
         </select>
       </label>
+      {budgets && (
+        <label className={classes.label}>
+          Rough budget
+          <select name="budget" className={classes.field} defaultValue="">
+            <option value="" disabled>
+              Choose a range
+            </option>
+            {budgets.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+            <option>{BUDGET_UNSURE}</option>
+          </select>
+        </label>
+      )}
       {!compact && (
         <label className={classes.label}>
           Details
