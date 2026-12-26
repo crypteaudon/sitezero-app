@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/dashboard", headers: frame },
       { source: "/dashboard/:path*", headers: frame },
       { source: "/ghl", headers: frame },
+      { source: "/portal", headers: frame },
     ];
   },
   cacheComponents: true,
