@@ -76,11 +76,13 @@ export function buildModel(site: Site): SiteModel {
     city: b.city,
     region: b.region,
     cityLine: [b.city, b.region].filter(Boolean).join(", ") || undefined,
-    address: b.formattedAddress,
+    // Previews never show a street address: many owners work from home.
+    address: site.status === "preview" && site.source !== "demo" ? undefined : b.formattedAddress,
     mapsUrl: b.googleMapsUri,
     rating: b.rating,
     reviewCount: b.reviewCount,
-    reviews: b.reviews ?? [],
+    // Reviewers shown as "Maria G." rather than full names.
+    reviews: (b.reviews ?? []).map((r) => ({ ...r, author: shortName(r.author) })),
     reviewsAreSamples: site.source === "demo",
     hours,
     open24h: hours.length === 7 && hours.every((h) => /24 hours/i.test(h.time)),
@@ -114,4 +116,11 @@ function openDaysLine(hours: { day: string; time: string }[]): string | undefine
   const open = hours.filter((h) => !/closed/i.test(h.time)).length;
   if (open === 7) return hours.every((h) => /24 hours/i.test(h.time)) ? "Open 24/7" : "Open 7 days a week";
   return open === 6 ? "Open 6 days a week" : undefined;
+}
+
+/** "Maria Gonzalez" -> "Maria G." (single names and initials are kept as they are). */
+export function shortName(full: string): string {
+  const parts = full.trim().split(/\s+/);
+  if (parts.length < 2) return full.trim();
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
 }

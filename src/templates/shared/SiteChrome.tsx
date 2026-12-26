@@ -5,8 +5,9 @@ import type { SiteModel } from "./model";
 
 
 export function isExpired(site: Site): boolean {
-  return site.status === "preview" && site.source !== "demo" && Boolean(site.previewExpiresAt) &&
-    new Date(site.previewExpiresAt!).getTime() < Date.now();
+  if (site.status !== "preview" || site.source === "demo") return false;
+  if (site.content.removedAt) return true;
+  return Boolean(site.previewExpiresAt) && new Date(site.previewExpiresAt!).getTime() < Date.now();
 }
 
 /** The SiteZero bar on previews and samples. Live (claimed) sites never show it. */
@@ -37,9 +38,15 @@ export function PreviewBar({ site, name }: { site: Site; name: string }) {
           Build yours free
         </a>
       ) : (
-        <a className="sz-bar-btn" href={claimUrl(site.slug)}>
-          Claim this site
-        </a>
+        <>
+          <a className="sz-bar-btn" href={claimUrl(site.slug)}>
+            Claim this site
+          </a>
+          <a className="shrink-0 underline underline-offset-2 opacity-80 hover:opacity-100" href={`/remove/${site.slug}`} rel="nofollow">
+            <span className="sm:hidden">Remove</span>
+            <span className="hidden sm:inline">Remove preview</span>
+          </a>
+        </>
       )}
     </div>
   );
@@ -187,6 +194,13 @@ export function ExpiredNotice({ site, name, children }: { site: Site; name: stri
   return (
     <main className="grid min-h-dvh place-items-center bg-[#F4F7FF] px-6 text-[#0B1B3F]" style={{ fontFamily: "system-ui, sans-serif" }}>
       <div className="max-w-md text-center">
+        {site.content.removedAt ? (
+          <>
+            <h1 className="text-2xl font-bold">This preview was removed</h1>
+            <p className="mt-3 text-[#4A5878]">The preview of {name}&apos;s website has been taken down and is no longer online.</p>
+          </>
+        ) : (
+          <>
         <h1 className="text-2xl font-bold">This preview has ended</h1>
         <p className="mt-3 text-[#4A5878]">
           The free preview of {name}&apos;s website is no longer online. If this is your business, you can still
@@ -198,6 +212,8 @@ export function ExpiredNotice({ site, name, children }: { site: Site; name: stri
         >
           Claim this site
         </a>
+          </>
+        )}
         {children}
       </div>
     </main>

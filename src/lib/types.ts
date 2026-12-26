@@ -101,6 +101,8 @@ export interface SiteContent {
   brand?: { primary: string; accent?: string };
   /** Owner turned off the "Open 6 days a week" line under the call button */
   hideOpenDays?: boolean;
+  /** Set when the business asked us to take its preview down. The preview then stays offline. */
+  removedAt?: string;
     /** Service page bodies, keyed by the service's URL slug */
   servicePages?: Record<string, ServicePageContent>;
   /** Set when copy was drafted from the business's current website */

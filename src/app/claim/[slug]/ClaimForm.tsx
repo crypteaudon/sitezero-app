@@ -94,7 +94,7 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
         <p className="text-lg">
           <strong>${chosen.monthly}/month</strong>
           {setupFee > 0 ? <> + ${setupFee} one-time</> : <> · $0 setup</>}
-          <span className="block text-sm text-white/70">No contract. Cancel anytime. Pay yearly and get 2 months free.</span>
+          <span className="block text-sm text-white/70">No contract, cancel online anytime. Your domain is registered in your name and your content is yours. Pay yearly and get 2 months free.</span>
         </p>
         <button
           type="submit"

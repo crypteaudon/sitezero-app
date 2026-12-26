@@ -296,3 +296,17 @@ export async function recordClaimIntent(intent: {
   });
   if (error) console.error("claim_intents insert failed:", error.message);
 }
+
+/**
+ * Takes a preview down at the business's request ("Remove preview" on the preview bar). Anyone
+ * with the link can do this: it only hides an unclaimed preview, and owners must be able to
+ * remove a page about their business without proving anything. Live sites are never touched.
+ */
+export async function removePreview(slug: string): Promise<boolean> {
+  const row = await findRow("slug", slug);
+  if (!row || row.status !== "preview" || row.source === ("demo" as SiteSource)) return false;
+  const now = new Date().toISOString();
+  await saveRow({ ...row, content: { ...(row.content ?? {}), removedAt: now }, preview_expires_at: now });
+  updateTag(siteTag(slug));
+  return true;
+}
