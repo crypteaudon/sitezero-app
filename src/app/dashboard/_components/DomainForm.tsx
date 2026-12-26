@@ -38,7 +38,7 @@ export function DomainForm({ current, records }: { current: string | null; recor
           </button>
         </div>
         <p role="status" aria-live="polite" className={`text-sm ${state.status === "error" ? "font-semibold text-danger" : "text-muted"}`}>
-          {state.message ?? removed.message ?? "Enter a domain you already own, without www."}
+          {(removed.status === "saved" ? removed.message : state.status === "error" ? state.message : undefined) ?? "Enter a domain you already own, without www."}
         </p>
       </form>
     );
