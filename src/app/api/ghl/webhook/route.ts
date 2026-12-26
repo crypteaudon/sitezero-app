@@ -3,7 +3,8 @@ import { revalidateTag } from "next/cache";
 import { verifyGhlWebhook } from "@/lib/ghl-webhook";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { toE164 } from "@/lib/phone";
-import { findSiteByGhlLocation, siteTag, updateSite } from "@/lib/sites";
+import { saveContactMessage } from "@/lib/inbox";
+import { activateClaim, findOpenClaimByEmail, findSiteByGhlLocation, siteTag, updateSite } from "@/lib/sites";
 
 /**
  * GoHighLevel Marketplace webhooks. Today: an owner texts photos to their SiteZero number and
@@ -16,6 +17,53 @@ interface InboundMessage {
   direction?: string;
   from?: string;
   attachments?: unknown[];
+}
+
+/** LocationCreate / LocationUpdate: a new or changed GoHighLevel account (sub-account). */
+interface LocationEvent {
+  type?: string;
+  id?: string;
+  locationId?: string;
+  name?: string;
+  email?: string;
+}
+
+/**
+ * A SaaS checkout created this account: find the claim made with the same email, link the
+ * account to that site and put the site live.
+ */
+async function goLive(event: LocationEvent): Promise<Response> {
+  const locationId = event.id ?? event.locationId;
+  const email = event.email?.trim().toLowerCase();
+  if (!locationId || !email) return NextResponse.json({ ok: true, ignored: true });
+  if (await findSiteByGhlLocation(locationId)) return NextResponse.json({ ok: true, already: true });
+
+  const claim = await findOpenClaimByEmail(email);
+  if (!claim) {
+    // Not a claim we know (e.g. bought from the pricing page): flag it for a person to link.
+    await saveContactMessage({
+      name: event.name ?? "New account",
+      email,
+      business: event.name,
+      topic: "New account to link",
+      source: "contact",
+      message: `GoHighLevel created account ${locationId} (${event.name ?? "no name"}) with no matching claim. Link it to a site by hand.`,
+    }).catch(() => null);
+    return NextResponse.json({ ok: true, matched: false });
+  }
+
+  const slug = await activateClaim(claim, locationId);
+  if (slug && claim.doneForYou && !claim.outbound) {
+    await saveContactMessage({
+      name: event.name ?? slug,
+      email,
+      business: event.name,
+      topic: "Send setup invoice",
+      source: "contact",
+      message: `${slug} went live on the ${claim.plan} plan and chose the done-for-you setup. Send the one-time setup invoice (Done-for-you setup product).`,
+    }).catch(() => null);
+  }
+  return NextResponse.json({ ok: true, matched: Boolean(slug), slug });
 }
 
 const MAX_PER_TEXT = 6;
@@ -40,12 +88,13 @@ export async function POST(request: NextRequest) {
   const ok = await verifyGhlWebhook(raw, request.headers.get("x-ghl-signature"), request.headers.get("x-ghl-signature-kid"));
   if (!ok) return NextResponse.json({ error: "bad signature" }, { status: 401 });
 
-  let event: InboundMessage;
+  let event: InboundMessage & LocationEvent;
   try {
     event = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "bad json" }, { status: 400 });
   }
+  if (event.type === "LocationCreate" || event.type === "LocationUpdate") return goLive(event);
   // Acknowledge everything we don't act on, so GoHighLevel doesn't retry.
   if (event.type !== "InboundMessage" || event.direction !== "inbound" || !event.locationId || !event.attachments?.length) {
     return NextResponse.json({ ok: true, ignored: true });

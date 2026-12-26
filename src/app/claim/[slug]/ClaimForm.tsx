@@ -1,21 +1,34 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { chooseClaimPlan, type ClaimState } from "./actions";
 
 export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: string; setupWaived: boolean }) {
   const [plan, setPlan] = useState<PlanId>("leads");
   const [doneForYou, setDoneForYou] = useState(false);
+  const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [state, action, pending] = useActionState<ClaimState, FormData>(chooseClaimPlan, { status: "idle" });
   const chosen = PLANS.find((p) => p.id === plan)!;
   const setupFee = doneForYou && !setupWaived ? chosen.setup : 0;
+  const yearly = period === "yearly";
 
-  if (state.status === "saved") {
+  // Hand off to secure checkout once the claim is saved.
+  useEffect(() => {
+    if (state.status === "redirect" && state.url) window.location.assign(state.url);
+  }, [state]);
+
+  if (state.status === "redirect") {
     return (
       <div role="status" className="rounded-2xl bg-white p-8 ring-1 ring-line">
-        <p className="text-2xl font-extrabold">You&apos;re almost live</p>
-        <p className="mt-2 text-lg text-muted">{state.message}</p>
+        <p className="text-2xl font-extrabold">Opening secure checkout…</p>
+        <p className="mt-2 text-lg text-muted">
+          If nothing happens,{" "}
+          <a href={state.url} className="font-semibold text-electric underline underline-offset-4">
+            continue to checkout
+          </a>
+          .
+        </p>
       </div>
     );
   }
@@ -24,6 +37,22 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
     <form action={action}>
       <input type="hidden" name="slug" value={slug} />
       {token && <input type="hidden" name="t" value={token} />}
+
+      <input type="hidden" name="period" value={period} />
+      <div className="mb-6 inline-flex rounded-full bg-white p-1 ring-1 ring-line" role="radiogroup" aria-label="Billing">
+        {(["monthly", "yearly"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            role="radio"
+            aria-checked={period === p}
+            onClick={() => setPeriod(p)}
+            className={`rounded-full px-5 py-2 font-bold ${period === p ? "bg-navy text-white" : "text-navy"}`}
+          >
+            {p === "monthly" ? "Monthly" : "Yearly (2 months free)"}
+          </button>
+        ))}
+      </div>
 
       <fieldset>
         <legend className="sr-only">Choose a plan</legend>
@@ -52,8 +81,8 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
                 )}
                 <span className="text-xl font-extrabold">{p.name}</span>
                 <span className="mt-2">
-                  <span className="text-4xl font-extrabold">${p.monthly}</span>
-                  <span className="text-muted"> / month</span>
+                  <span className="text-4xl font-extrabold">${yearly ? (p.monthly * 10).toLocaleString("en-US") : p.monthly}</span>
+                  <span className="text-muted"> / {yearly ? "year" : "month"}</span>
                 </span>
                 <ul className="mt-5 space-y-2 text-[15px]">
                   {p.includes.map((i) => (
@@ -84,24 +113,36 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
             {setupWaived ? (
               <strong className="text-success">Setup fee waived: your site is already built.</strong>
             ) : (
-              <>One-time ${chosen.setup} for the {chosen.name} plan.</>
+              <>One-time ${chosen.setup} for the {chosen.name} plan, invoiced separately after checkout.</>
             )}
           </span>
         </span>
       </label>
 
+      <label className="mt-6 block rounded-2xl bg-white p-5 ring-1 ring-line">
+        <span className="font-bold">Your email</span>
+        <span className="block text-muted">You&apos;ll use it to sign in and manage your site. Use the same email at checkout.</span>
+        <input
+          type="email"
+          name="email"
+          required
+          autoComplete="email"
+          className="mt-3 w-full max-w-md rounded-xl border-2 border-line px-4 py-3 text-base focus:border-electric focus:outline-none"
+        />
+      </label>
+
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy p-6 text-white">
         <p className="text-lg">
-          <strong>${chosen.monthly}/month</strong>
+          <strong>{yearly ? `$${(chosen.monthly * 10).toLocaleString("en-US")}/year` : `$${chosen.monthly}/month`}</strong>
           {setupFee > 0 ? <> + ${setupFee} one-time</> : <> · $0 setup</>}
-          <span className="block text-sm text-white/70">No contract, cancel online anytime. Your domain is registered in your name and your content is yours. Pay yearly and get 2 months free.</span>
+          <span className="block text-sm text-white/70">No contract, cancel online anytime. Your domain is registered in your name and your content is yours. Payment is handled securely by Stripe.</span>
         </p>
         <button
           type="submit"
           disabled={pending}
           className="rounded-xl bg-electric px-6 py-4 text-lg font-bold hover:bg-electric-deep disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Claim my site"}
+          {pending ? "Saving…" : "Continue to checkout"}
         </button>
       </div>
       {state.status === "error" && (

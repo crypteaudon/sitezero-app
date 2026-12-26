@@ -1,3 +1,4 @@
+import { isPlanId } from "./plans";
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -281,21 +282,77 @@ export async function recordLead(lead: { email: string; slug: string; placeId: s
   if (error) console.error("generator_leads insert failed:", error.message);
 }
 
-/** Records which plan someone chose on the claim page, until Stripe checkout is wired in. */
+/** Records the plan someone chose on the claim page; returns its id for the checkout link. */
 export async function recordClaimIntent(intent: {
   slug: string;
   plan: string;
+  period: string;
+  email: string;
   doneForYou: boolean;
   outbound: boolean;
-}): Promise<void> {
-  if (!hasSupabase()) return;
+}): Promise<string> {
+  const id = crypto.randomUUID();
+  if (!hasSupabase()) return id;
   const { error } = await db().from("claim_intents").insert({
+    id,
     site_slug: intent.slug,
     plan: intent.plan,
+    period: intent.period,
+    email: intent.email.toLowerCase(),
     done_for_you: intent.doneForYou,
     outbound: intent.outbound,
   });
   if (error) console.error("claim_intents insert failed:", error.message);
+  return id;
+}
+
+export interface ClaimMatch {
+  id: string;
+  slug: string;
+  plan: string;
+  doneForYou: boolean;
+  outbound: boolean;
+  email: string;
+}
+
+/** The newest unfulfilled claim (last 14 days) made with this email. */
+export async function findOpenClaimByEmail(email: string): Promise<ClaimMatch | null> {
+  if (!hasSupabase() || !email) return null;
+  const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+  const { data } = await db()
+    .from("claim_intents")
+    .select("id,site_slug,plan,done_for_you,outbound,email")
+    .ilike("email", email.trim())
+    .is("fulfilled_at", null)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { id: data.id, slug: data.site_slug, plan: data.plan, doneForYou: data.done_for_you, outbound: data.outbound, email: data.email };
+}
+
+/**
+ * Puts a claimed site live: links its GoHighLevel account, sets the plan, ends the preview and
+ * marks the claim fulfilled. Returns the slug, or null if the site is gone or already linked
+ * to a different account.
+ */
+export async function activateClaim(claim: ClaimMatch, locationId: string): Promise<string | null> {
+  const row = await findRow("slug", claim.slug);
+  if (!row) return null;
+  if (row.ghl_location_id && row.ghl_location_id !== locationId) return null;
+  await saveRow({
+    ...row,
+    status: "active",
+    plan: isPlanId(claim.plan) ? claim.plan : "site",
+    ghl_location_id: locationId,
+    owner_email: row.owner_email ?? claim.email,
+    preview_expires_at: null,
+  });
+  await db().from("claim_intents").update({ fulfilled_at: new Date().toISOString(), ghl_location_id: locationId }).eq("id", claim.id);
+  revalidateTag(siteTag(claim.slug), { expire: 0 });
+  if (row.custom_domain) revalidateTag(`domain:${row.custom_domain}`, { expire: 0 });
+  return claim.slug;
 }
 
 /**

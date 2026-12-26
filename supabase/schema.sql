@@ -100,3 +100,11 @@ on conflict (id) do nothing;
 
 -- The paid plan a claimed site is on ('site', 'leads' or 'ai'). Null for previews.
 alter table public.sites add column if not exists plan text check (plan in ('site', 'leads', 'ai'));
+
+-- Checkout hand-off (Dec 26): the buyer's email and billing period, and when GoHighLevel created
+-- their account (matched by email) and the site went live.
+alter table public.claim_intents add column if not exists email text;
+alter table public.claim_intents add column if not exists period text not null default 'monthly';
+alter table public.claim_intents add column if not exists ghl_location_id text;
+alter table public.claim_intents add column if not exists fulfilled_at timestamptz;
+create index if not exists claim_intents_email_idx on public.claim_intents (lower(email)) where fulfilled_at is null;
