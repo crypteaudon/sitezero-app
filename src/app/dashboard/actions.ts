@@ -2,7 +2,9 @@
 
 import { after } from "next/server";
 import { updateTag } from "next/cache";
+import { normalizeHex } from "@/lib/color";
 import { hasServicePages } from "@/lib/features";
+import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { domainTaken, fillServicePages, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
@@ -168,4 +170,54 @@ export async function disconnectDomain(): Promise<ActionState> {
 export async function checkDomain(): Promise<DomainState> {
   const site = await ownSite();
   return site?.customDomain ? domainState(site.customDomain) : "not-added";
+}
+
+// ---- Brand colors -----------------------------------------------------------
+
+export async function saveBrand(colors: { primary: string; accent?: string } | null): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  let brand: { primary: string; accent?: string } | undefined;
+  if (colors) {
+    const primary = normalizeHex(colors.primary);
+    const accent = colors.accent ? normalizeHex(colors.accent) : undefined;
+    if (!primary || accent === null) return { status: "error", message: "Pick colors from the color picker or enter a hex code like #1D4ED8." };
+    brand = { primary, ...(accent ? { accent } : {}) };
+  }
+  const saved = await updateSite(site.id, { content: { brand } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: brand ? "Colors saved. Your site uses them now." : "Back to your design's own colors." };
+}
+
+// ---- Custom design request (upsell) ------------------------------------------
+
+export async function requestCustomDesign(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  const email = text(form.get("email"), 200);
+  const phone = text(form.get("phone"), 40);
+  const ideas = longText(form.get("ideas"), 3000);
+  const examples = longText(form.get("examples"), 1000);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "error", message: "Enter an email so we can send your quote." };
+  if (!ideas) return { status: "error", message: "Tell us a little about what you'd like." };
+  try {
+    await saveContactMessage({
+      name: site.business.name,
+      email,
+      business: site.business.name,
+      topic: "Custom design request",
+      source: "contact",
+      message: [
+        `Site: ${site.slug} (${site.industry}, ${site.plan ?? "preview"})`,
+        phone && `Phone: ${phone}`,
+        `What they want:\n${ideas}`,
+        examples && `Sites they like:\n${examples}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
+  } catch {
+    return { status: "error", message: "Your request didn't send. Try again, or chat with us." };
+  }
+  return { status: "saved", message: "Request sent. We'll email you a quote soon." };
 }

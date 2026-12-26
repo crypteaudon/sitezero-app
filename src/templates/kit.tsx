@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { RevealObserver } from "@/components/motion/RevealObserver";
+import { readableOn, textOn } from "@/lib/color";
 import type { Site } from "@/lib/types";
 import type { Photo, SiteModel } from "./shared/model";
 import { ContactDetails, Faqs } from "./shared/ContactDetails";
@@ -36,8 +37,15 @@ export interface Theme {
   radius: string;
 }
 
+/** The design's colors with the owner's brand colors swapped in. */
+function brandColors(colors: Theme["colors"], brand: Site["content"]["brand"]): Theme["colors"] {
+  if (!brand?.primary) return colors;
+  const primary = brand.primary;
+  return { ...colors, primary, onPrimary: textOn(primary), accent: brand.accent ?? colors.accent };
+}
+
 export function Shell({ theme, site, m, children, businessJsonLd = true }: { theme: Theme; site: Site; m: SiteModel; children: ReactNode; businessJsonLd?: boolean }) {
-  const c = theme.colors;
+  const c = brandColors(theme.colors, site.content.brand);
   const vars = {
     "--c-bg": c.bg,
     "--c-surface": c.surface,
@@ -47,6 +55,11 @@ export function Shell({ theme, site, m, children, businessJsonLd = true }: { the
     "--c-primary": c.primary,
     "--c-on-primary": c.onPrimary,
     "--c-accent": c.accent,
+    // Brand colors used as text, kept readable on the page background.
+    // (Designs' own colors are already checked, so only owner colors are adjusted.)
+    "--c-primary-ink": site.content.brand ? readableOn(c.primary, c.bg) : c.primary,
+    "--c-on-accent": site.content.brand ? textOn(c.accent) : "#FFFFFF",
+    "--c-accent-ink": site.content.brand ? readableOn(c.accent, c.bg, 3) : c.accent,
     "--c-dark": c.dark,
     "--c-on-dark": c.onDark,
     "--radius": theme.radius,
@@ -244,7 +257,7 @@ export function TrustStrip({ m, tone = "light", className = "" }: { m: SiteModel
       : []),
     ...facts.map((f) => (
       <span key={f} className="flex items-center gap-1.5 font-semibold">
-        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--c-accent)]" aria-hidden="true">
+        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-[var(--c-accent-ink)]" aria-hidden="true">
           <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         {f}
@@ -398,7 +411,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
         <div data-reveal>
           <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
           <p className="mt-4 max-w-md text-lg leading-relaxed opacity-75">{intro}</p>
-          <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent)]" />
+          <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent-ink)]" />
         </div>
         <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
           <p className="display text-2xl">Request service</p>
@@ -473,7 +486,7 @@ export function Steps({ steps, onDark = false, stacked = false }: { steps: { tit
     <ol className={`grid gap-8 ${stacked ? "" : "md:grid-cols-3"}`}>
       {steps.map((s, i) => (
         <li key={s.title} className={`border-t-2 pt-5 ${onDark ? "border-white/25" : "border-[var(--c-ink)]"}`} data-reveal style={{ "--d": `${i * 120}ms` } as CSSProperties}>
-          <span className="display text-5xl text-[var(--c-accent)]">{i + 1}</span>
+          <span className="display text-5xl text-[var(--c-accent-ink)]">{i + 1}</span>
           <p className="mt-3 text-xl font-bold">{s.title}</p>
           <p className={`mt-2 text-[17px] leading-relaxed ${onDark ? "text-white/70" : "text-[var(--c-muted)]"}`}>{s.body}</p>
         </li>

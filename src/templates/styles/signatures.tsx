@@ -127,7 +127,7 @@ export function RemodelingSignature({ onDark }: SignatureProps) {
       <ol className="mt-8 grid gap-8 md:grid-cols-5">
         {PHASES.map((p, i) => (
           <li key={p.name} data-reveal style={d(i * 110)}>
-            <span className="display text-4xl text-[var(--c-accent)]">{i + 1}</span>
+            <span className="display text-4xl text-[var(--c-accent-ink)]">{i + 1}</span>
             <p className="mt-2 text-xl font-bold">{p.name}</p>
             <p className={`mt-1.5 text-[16px] leading-relaxed ${mutedOn(onDark)}`}>{p.body}</p>
           </li>
@@ -379,7 +379,7 @@ export function TreeSignature({ onDark }: SignatureProps) {
         <ol className="mt-8 space-y-5">
           {TREE_WORK.map((t, i) => (
             <li key={t.name} className="flex gap-4" data-reveal style={d(i * 100)}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--c-accent)] font-bold text-white">{i + 1}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--c-accent)] font-bold text-[var(--c-on-accent)]">{i + 1}</span>
               <span>
                 <span className="block text-xl font-bold">{t.name}</span>
                 <span className={`mt-0.5 block text-[16px] ${mutedOn(onDark)}`}>{t.body}</span>
@@ -457,7 +457,7 @@ export function FencingSignature({ onDark }: SignatureProps) {
       <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-3">
         {FENCES.map((f, i) => (
           <li key={f.name} data-reveal style={d(i * 90)}>
-            <div className={onDark ? "text-white" : "text-[var(--c-primary)]"}>
+            <div className={onDark ? "text-white" : "text-[var(--c-primary-ink)]"}>
               <FenceProfile kind={i} />
             </div>
             <p className="mt-3 text-xl font-bold">{f.name}</p>

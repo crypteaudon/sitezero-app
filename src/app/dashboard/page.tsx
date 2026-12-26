@@ -4,9 +4,12 @@ import { demoSlug } from "@/lib/demo-data";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { siteUrl } from "@/lib/urls";
 import type { Site } from "@/lib/types";
+import { siteTheme } from "@/templates";
 import { DESIGN_NAMES } from "@/templates/styles/names";
 import { resolveStyle, TRADE_STYLES } from "@/templates/styles/trades";
 import { dashHref, loadDashboard } from "./_data";
+import { BrandColors } from "./_components/BrandColors";
+import { CustomDesign } from "./_components/CustomDesign";
 import { DesignPicker } from "./_components/DesignPicker";
 import { Badge, Card, PageHeader, Shell, btn } from "./_components/Shell";
 import { SignIn } from "./_components/SignIn";
@@ -44,6 +47,7 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const steps = checklist(site);
   const left = steps.filter((s) => !s.done).length;
   const live = site.status === "active";
+  const design = siteTheme(site).colors;
 
   return (
     <Shell site={site} embedded={embedded} active="website" owner={session.via === "owner"}>
@@ -95,6 +99,25 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
         <h2 className="text-xl font-extrabold">Design</h2>
         <p className="mt-1 mb-5 text-muted">Pick the look you like. Your words, photos and reviews move with you.</p>
         <DesignPicker options={options} current={current} />
+      </Card>
+
+      <Card>
+        <h2 className="text-xl font-extrabold">Brand colors</h2>
+        <p className="mt-1 mb-6 text-muted">Match your logo, truck or uniforms. Your colors stay when you change designs.</p>
+        <BrandColors initial={site.content.brand} designPrimary={design.primary} designAccent={design.accent} />
+      </Card>
+
+      <Card dark>
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+          <div>
+            <h2 className="text-2xl font-extrabold">Want a design made just for you?</h2>
+            <p className="mt-2 text-[#C9D6F5]">
+              Our designers can build a one-of-a-kind look around your brand, with extra pages or features you need. Tell us what you have in mind and we&apos;ll send you a quote. There&apos;s no
+              charge to ask.
+            </p>
+          </div>
+          <CustomDesign phone={site.business.phone} />
+        </div>
       </Card>
     </Shell>
   );

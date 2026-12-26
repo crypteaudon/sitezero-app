@@ -97,6 +97,8 @@ export interface SiteContent {
   photos?: string[];
   /** Logo the owner uploaded; replaces one found on their old website. `light`: needs a dark chip. */
   logo?: { url: string; light?: boolean };
+  /** Owner-chosen brand colors (hex). Replace the design's button and accent colors. */
+  brand?: { primary: string; accent?: string };
   /** Owner turned off the "Open 6 days a week" line under the call button */
   hideOpenDays?: boolean;
     /** Service page bodies, keyed by the service's URL slug */

@@ -25,7 +25,7 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
 
       <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-10 md:px-8 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:pb-28 lg:pt-16">
         <div data-reveal>
-          <p className="text-[17px] font-semibold text-[var(--c-primary)]">
+          <p className="text-[17px] font-semibold text-[var(--c-primary-ink)]">
             {m.industryLabel}
             {m.cityLine ? ` in ${m.cityLine}` : ""}
           </p>
