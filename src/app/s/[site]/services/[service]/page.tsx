@@ -42,6 +42,8 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]/services
     description,
     alternates: { canonical: s.href },
     openGraph: { type: "website", url: s.href, siteName: m.name, title, description, images: [{ url: image, alt: m.hero.alt }] },
+    // The business's own icon, not SiteZero's.
+    icons: { icon: `${APP_ORIGIN}/api/site-icon/${encodeURIComponent(site.slug)}`, apple: `${APP_ORIGIN}/api/site-icon/${encodeURIComponent(site.slug)}` },
     robots: isIndexable(site) && body ? undefined : { index: false, follow: true },
   };
 }

@@ -38,6 +38,8 @@ export async function generateMetadata({ params }: PageProps<"/s/[site]">): Prom
     openGraph: { type: "website", url: m.url, siteName: b.name, title, description: description.trim(), images: [{ url: image, alt: m.hero.alt }] },
     twitter: { card: "summary_large_image", title, description: description.trim(), images: [image] },
     // Previews and samples stay out of search results until the owner claims the site.
+    // The business's own icon, not SiteZero's.
+    icons: { icon: `${APP_ORIGIN}/api/site-icon/${encodeURIComponent(site.slug)}`, apple: `${APP_ORIGIN}/api/site-icon/${encodeURIComponent(site.slug)}` },
     robots: isIndexable(site) ? undefined : { index: false, follow: false },
   };
 }
