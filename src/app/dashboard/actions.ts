@@ -16,6 +16,8 @@ import { pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
 import type { ServiceItem, Site, SiteContent } from "@/lib/types";
 import { checkAndNotify } from "@/lib/domain-notify";
+import { finishDomainPurchase, startDomainPurchase, suggestDomains, validContact } from "@/lib/domain-purchase";
+import { APP_ORIGIN } from "@/lib/urls";
 import { guideFor, lookupDnsHost, type DnsGuide } from "@/lib/registrars";
 import { addDomain, normalizeDomain, removeDomain, type DomainState } from "@/lib/vercel-domains";
 import { BUDGETS } from "@/templates/budgets";
@@ -382,4 +384,70 @@ export async function dismissWelcome(): Promise<void> {
   if (!site) return;
   const saved = await updateSite(site.id, { content: { welcomedAt: new Date().toISOString() } });
   if (saved) refresh(saved);
+}
+
+// ---- New domain (bought through us at cost) --------------------------------
+
+export interface NewDomainOffer {
+  domain: string;
+  price: number;
+  renewalPrice: number;
+}
+
+export async function searchNewDomains(query?: string): Promise<{ offers: NewDomainOffer[]; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { offers: [], error: NOT_SIGNED_IN.message };
+  try {
+    return { offers: await suggestDomains(site, query?.trim().slice(0, 80)) };
+  } catch {
+    return { offers: [], error: "Domain search isn't working right now. Try again in a minute." };
+  }
+}
+
+export async function buyNewDomain(input: {
+  domain: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  address1: string;
+  city: string;
+  state: string;
+  zip: string;
+  embedded?: boolean;
+}): Promise<{ clientSecret?: string; price?: number; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { error: NOT_SIGNED_IN.message };
+  if (site.status !== "active") return { error: "Your site needs to be live before you can buy a domain." };
+  if (site.customDomain) return { error: "Your site already has a domain. Disconnect it first." };
+  const domain = normalizeDomain(input.domain);
+  if (!domain) return { error: "Pick a domain from the list." };
+  const contact = {
+    firstName: input.firstName.trim().slice(0, 60),
+    lastName: input.lastName.trim().slice(0, 60),
+    email: input.email.trim().toLowerCase().slice(0, 200),
+    phone: toE164(input.phone) ?? "",
+    address1: input.address1.trim().slice(0, 120),
+    city: input.city.trim().slice(0, 60),
+    state: input.state.trim().toUpperCase().slice(0, 2),
+    zip: input.zip.trim().slice(0, 10),
+    country: "US",
+  };
+  const invalid = validContact(contact);
+  if (invalid) return { error: invalid };
+  try {
+    return await startDomainPurchase(site, domain, contact, `${APP_ORIGIN}/dashboard/domain?bought=1${input.embedded ? "&embed=1" : ""}`);
+  } catch (err) {
+    return { error: err instanceof Error && err.message.includes("available") ? err.message : "We couldn't start the payment. Try again, or chat with us." };
+  }
+}
+
+/** Called when the owner comes back from paying; registers the domain if the payment went through. */
+export async function finishNewDomain(): Promise<"none" | "pending" | "registered" | "failed" | "unpaid"> {
+  const site = await ownSite();
+  if (!site) return "none";
+  const status = await finishDomainPurchase(site);
+  const fresh = await getSiteForDashboard(site.id);
+  if (fresh) refresh(fresh);
+  return status;
 }

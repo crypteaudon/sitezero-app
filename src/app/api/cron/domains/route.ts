@@ -1,10 +1,11 @@
 import { connection, NextResponse } from "next/server";
 import { checkAndNotify } from "@/lib/domain-notify";
-import { sitesAwaitingDomain } from "@/lib/sites";
+import { finishDomainPurchase } from "@/lib/domain-purchase";
+import { sitesAwaitingDomain, sitesWithPendingDomainPurchase } from "@/lib/sites";
 
 /**
  * Vercel Cron (every 15 minutes, see vercel.json): checks live sites whose own domain isn't
- * connected yet and emails each owner once when it is. With CRON_SECRET set, Vercel sends it as
+ * connected yet and emails each owner once when it is, and finishes paid domain purchases. With CRON_SECRET set, Vercel sends it as
  * a Bearer token and anything else is refused; the job is harmless (each owner is emailed once).
  */
 export const maxDuration = 60;
@@ -18,5 +19,10 @@ export async function GET(req: Request) {
   for (const site of sites) {
     if ((await checkAndNotify(site).catch(() => "unknown")) === "connected") connected++;
   }
-  return NextResponse.json({ checked: sites.length, connected });
+  // Domain purchases whose owner paid but didn't come back to the dashboard.
+  let registered = 0;
+  for (const site of await sitesWithPendingDomainPurchase().catch(() => [])) {
+    if ((await finishDomainPurchase(site).catch(() => "pending")) === "registered") registered++;
+  }
+  return NextResponse.json({ checked: sites.length, connected, registered });
 }

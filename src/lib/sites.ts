@@ -165,6 +165,12 @@ export async function sitesAwaitingDomain(): Promise<Site[]> {
   return ((data ?? []) as unknown as SiteRow[]).map(toSite).filter((s) => !s.content.domainConnectedAt);
 }
 
+/** Sites with a domain purchase that was started but not finished (paid or not). */
+export async function sitesWithPendingDomainPurchase(): Promise<Site[]> {
+  const { data } = await db().from("sites").select(COLUMNS).eq("content->domainPurchase->>status", "pending").limit(100);
+  return ((data ?? []) as unknown as SiteRow[]).map(toSite);
+}
+
 /** Another site already uses this domain (so it can't be connected twice). */
 export async function domainTaken(domain: string, exceptId: string): Promise<boolean> {
   const row = await findRow("custom_domain", domain);

@@ -132,6 +132,17 @@ export interface SiteContent {
   photoPhones?: string[];
   /** When the owner's own domain was first seen connected (we email them once). */
   domainConnectedAt?: string;
+  /** A new domain the owner is buying through us (paid at cost, then registered in their name). */
+  domainPurchase?: {
+    domain: string;
+    price: number;
+    sessionId: string;
+    status: "pending" | "registered" | "failed";
+    orderId?: string;
+    error?: string;
+    startedAt: string;
+    registeredAt?: string;
+  };
   /** When the owner asked us to connect their domain for them. */
   domainHelpAt?: string;
   /** Report on the business's current website (outbound rebuild leads only). */

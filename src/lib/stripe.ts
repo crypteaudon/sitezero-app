@@ -96,3 +96,40 @@ export async function checkoutStatus(sessionId: string): Promise<"complete" | "o
     return "unknown";
   }
 }
+
+/** One-time payment for a new domain, at cost. Returns the embedded form's client secret. */
+export async function createDomainCheckout(opts: { domain: string; price: number; email: string | null; siteId: string; slug: string; returnUrl: string; contact: string }): Promise<{ id: string; clientSecret: string }> {
+  const session = await stripe().checkout.sessions.create({
+    ui_mode: "embedded_page",
+    mode: "payment",
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: Math.round(opts.price * 100),
+          product_data: { name: `Domain: ${opts.domain} (1 year, at cost)`, description: "Registered in your name. Non-refundable once registered." },
+        },
+      },
+    ],
+    ...(opts.email ? { customer_email: opts.email } : {}),
+    client_reference_id: opts.siteId,
+    return_url: opts.returnUrl,
+    // The registrant's details live here (private to Stripe), not on the site record.
+    metadata: { kind: "domain", site: opts.slug, domain: opts.domain, price: String(opts.price), contact: opts.contact },
+    payment_intent_data: { description: `Domain ${opts.domain} for ${opts.slug}`, metadata: { kind: "domain", site: opts.slug, domain: opts.domain } },
+  });
+  if (!session.client_secret) throw new Error("Stripe returned no client secret");
+  return { id: session.id, clientSecret: session.client_secret };
+}
+
+/** A domain checkout: whether it was paid, how much (USD), and its metadata. */
+export async function domainCheckout(sessionId: string): Promise<{ paid: boolean; amount: number; expired: boolean; metadata: Record<string, string> }> {
+  const s = await stripe().checkout.sessions.retrieve(sessionId);
+  return {
+    paid: s.status === "complete" && s.payment_status === "paid",
+    amount: (s.amount_total ?? 0) / 100,
+    expired: s.status === "expired",
+    metadata: (s.metadata ?? {}) as Record<string, string>,
+  };
+}

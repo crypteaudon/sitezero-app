@@ -8,11 +8,12 @@ const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   : null;
 
 /** Stripe's payment form, shown inside our claim page. */
-export function EmbeddedPay({ clientSecret, summary, fallbackUrl, onBack }: {
+export function EmbeddedPay({ clientSecret, summary, fallbackUrl, onBack, backLabel = "Change plan" }: {
   clientSecret: string;
   summary?: string;
   fallbackUrl?: string;
   onBack: () => void;
+  backLabel?: string;
 }) {
   return (
     <section aria-labelledby="pay-heading" className="mx-auto max-w-2xl">
@@ -21,7 +22,7 @@ export function EmbeddedPay({ clientSecret, summary, fallbackUrl, onBack }: {
           Payment
         </h2>
         <button type="button" onClick={onBack} className="font-semibold text-electric underline underline-offset-4">
-          Change plan
+          {backLabel}
         </button>
       </div>
       {summary && <p className="mt-1 text-lg text-muted">{summary}</p>}
