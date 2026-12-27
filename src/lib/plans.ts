@@ -24,7 +24,7 @@ export const PLANS: Plan[] = [
     summary: "Your website, hosted, with SEO and AI search built in.",
     includes: [
       "Your website, hosted and secure",
-      "Your own domain, registered in your name",
+      "Your own domain in your name (billed at cost)",
       "Google reviews shown on your site",
       "Contact form and lead inbox",
       "SEO built in: page titles, sitemap and business details search engines can read",

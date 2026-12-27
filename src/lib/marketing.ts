@@ -99,7 +99,7 @@ export const FAQ_BILLING: FaqItem[] = [
   },
   {
     q: "Do I own my domain?",
-    a: "Yes. Your domain is registered in your name. You can also connect a domain you already have.",
+    a: "Yes. We register it in your name and charge only what the registrar charges, paid when you sign up and once a year after that. Connecting a domain you already have is free.",
   },
   {
     q: "What happens if I cancel?",

@@ -14,7 +14,7 @@ type Cell = boolean | string;
 const ROWS: { label: string; values: [Cell, Cell, Cell] }[] = [
   { label: "Website designed for your trade", values: [true, true, true] },
   { label: "Hosting and security (SSL)", values: [true, true, true] },
-  { label: "Your domain, registered in your name", values: [true, true, true] },
+  { label: "Your domain in your name (at cost)", values: [true, true, true] },
   { label: "Google reviews on your site", values: [true, true, true] },
   { label: "Contact form and lead inbox", values: [true, true, true] },
   { label: "SEO built in (titles, sitemap, structured data)", values: [true, true, true] },
