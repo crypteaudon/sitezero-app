@@ -59,8 +59,9 @@ export async function queueOutreach(site: Site, to: { email: string; firstName?:
     if (blocked?.length) return { queued: false, reason: "This address was already stopped (claimed or opted out)." };
   }
 
-  const variables = await outreachVariables(site, to.firstName);
   const campaign = campaignFor(site);
+  if (!campaign) return { queued: false, reason: "Instantly isn't set up for rebuild leads (INSTANTLY_CAMPAIGN_ID_REBUILD)." };
+  const variables = await outreachVariables(site, to.firstName);
   try {
     const leadId = await addLead({ email, firstName: to.firstName, companyName: site.business.name, variables }, { ...opts, campaign });
     if (!opts.test) {

@@ -12,8 +12,8 @@ export function hasInstantly(): boolean {
 
 export const campaignId = () => process.env.INSTANTLY_CAMPAIGN_ID ?? "";
 
-/** Campaign for businesses that already have a website (we rebuild it); falls back to the main one. */
-export const rebuildCampaignId = () => process.env.INSTANTLY_CAMPAIGN_ID_REBUILD || campaignId();
+/** Campaign for businesses that already have a website (we rebuild it). No fallback: its copy differs. */
+export const rebuildCampaignId = () => process.env.INSTANTLY_CAMPAIGN_ID_REBUILD ?? "";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
