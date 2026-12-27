@@ -136,7 +136,7 @@ async function Report({ params }: PageProps<"/report/[slug]">) {
                   <div className="flex items-start gap-3 md:flex-col md:items-end">
                     <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STATUS[c.status].cls}`}>{STATUS[c.status].text}</span>
                     <span className="text-sm text-muted">
-                      {c.score} of {c.weight} points
+                      {Math.round(c.score)} of {c.weight} points
                     </span>
                   </div>
                 </li>
