@@ -111,7 +111,7 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
     steps([
       `Check your inbox for <strong>&ldquo;Your SiteZero account is ready&rdquo;</strong> and set your password.`,
       `Sign in at <a href="https://app.mysitezero.com" style="color:#2563FF;">app.mysitezero.com</a> and open <strong>Website</strong> to add your logo and job photos.`,
-      `Connect your own domain from the <strong>Domain</strong> tab when you're ready.`,
+      `Open the <strong>Domain</strong> tab to connect a domain you own, or get a new one at cost.`,
     ]) +
     (o.manageUrl
       ? p(`<span style="font-size:14px;color:#5B6478;">You can also manage ${name}'s website any time with your private link: <a href="${esc(o.manageUrl)}" style="color:#2563FF;">open your dashboard</a>. Keep it to yourself, it signs you in.</span>`)
@@ -122,7 +122,7 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
     tags: ["sitezero-customer"],
     subject: `${o.business} is live on SiteZero`,
     html: layout({ preheader: "Your website is published. Here's what to do next.", body }),
-    text: `${o.business} is live: ${o.siteUrl}\n\nNext steps:\n1. Check your inbox for "Your SiteZero account is ready" and set your password.\n2. Sign in at https://app.mysitezero.com and open Website to add your logo and photos.\n3. Connect your own domain from the Domain tab when you're ready.\n${o.manageUrl ? `\nYour private dashboard link (keep it to yourself): ${o.manageUrl}\n` : ""}\nQuestions? Just reply to this email.`,
+    text: `${o.business} is live: ${o.siteUrl}\n\nNext steps:\n1. Check your inbox for "Your SiteZero account is ready" and set your password.\n2. Sign in at https://app.mysitezero.com and open Website to add your logo and photos.\n3. Open the Domain tab to connect a domain you own, or get a new one at cost.\n${o.manageUrl ? `\nYour private dashboard link (keep it to yourself): ${o.manageUrl}\n` : ""}\nQuestions? Just reply to this email.`,
   };
 }
 
