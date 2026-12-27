@@ -3,8 +3,10 @@ import { revalidateTag } from "next/cache";
 import { verifyGhlWebhook } from "@/lib/ghl-webhook";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { toE164 } from "@/lib/phone";
+import { liveEmail, sendEmail, teamEmail } from "@/lib/email";
 import { saveContactMessage } from "@/lib/inbox";
-import { activateClaim, findOpenClaimByEmail, findSiteByGhlLocation, siteTag, updateSite } from "@/lib/sites";
+import { APP_ORIGIN, siteUrl } from "@/lib/urls";
+import { activateClaim, ensureManageToken, findOpenClaimByEmail, findSiteByGhlLocation, getSiteBySlug, siteTag, updateSite } from "@/lib/sites";
 
 /**
  * GoHighLevel Marketplace webhooks. Today: an owner texts photos to their SiteZero number and
@@ -49,21 +51,33 @@ async function goLive(event: LocationEvent): Promise<Response> {
       source: "contact",
       message: `GoHighLevel created account ${locationId} (${event.name ?? "no name"}) with no matching claim. Link it to a site by hand.`,
     }).catch(() => null);
+    await sendEmail(teamEmail("New account to link", [`GoHighLevel created account ${locationId} for ${email} (${event.name ?? "no name"}).`, "No claim matched this email, so no site went live. Link it to a site by hand."]));
     return NextResponse.json({ ok: true, matched: false });
   }
 
   const slug = await activateClaim(claim, locationId);
-  if (slug && claim.doneForYou && !claim.outbound) {
-    await saveContactMessage({
-      name: event.name ?? slug,
-      email,
-      business: event.name,
-      topic: "Send setup invoice",
-      source: "contact",
-      message: `${slug} went live on the ${claim.plan} plan and chose the done-for-you setup. Send the one-time setup invoice (Done-for-you setup product).`,
-    }).catch(() => null);
+  if (!slug) return NextResponse.json({ ok: true, matched: false });
+
+  // Tell the owner they're live, with their private dashboard link.
+  const site = await getSiteBySlug(slug);
+  if (site) {
+    const token = await ensureManageToken(slug);
+    await sendEmail(
+      liveEmail({
+        to: claim.email,
+        business: site.business.name,
+        siteUrl: siteUrl(site),
+        manageUrl: token ? `${APP_ORIGIN}/manage/${slug}?t=${encodeURIComponent(token)}` : null,
+      }),
+    );
   }
-  return NextResponse.json({ ok: true, matched: Boolean(slug), slug });
+
+  if (claim.doneForYou && !claim.outbound) {
+    const msg = `${slug} went live on the ${claim.plan} plan and chose the done-for-you setup. Start the setup work. If the setup fee isn't on their first Stripe payment (it is when they paid on our checkout form), send the Done-for-you setup invoice.`;
+    await saveContactMessage({ name: event.name ?? slug, email, business: event.name, topic: "Done-for-you setup", source: "contact", message: msg }).catch(() => null);
+    await sendEmail(teamEmail("Done-for-you setup to start", [msg]));
+  }
+  return NextResponse.json({ ok: true, matched: true, slug });
 }
 
 const MAX_PER_TEXT = 6;

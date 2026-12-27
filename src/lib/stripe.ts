@@ -1,0 +1,98 @@
+import "server-only";
+import Stripe from "stripe";
+import { checkoutUrl, type BillingPeriod } from "./checkout";
+import type { PlanId } from "./types";
+
+/**
+ * Stripe, for the checkout form embedded on our claim page.
+ *
+ * STRIPE_SECRET_KEY is a restricted key (Checkout Sessions + Customers write; Prices, Products,
+ * Payment Links, Subscriptions read). The prices are the ones GoHighLevel's SaaS Configurator
+ * created: buying one makes GoHighLevel create the customer's account, exactly as its own
+ * sale link does.
+ */
+let client: Stripe | null = null;
+
+export function hasEmbeddedCheckout(): boolean {
+  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+}
+
+function stripe(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY is not set");
+  client ??= new Stripe(process.env.STRIPE_SECRET_KEY, { appInfo: { name: "SiteZero" } });
+  return client;
+}
+
+const priceCache = new Map<string, string>();
+
+/**
+ * The Stripe price behind a plan's GoHighLevel sale link. Read from the payment link itself, so
+ * it always matches what GoHighLevel sells. Override with STRIPE_PRICE_<PLAN>_<PERIOD>.
+ */
+async function planPrice(plan: PlanId, period: BillingPeriod): Promise<string> {
+  const key = `${plan}:${period}`;
+  const override = process.env[`STRIPE_PRICE_${plan.toUpperCase()}_${period.toUpperCase()}`];
+  if (override) return override;
+  const cached = priceCache.get(key);
+  if (cached) return cached;
+
+  const linkUrl = checkoutUrl(plan, period, { email: "x@example.com", reference: "x" }).split("?")[0];
+  for await (const link of stripe().paymentLinks.list({ active: true, limit: 100 })) {
+    if (link.url !== linkUrl) continue;
+    const items = await stripe().paymentLinks.listLineItems(link.id, { limit: 5 });
+    const price = items.data.find((i) => i.price?.recurring)?.price?.id;
+    if (price) {
+      priceCache.set(key, price);
+      return price;
+    }
+  }
+  throw new Error(`No Stripe price found for ${key}`);
+}
+
+/** Starts an embedded checkout and returns the client secret for the form. */
+export async function createEmbeddedCheckout(opts: {
+  plan: PlanId;
+  period: BillingPeriod;
+  email: string;
+  claimId: string;
+  slug: string;
+  businessName: string;
+  setupFee: number;
+  returnUrl: string;
+}): Promise<string> {
+  const price = await planPrice(opts.plan, opts.period);
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price, quantity: 1 }];
+  if (opts.setupFee > 0) {
+    lineItems.push({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: Math.round(opts.setupFee * 100),
+        product_data: { name: "Done-for-you setup (one time)" },
+      },
+    });
+  }
+  const session = await stripe().checkout.sessions.create({
+    ui_mode: "embedded_page",
+    mode: "subscription",
+    line_items: lineItems,
+    customer_email: opts.email,
+    client_reference_id: opts.claimId,
+    return_url: opts.returnUrl,
+    metadata: { site: opts.slug, claim: opts.claimId, plan: opts.plan },
+    subscription_data: { metadata: { site: opts.slug, claim: opts.claimId }, description: `SiteZero website for ${opts.businessName}` },
+    allow_promotion_codes: true,
+  });
+  if (!session.client_secret) throw new Error("Stripe returned no client secret");
+  return session.client_secret;
+}
+
+/** Whether a checkout session finished paying (for the page buyers return to). */
+export async function checkoutStatus(sessionId: string): Promise<"complete" | "open" | "expired" | "unknown"> {
+  try {
+    const s = await stripe().checkout.sessions.retrieve(sessionId);
+    return (s.status as "complete" | "open" | "expired") ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}

@@ -1,13 +1,18 @@
 "use server";
 
 import { checkoutUrl, type BillingPeriod } from "@/lib/checkout";
-import { isPlanId } from "@/lib/plans";
+import { isPlanId, PLANS } from "@/lib/plans";
+import { createEmbeddedCheckout, hasEmbeddedCheckout } from "@/lib/stripe";
+import { APP_ORIGIN } from "@/lib/urls";
 import { checkClaimToken, getSiteBySlug, recordClaimIntent } from "@/lib/sites";
 
 export interface ClaimState {
-  status: "idle" | "redirect" | "error";
+  status: "idle" | "redirect" | "checkout" | "error";
   message?: string;
   url?: string;
+  /** Embedded Stripe checkout: the session's client secret. */
+  clientSecret?: string;
+  summary?: string;
 }
 
 /**
@@ -33,5 +38,32 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
 
   const outbound = await checkClaimToken(slug, token);
   const id = await recordClaimIntent({ slug, plan, period, email, doneForYou, outbound });
-  return { status: "redirect", url: checkoutUrl(plan, period, { email, reference: id }) };
+  const fallback = checkoutUrl(plan, period, { email, reference: id });
+
+  if (hasEmbeddedCheckout()) {
+    const chosen = PLANS.find((p) => p.id === plan)!;
+    const setupFee = doneForYou && !outbound ? chosen.setup : 0;
+    try {
+      const clientSecret = await createEmbeddedCheckout({
+        plan,
+        period,
+        email,
+        claimId: id,
+        slug,
+        businessName: site.business.name,
+        setupFee,
+        returnUrl: `${APP_ORIGIN}/claim/${slug}/welcome?session_id={CHECKOUT_SESSION_ID}`,
+      });
+      const price = period === "yearly" ? `$${(chosen.monthly * 10).toLocaleString("en-US")}/year` : `$${chosen.monthly}/month`;
+      return {
+        status: "checkout",
+        clientSecret,
+        url: fallback,
+        summary: `${chosen.name} · ${price}${setupFee ? ` + $${setupFee} setup` : ""}`,
+      };
+    } catch (err) {
+      console.error("embedded checkout failed, using the Stripe page:", err);
+    }
+  }
+  return { status: "redirect", url: fallback };
 }

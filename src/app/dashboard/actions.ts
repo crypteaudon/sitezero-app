@@ -347,3 +347,11 @@ export async function requestWinterPause(_prev: ActionState, form: FormData): Pr
   if (saved) refresh(saved);
   return { status: "saved", message: "Requested. We'll confirm by email and switch your billing for those months." };
 }
+
+/** Hides the first-sign-in welcome. */
+export async function dismissWelcome(): Promise<void> {
+  const site = await ownSite();
+  if (!site) return;
+  const saved = await updateSite(site.id, { content: { welcomedAt: new Date().toISOString() } });
+  if (saved) refresh(saved);
+}

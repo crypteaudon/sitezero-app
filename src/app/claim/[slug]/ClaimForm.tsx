@@ -3,12 +3,15 @@
 import { useActionState, useEffect, useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { chooseClaimPlan, type ClaimState } from "./actions";
+import { EmbeddedPay } from "./EmbeddedPay";
 
 export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: string; setupWaived: boolean }) {
   const [plan, setPlan] = useState<PlanId>("leads");
   const [doneForYou, setDoneForYou] = useState(false);
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [state, action, pending] = useActionState<ClaimState, FormData>(chooseClaimPlan, { status: "idle" });
+  // Lets the buyer step back from the payment form to change their choices.
+  const [shownSecret, setShownSecret] = useState<string | null>(null);
   const chosen = PLANS.find((p) => p.id === plan)!;
   const setupFee = doneForYou && !setupWaived ? chosen.setup : 0;
   const yearly = period === "yearly";
@@ -17,6 +20,18 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
   useEffect(() => {
     if (state.status === "redirect" && state.url) window.location.assign(state.url);
   }, [state]);
+
+  if (state.status === "checkout" && state.clientSecret && shownSecret !== `back:${state.clientSecret}`) {
+    return (
+      <EmbeddedPay
+        key={state.clientSecret}
+        clientSecret={state.clientSecret}
+        summary={state.summary}
+        fallbackUrl={state.url}
+        onBack={() => setShownSecret(`back:${state.clientSecret}`)}
+      />
+    );
+  }
 
   if (state.status === "redirect") {
     return (
@@ -113,7 +128,7 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
             {setupWaived ? (
               <strong className="text-success">Setup fee waived: your site is already built.</strong>
             ) : (
-              <>One-time ${chosen.setup} for the {chosen.name} plan, invoiced separately after checkout.</>
+              <>One-time ${chosen.setup} for the {chosen.name} plan, paid at checkout.</>
             )}
           </span>
         </span>

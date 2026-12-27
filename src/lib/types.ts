@@ -103,6 +103,8 @@ export interface SiteContent {
   hideOpenDays?: boolean;
   /** Set when the business asked us to take its preview down. The preview then stays offline. */
   removedAt?: string;
+  /** When the owner dismissed the first-sign-in welcome on the Website page. */
+  welcomedAt?: string;
   /** Turns off the budget question on request forms (higher-ticket trades ask it by default). */
   hideBudget?: boolean;
   /** Owner mobile numbers (E.164) allowed to text photos to the site */

@@ -13,6 +13,7 @@ import { CustomDesign } from "./_components/CustomDesign";
 import { DesignPicker } from "./_components/DesignPicker";
 import { Badge, Card, PageHeader, Shell, btn } from "./_components/Shell";
 import { SignIn } from "./_components/SignIn";
+import { Welcome } from "./_components/Welcome";
 
 export default function WebsitePage(props: PageProps<"/dashboard">) {
   return (
@@ -56,6 +57,8 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
           View your site
         </a>
       </PageHeader>
+
+      {live && !site.content.welcomedAt && <Welcome site={site} embedded={embedded} />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
