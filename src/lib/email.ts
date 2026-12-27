@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Our own emails (not GoHighLevel's system emails), sent through GoHighLevel from the SiteZero
  * sub-account, so every email lands on the owner's contact record next to their texts and calls.
- * Goes out over the verified mg.mysitezero.com sending domain.
+ * Goes out over the verified mail.mysitezero.com sending domain.
  *
  * Needs GHL_PRIVATE_TOKEN: a Private Integration token from the SiteZero sub-account with
  * contacts.write and conversations/message.write. Without it nothing is sent and callers carry on.
