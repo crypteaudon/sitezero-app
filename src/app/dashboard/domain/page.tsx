@@ -41,6 +41,7 @@ async function Domain({ searchParams }: PageProps<"/dashboard/domain">) {
               <p className="mt-2 mb-5 text-muted">Get one here, registered in your name. We connect it for you, no records to change.</p>
               <NewDomain
                 embedded={embedded}
+                business={site.business.name}
                 purchase={purchase ? { domain: purchase.domain, status: purchase.status } : null}
                 defaults={{
                   email: ownerEmail ?? "",

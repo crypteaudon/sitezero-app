@@ -20,7 +20,7 @@ export interface ContactDefaults {
 type Purchase = { domain: string; status: "pending" | "registered" | "failed" } | null;
 
 /** Find and buy a new domain at cost, registered in the owner's name. */
-export function NewDomain({ defaults, purchase, embedded }: { defaults: ContactDefaults; purchase: Purchase; embedded: boolean }) {
+export function NewDomain({ defaults, purchase, embedded, business }: { defaults: ContactDefaults; purchase: Purchase; embedded: boolean; business: string }) {
   const [offers, setOffers] = useState<NewDomainOffer[] | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<NewDomainOffer | null>(null);
@@ -107,7 +107,9 @@ export function NewDomain({ defaults, purchase, embedded }: { defaults: ContactD
         <p className="text-muted">
           {money(picked.price)} for the first year, then {money(picked.renewalPrice)} a year. That&apos;s exactly what the registrar charges us.
         </p>
-        <p className="text-sm text-muted">The domain is registered in your name, so these details go on its ownership record.</p>
+        <p className="text-sm text-muted">
+          The domain is registered to <span className="font-semibold text-navy">{business}</span> as the legal owner, with you as its contact. These details go on its ownership record.
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <input name="firstName" required placeholder="First name" autoComplete="given-name" className={field} />
           <input name="lastName" required placeholder="Last name" autoComplete="family-name" className={field} />
