@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Wordmark } from "../../Wordmark";
 
+/** Customers sign in to the SiteZero app (white-labeled GoHighLevel). */
+const LOGIN_URL = "https://app.mysitezero.com";
+
 const LINKS = [
   { href: "/examples", label: "Examples" },
   { href: "/pricing", label: "Pricing" },
@@ -36,6 +39,9 @@ export function Nav() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          <a href={LOGIN_URL} className="hidden whitespace-nowrap px-2 py-2.5 text-[15px] font-semibold text-muted hover:text-navy sm:inline">
+            Log in
+          </a>
           <Link href="/start" className="whitespace-nowrap rounded-xl bg-electric px-4 py-2.5 text-[15px] font-bold text-white hover:bg-electric-deep">
             <span className="sm:hidden">Build free</span>
             <span className="hidden sm:inline">Build my site free</span>
@@ -64,6 +70,11 @@ export function Nav() {
                 </Link>
               </li>
             ))}
+            <li>
+              <a href={LOGIN_URL} className="block py-4 text-lg font-semibold">
+                Log in
+              </a>
+            </li>
           </ul>
         </nav>
       )}

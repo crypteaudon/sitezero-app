@@ -17,6 +17,7 @@ const COLUMNS = [
       { href: "/faq", label: "FAQ" },
       { href: "/contact", label: "Contact us" },
       { href: "/contact?topic=remove", label: "Remove a preview" },
+      { href: "https://app.mysitezero.com", label: "Customer log in" },
     ],
   },
   {
