@@ -14,7 +14,8 @@ import { buyDomain, RegistrarError, searchDomains, type DomainOffer, type Regist
 
 /** We don't offer names above this first-year price (premium or unusual TLDs). */
 const MAX_PRICE = 40;
-const TLDS = ["com", "net", "co", "us", "pro"];
+// .com first. No .us (needs extra residency fields) or teaser-priced TLDs.
+const TLDS = ["com", "net", "co"];
 
 const STATES: Record<string, string> = {
   georgia: "GA", alabama: "AL", florida: "FL", tennessee: "TN", "south carolina": "SC", "north carolina": "NC", texas: "TX",
@@ -47,7 +48,11 @@ export function candidateNames(site: Site, query?: string): string[] {
 
 export async function suggestDomains(site: Site, query?: string): Promise<DomainOffer[]> {
   const offers = await searchDomains(candidateNames(site, query));
-  return offers.filter((o) => o.price <= MAX_PRICE).slice(0, 8);
+  const rank = (d: string) => (d.endsWith(".com") ? 0 : 1);
+  return offers
+    .filter((o) => o.price <= MAX_PRICE && o.renewalPrice <= MAX_PRICE)
+    .sort((a, b) => rank(a.domain) - rank(b.domain) || a.renewalPrice - b.renewalPrice)
+    .slice(0, 8);
 }
 
 export function validContact(c: RegistrantContact): string | null {
