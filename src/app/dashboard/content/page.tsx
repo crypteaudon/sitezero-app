@@ -40,7 +40,7 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
           askBudget: BUDGETS[site.industry] ? !c.hideBudget : null,
         }}
       />
-      <PhotoTexting phones={(c.photoPhones ?? []).map(formatUs)} connected={Boolean(site.ghlLocationId) && site.status === "active"} />
+      <PhotoTexting phones={(c.photoPhones ?? []).map(formatUs)} connected={Boolean(site.ghlLocationId) && site.status === "active" && c.texting?.status === "approved"} />
       <SpanishToggle on={Boolean(c.spanish)} updatedAt={c.spanish?.updatedAt} />
     </Shell>
   );

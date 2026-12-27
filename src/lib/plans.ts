@@ -84,3 +84,6 @@ export const SCREENER = {
 export const WINTER_PAUSE = { monthly: 19, maxMonths: 4 };
 const PAUSABLE: Industry[] = ["landscaping"];
 export const pausable = (industry: Industry) => PAUSABLE.includes(industry);
+
+/** Plans whose features need texting approval (missed-call text back, review requests). */
+export const TEXTING_PLANS: PlanId[] = ["leads", "ai"];

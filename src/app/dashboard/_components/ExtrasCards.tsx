@@ -16,7 +16,7 @@ export function PhotoTexting({ phones, connected }: { phones: string[]; connecte
       <p className="mt-1 text-muted">
         Snap a finished job and text it to your SiteZero business number. It shows up on your site within a minute, ahead of any sample photos. Only texts from the numbers below are used.
       </p>
-      {!connected && <p className="mt-3 rounded-xl bg-sky px-4 py-3 text-sm font-semibold text-electric-deep">Photo texting starts once your site is live and your SiteZero number is set up.</p>}
+      {!connected && <p className="mt-3 rounded-xl bg-sky px-4 py-3 text-sm font-semibold text-electric-deep">Photo texting starts once your site is live and your number is approved for texting (see Plan & billing → Texting setup). Until then, add photos on the Website page.</p>}
       <form action={action} className="mt-5 flex flex-col gap-3">
         <label htmlFor="photo-phones" className="font-bold">Your mobile numbers (up to 3)</label>
         <textarea id="photo-phones" name="phones" rows={2} defaultValue={phones.join("\n")} placeholder="(770) 555-0199" className={field} />

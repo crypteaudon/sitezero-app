@@ -7,8 +7,10 @@ import { toE164 } from "@/lib/phone";
 import { liveEmail, sendEmail, teamEmail } from "@/lib/email";
 import { saveContactMessage } from "@/lib/inbox";
 import { stopOutreach } from "@/lib/outreach";
+import { TEXTING_PLANS } from "@/lib/plans";
+import { startTextingOnboarding } from "@/lib/texting";
 import { APP_ORIGIN, siteUrl } from "@/lib/urls";
-import { activateClaim, ensureManageToken, findOpenClaimByEmail, findSiteByGhlLocation, getSiteBySlug, siteTag, updateSite } from "@/lib/sites";
+import { activateClaim, ensureManageToken, findOpenClaimByEmail, findSiteByGhlLocation, getSiteBySlug, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 
 /**
  * GoHighLevel Marketplace webhooks. Today: an owner texts photos to their SiteZero number and
@@ -75,6 +77,9 @@ async function goLive(event: LocationEvent): Promise<Response> {
         manageUrl: token ? `${APP_ORIGIN}/manage/${slug}?t=${encodeURIComponent(token)}` : null,
       }),
     );
+    // Plans that text need the business registered with carriers first (A2P 10DLC).
+    const fresh = await getSiteForDashboard(site.id);
+    if (fresh && fresh.plan && TEXTING_PLANS.includes(fresh.plan)) await startTextingOnboarding(fresh).catch((e) => console.error("texting onboarding:", e));
   }
 
   if (claim.doneForYou && !claim.outbound) {

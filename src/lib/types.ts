@@ -150,6 +150,12 @@ export interface SiteContent {
   /** "Hablamos español" section, translated by Claude from the English content */
   spanish?: { intro: string; about?: string; services: { title: string; description: string }[]; updatedAt: string };
   /** Add-ons and requests the owner made from the dashboard (fulfilled in GoHighLevel) */
+  /**
+   * Texting approval (US A2P 10DLC). Each business registers its own brand before its number
+   * can text: missed-call text back, review requests, photo texting. Details the owner gives us
+   * live in the private texting_registrations table, never here.
+   */
+  texting?: { status: "needs_info" | "in_review" | "approved" | "rejected"; updatedAt: string; note?: string };
   screener?: { requestedAt: string; hours: string; status: "requested" | "active" };
   winterPause?: { requestedAt: string; start: string; months: number; status: "requested" | "active" };
     /** Service page bodies, keyed by the service's URL slug */

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { pausable, PLANS, SCREENER, WINTER_PAUSE } from "@/lib/plans";
+import { pausable, PLANS, SCREENER, TEXTING_PLANS, WINTER_PAUSE } from "@/lib/plans";
+import { getOwnerEmail } from "@/lib/sites";
+import { TextingSetup } from "../_components/TextingSetup";
 import { ScreenerForm, WinterPauseForm } from "../_components/AddonForms";
 import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
@@ -21,6 +23,8 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
   const { site, embedded, session } = dash;
   const current = PLANS.find((p) => p.id === site.plan);
   const inApp = session.via === "ghl";
+  const texting = site.content.texting ?? (current && TEXTING_PLANS.includes(current.id) && site.status === "active" ? { status: "needs_info" as const } : null);
+  const ownerEmail = texting ? await getOwnerEmail(site.id) : null;
 
   return (
     <Shell site={site} embedded={embedded} active="plan" owner={session.via === "owner"}>
@@ -43,6 +47,24 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
               Chat with us
             </Link>
           )}
+        </Card>
+      )}
+
+      {texting && (
+        <Card>
+          <TextingSetup
+            status={texting.status}
+            note={"note" in texting ? texting.note : undefined}
+            defaults={{
+              legalName: site.business.name,
+              email: ownerEmail ?? "",
+              phone: site.business.phone ?? "",
+              street: site.business.street ?? "",
+              city: site.business.city ?? "",
+              state: site.business.region && site.business.region.length === 2 ? site.business.region : "",
+              zip: site.business.postalCode ?? "",
+            }}
+          />
         </Card>
       )}
 

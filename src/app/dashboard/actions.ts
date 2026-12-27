@@ -18,6 +18,7 @@ import type { ServiceItem, Site, SiteContent } from "@/lib/types";
 import { checkAndNotify } from "@/lib/domain-notify";
 import { finishDomainPurchase, startDomainPurchase, suggestDomains, validContact } from "@/lib/domain-purchase";
 import { APP_ORIGIN } from "@/lib/urls";
+import { saveTextingDetails, validTexting, type TextingDetails } from "@/lib/texting";
 import { guideFor, lookupDnsHost, type DnsGuide } from "@/lib/registrars";
 import { addDomain, normalizeDomain, removeDomain, type DomainState } from "@/lib/vercel-domains";
 import { BUDGETS } from "@/templates/budgets";
@@ -450,4 +451,36 @@ export async function finishNewDomain(): Promise<"none" | "pending" | "registere
   const fresh = await getSiteForDashboard(site.id);
   if (fresh) refresh(fresh);
   return status;
+}
+
+// ---- Texting approval (A2P 10DLC) -------------------------------------------
+
+export async function submitTextingDetails(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (site.content.texting?.status === "approved") return { status: "saved", message: "Texting is already approved." };
+  const v = (k: string, max = 120) => String(form.get(k) ?? "").trim().slice(0, max);
+  const details = {
+    legalName: v("legalName"),
+    businessType: v("businessType", 20) as TextingDetails["businessType"],
+    ein: v("ein", 12) || undefined,
+    contactFirst: v("contactFirst", 60),
+    contactLast: v("contactLast", 60),
+    contactEmail: v("contactEmail", 200).toLowerCase(),
+    contactPhone: toE164(v("contactPhone", 30)) ?? "",
+    street: v("street"),
+    city: v("city", 60),
+    state: v("state", 2).toUpperCase(),
+    zip: v("zip", 10),
+  };
+  const invalid = validTexting(details);
+  if (invalid) return { status: "error", message: invalid };
+  try {
+    await saveTextingDetails(site, details);
+  } catch {
+    return { status: "error", message: "We couldn't save that. Try again, or chat with us." };
+  }
+  const fresh = await getSiteForDashboard(site.id);
+  if (fresh) refresh(fresh);
+  return { status: "saved", message: "Thanks. We'll submit it today; carriers usually approve within a few business days." };
 }
