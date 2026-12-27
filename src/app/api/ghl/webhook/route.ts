@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { verifyGhlWebhook } from "@/lib/ghl-webhook";
+import { sendSms } from "@/lib/ghl-oauth";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { toE164 } from "@/lib/phone";
 import { liveEmail, sendEmail, teamEmail } from "@/lib/email";
@@ -19,6 +20,7 @@ interface InboundMessage {
   locationId?: string;
   direction?: string;
   from?: string;
+  contactId?: string;
   attachments?: unknown[];
 }
 
@@ -140,5 +142,14 @@ export async function POST(request: NextRequest) {
       if (saved.customDomain) revalidateTag(`domain:${saved.customDomain}`, { expire: 0 });
     }
   }
-  return NextResponse.json({ ok: true, added, full: photos.length >= MAX_OWNER_PHOTOS });
+  const full = photos.length >= MAX_OWNER_PHOTOS;
+  // Let the owner know it worked (needs the app's agency connection; skipped until then).
+  const reply = added
+    ? "Got it — photos added to your site"
+    : full
+      ? `Your site already has ${MAX_OWNER_PHOTOS} photos, the most it can show. Remove some in your dashboard to add new ones.`
+      : null;
+  const { locationId, contactId } = event;
+  if (reply && contactId) after(() => sendSms(locationId, contactId, reply).catch((e) => console.error("photo reply:", e)));
+  return NextResponse.json({ ok: true, added, full });
 }
