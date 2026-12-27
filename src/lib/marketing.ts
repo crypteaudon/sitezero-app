@@ -99,7 +99,7 @@ export const FAQ_BILLING: FaqItem[] = [
   },
   {
     q: "Do I own my domain?",
-    a: "Yes. We register it in your name and charge only what the registrar charges, paid when you sign up and once a year after that. Connecting a domain you already have is free.",
+    a: "Yes. It's registered to your business as the legal owner, with SiteZero as the technical contact so we can handle renewals. Your details are kept private, and you can take it with you anytime. We charge only what the registrar charges, once a year. Connecting a domain you already have is free.",
   },
   {
     q: "What happens if I cancel?",

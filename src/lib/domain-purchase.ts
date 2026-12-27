@@ -17,6 +17,15 @@ const MAX_PRICE = 40;
 // .com first. No .us (needs extra residency fields) or teaser-priced TLDs.
 const TLDS = ["com", "net", "co"];
 
+/**
+ * The registrant email on every domain we register: the SiteZero Vercel team owner's email.
+ * Vercel verifies the registrant automatically when it matches, so customers never get a
+ * verification email they'd need a Vercel login for. The business stays the legal owner
+ * (name, organization, address); WHOIS privacy hides all of it. If a customer leaves, switch
+ * the registrant email to theirs and send the transfer code.
+ */
+const REGISTRANT_EMAIL = process.env.DOMAIN_CONTACT_EMAIL || "donjayhawkins@gmail.com";
+
 const STATES: Record<string, string> = {
   georgia: "GA", alabama: "AL", florida: "FL", tennessee: "TN", "south carolina": "SC", "north carolina": "NC", texas: "TX",
 };
@@ -112,7 +121,8 @@ export async function finishDomainPurchase(site: Site): Promise<"none" | "pendin
   }
 
   try {
-    const orderId = await buyDomain(p.domain, p.price, contact);
+    // The owner's own email gets our notices; the registry record uses the team owner email.
+    const orderId = await buyDomain(p.domain, p.price, { ...contact, email: REGISTRANT_EMAIL });
     await addDomain(p.domain);
     // Registered with Vercel, so DNS is set up already; the registered email stands in for the connected one.
     const now = new Date().toISOString();
@@ -143,11 +153,11 @@ function domainRegisteredEmail(o: { to: string; business: string; domain: string
   const email = domainConnectedEmail(o);
   return {
     ...email,
-    subject: `${o.domain} is registered in your name`,
-    text: `${o.domain} is registered in your name and connected to ${o.business}'s website. It can take up to an hour to start working.\n\nImportant: you'll get an email asking you to confirm your contact details for the domain. Please confirm it within 15 days, or the domain will stop working until you do.\n\nQuestions? Just reply to this email.`,
+    subject: `${o.domain} is registered to ${o.business}`,
+    text: `${o.domain} is registered to ${o.business} and connected to its website. It can take up to an hour to start working.\n\nThere's nothing for you to do: SiteZero is the domain's technical contact, so we handle renewals and any registry emails. Your details are kept private, and you can take the domain with you anytime.\n\nQuestions? Just reply to this email.`,
     html: email.html.replace(
       /<h1[^>]*>.*?<\/h1>/,
-      `<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#0B1B3F;">${o.domain} is registered in your name</h1><p style="margin:0 0 14px;"><strong>Important:</strong> you'll get an email asking you to confirm your contact details for the domain. Please confirm it within 15 days, or the domain will stop working until you do.</p>`,
+      `<h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#0B1B3F;">${o.domain} is registered to ${o.business}</h1><p style="margin:0 0 14px;">There's nothing for you to do. SiteZero is the domain's technical contact, so we handle renewals and any registry emails. Your details are kept private, and you can take the domain with you anytime.</p>`,
     ),
   };
 }

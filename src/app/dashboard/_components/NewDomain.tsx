@@ -108,12 +108,12 @@ export function NewDomain({ defaults, purchase, embedded, business }: { defaults
           {money(picked.price)} for the first year, then {money(picked.renewalPrice)} a year. That&apos;s exactly what the registrar charges us.
         </p>
         <p className="text-sm text-muted">
-          The domain is registered to <span className="font-semibold text-navy">{business}</span> as the legal owner, with you as its contact. These details go on its ownership record.
+          The domain is registered to <span className="font-semibold text-navy">{business}</span> as the legal owner, with SiteZero as the technical contact so we can handle renewals. Your details are kept private on the public record.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <input name="firstName" required placeholder="First name" autoComplete="given-name" className={field} />
           <input name="lastName" required placeholder="Last name" autoComplete="family-name" className={field} />
-          <input name="email" type="email" required placeholder="Email" defaultValue={defaults.email} autoComplete="email" className={field} />
+          <input name="email" type="email" required placeholder="Email for domain updates" defaultValue={defaults.email} autoComplete="email" className={field} />
           <input name="phone" type="tel" required placeholder="Phone" defaultValue={defaults.phone} autoComplete="tel" className={field} />
           <input name="address1" required placeholder="Street address" defaultValue={defaults.address1} autoComplete="street-address" className={`${field} sm:col-span-2`} />
           <input name="city" required placeholder="City" defaultValue={defaults.city} autoComplete="address-level2" className={field} />
@@ -123,7 +123,7 @@ export function NewDomain({ defaults, purchase, embedded, business }: { defaults
           </div>
         </div>
         <p className="text-sm text-muted">
-          After you pay, we register the domain and connect it to your site. You&apos;ll get an email asking you to confirm these details; confirm it within 15 days or the domain pauses until you do. The domain fee can&apos;t be refunded once it&apos;s registered.
+          After you pay, we register the domain and connect it to your site. There&apos;s nothing to verify. You can take the domain with you anytime. The domain fee can&apos;t be refunded once it&apos;s registered.
         </p>
         {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
         <div>
