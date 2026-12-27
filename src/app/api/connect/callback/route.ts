@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   if (!hasGhlOauth()) return page("Not set up yet", "The app's client ID and secret aren't in Vercel yet.", 500);
   if (!code) return page("Missing code", "Start the install again from the app's install link.", 400);
   try {
-    await exchangeCode(code, `${APP_ORIGIN}/api/ghl/oauth/callback`);
+    await exchangeCode(code, `${APP_ORIGIN}/api/connect/callback`);
     return page("SiteZero is connected", "The SiteZero app can now act inside your customers' accounts, for example replying when an owner texts photos. You can close this tab.");
   } catch (err) {
     console.error("GHL OAuth callback:", err);
