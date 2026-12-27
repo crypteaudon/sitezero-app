@@ -1,5 +1,6 @@
 import "server-only";
-import { domainConnectedEmail, sendEmail, teamEmail } from "./email";
+import { notifyTeam } from "./admin";
+import { domainConnectedEmail, sendEmail } from "./email";
 import { getOwnerEmail, getSiteForDashboard, updateSite } from "./sites";
 import { createDomainCheckout, domainCheckout } from "./stripe";
 import type { Site } from "./types";
@@ -105,7 +106,7 @@ export async function finishDomainPurchase(site: Site): Promise<"none" | "pendin
   }
   if (checkout.metadata.domain !== p.domain || Math.abs(checkout.amount - p.price) > 0.005) {
     await updateSite(site.id, { content: { domainPurchase: { ...p, status: "failed", error: "Payment didn't match the domain or price" } } });
-    await sendEmail(teamEmail(`Domain purchase mismatch for ${site.business.name}`, [`Domain: ${p.domain}`, `Paid: $${checkout.amount}`, `Expected: $${p.price}`, `Stripe session: ${p.sessionId}`, "Check and refund in Stripe if needed."])).catch(() => {});
+    await notifyTeam({ kind: "domain_mismatch", site, title: `Domain purchase mismatch for ${site.business.name}`, lines: [`Domain: ${p.domain}`, `Paid: $${checkout.amount}`, `Expected: $${p.price}`, `Stripe session: ${p.sessionId}`, "Check and refund in Stripe if needed."] });
     return "failed";
   }
 
@@ -129,7 +130,7 @@ export async function finishDomainPurchase(site: Site): Promise<"none" | "pendin
     await updateSite(site.id, { customDomain: p.domain, content: { domainConnectedAt: now, domainPurchase: { ...p, status: "registered", orderId, registeredAt: now } } });
     const to = contact.email || (await getOwnerEmail(site.id));
     if (to) await sendEmail(domainRegisteredEmail({ to, business: site.business.name, domain: p.domain })).catch(() => {});
-    await sendEmail(teamEmail(`Domain registered: ${p.domain}`, [`Business: ${site.business.name}`, `Price charged at cost: $${p.price}`, `Vercel order: ${orderId}`, "Auto-renew is off. Bill the customer before renewing next year."])).catch(() => {});
+    await notifyTeam({ kind: "info", site, title: `Domain registered: ${p.domain}`, lines: [`Business: ${site.business.name}`, `Price charged at cost: $${p.price}`, `Vercel order: ${orderId}`, "Auto-renew is off. Bill the customer before renewing next year."] });
     return "registered";
   } catch (err) {
     // Another caller may have bought it a moment ago.
@@ -137,14 +138,17 @@ export async function finishDomainPurchase(site: Site): Promise<"none" | "pendin
     if (fresh?.customDomain === p.domain && fresh.content.domainPurchase?.orderId) return "registered";
     const message = err instanceof RegistrarError ? `${err.code}: ${err.message}` : err instanceof Error ? err.message : String(err);
     await updateSite(site.id, { content: { domainPurchase: { ...p, status: "failed", error: message.slice(0, 300) } } });
-    await sendEmail(
-      teamEmail(`Domain registration FAILED for ${site.business.name}`, [
+    await notifyTeam({
+      kind: "domain_failed",
+      site,
+      title: `Domain registration FAILED for ${site.business.name}`,
+      lines: [
         `Domain: ${p.domain}`,
         `Customer paid: $${p.price} (Stripe session ${p.sessionId})`,
         `Error: ${message}`,
-        "Register it by hand in Vercel or refund the customer in Stripe.",
-      ]),
-    ).catch(() => {});
+        "Retry it from the admin panel, register it by hand in Vercel, or refund the customer in Stripe.",
+      ],
+    });
     return "failed";
   }
 }

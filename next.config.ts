@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/:path*", headers: frame },
       { source: "/ghl", headers: frame },
       { source: "/portal", headers: frame },
+      // Admin is never framed.
+      { source: "/admin", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
+      { source: "/admin/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] },
     ];
   },
   cacheComponents: true,

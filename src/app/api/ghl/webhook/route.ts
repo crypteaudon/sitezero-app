@@ -4,8 +4,8 @@ import { verifyGhlWebhook } from "@/lib/ghl-webhook";
 import { sendSms } from "@/lib/ghl-oauth";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { toE164 } from "@/lib/phone";
-import { liveEmail, sendEmail, teamEmail } from "@/lib/email";
-import { saveContactMessage } from "@/lib/inbox";
+import { notifyTeam } from "@/lib/admin";
+import { liveEmail, sendEmail } from "@/lib/email";
 import { stopOutreach } from "@/lib/outreach";
 import { TEXTING_PLANS } from "@/lib/plans";
 import { startTextingOnboarding } from "@/lib/texting";
@@ -48,15 +48,11 @@ async function goLive(event: LocationEvent): Promise<Response> {
   const claim = await findOpenClaimByEmail(email);
   if (!claim) {
     // Not a claim we know (e.g. bought from the pricing page): flag it for a person to link.
-    await saveContactMessage({
-      name: event.name ?? "New account",
-      email,
-      business: event.name,
-      topic: "New account to link",
-      source: "contact",
-      message: `GoHighLevel created account ${locationId} (${event.name ?? "no name"}) with no matching claim. Link it to a site by hand.`,
-    }).catch(() => null);
-    await sendEmail(teamEmail("New account to link", [`GoHighLevel created account ${locationId} for ${email} (${event.name ?? "no name"}).`, "No claim matched this email, so no site went live. Link it to a site by hand."]));
+    await notifyTeam({
+      kind: "link_account",
+      title: `New account to link: ${event.name ?? email}`,
+      lines: [`GoHighLevel account: ${locationId}`, `Email: ${email}`, `Name: ${event.name ?? "no name"}`, "No claim matched this email, so no site went live. Open the site in the admin panel and use Link account."],
+    });
     return NextResponse.json({ ok: true, matched: false });
   }
 
@@ -84,8 +80,7 @@ async function goLive(event: LocationEvent): Promise<Response> {
 
   if (claim.doneForYou && !claim.outbound) {
     const msg = `${slug} went live on the ${claim.plan} plan and chose the done-for-you setup. Start the setup work. If the setup fee isn't on their first Stripe payment (it is when they paid on our checkout form), send the Done-for-you setup invoice.`;
-    await saveContactMessage({ name: event.name ?? slug, email, business: event.name, topic: "Done-for-you setup", source: "contact", message: msg }).catch(() => null);
-    await sendEmail(teamEmail("Done-for-you setup to start", [msg]));
+    await notifyTeam({ kind: "setup_dfy", site, title: `Done-for-you setup to start: ${site?.business.name ?? slug}`, lines: [msg] });
   }
   return NextResponse.json({ ok: true, matched: true, slug });
 }

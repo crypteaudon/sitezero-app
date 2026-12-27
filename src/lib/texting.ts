@@ -1,5 +1,5 @@
 import "server-only";
-import { sendEmail, teamEmail } from "./email";
+import { notifyTeam } from "./admin";
 import { db, updateSite } from "./sites";
 import type { Site } from "./types";
 
@@ -63,25 +63,31 @@ export async function saveTextingDetails(site: Site, d: TextingDetails): Promise
   if (error) throw new Error(`Saving texting details failed: ${error.message}`);
   await updateSite(site.id, { content: { texting: { status: "in_review", updatedAt: new Date().toISOString() } } });
   // The EIN stays out of email; the team opens the row in Supabase.
-  await sendEmail(
-    teamEmail(`Submit texting registration for ${site.business.name}`, [
+  await notifyTeam({
+    kind: "texting_submit",
+    site,
+    title: `Submit texting registration for ${site.business.name}`,
+    lines: [
       `${site.business.name} sent its business details for texting approval (A2P 10DLC).`,
-      `Business type: ${BUSINESS_TYPES.find((t) => t.value === d.businessType)?.label}. Details: Supabase table texting_registrations (site ${site.slug}).`,
+      `Business type: ${BUSINESS_TYPES.find((t) => t.value === d.businessType)?.label}. Details: admin panel → ${site.slug} → Texting details.`,
       `Submit it in their sub-account (${site.ghlLocationId ?? "not linked yet"}): Settings → Phone Numbers → Trust Center. Low-volume brand, fee about $24 one-time.`,
-      "When carriers approve, set sites.content.texting.status to \"approved\" (or ask Claude to).",
-    ]),
-  ).catch(() => {});
+      "When carriers approve, mark it approved on the site's admin page.",
+    ],
+  });
 }
 
 /** On go-live for plans that text: ask the owner for details and tell the team. */
 export async function startTextingOnboarding(site: Site): Promise<void> {
   if (site.content.texting) return;
   await updateSite(site.id, { content: { texting: { status: "needs_info", updatedAt: new Date().toISOString() } } });
-  await sendEmail(
-    teamEmail(`Texting setup to start: ${site.business.name}`, [
+  await notifyTeam({
+    kind: "texting_start",
+    site,
+    title: `Texting setup to start: ${site.business.name}`,
+    lines: [
       `${site.business.name} is live on a plan that texts (missed-call text back, review requests).`,
       "1. Add a local phone number to their sub-account.",
-      "2. They'll send their business details from the dashboard (Plan & billing → Texting setup); you'll get an email to submit the registration.",
-    ]),
-  ).catch(() => {});
+      "2. They'll send their business details from the dashboard (Plan & billing → Texting setup); you'll get a to-do to submit the registration.",
+    ],
+  });
 }

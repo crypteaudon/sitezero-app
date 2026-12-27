@@ -73,3 +73,24 @@ export async function startSession(site: { id: string; slug: string }, via: Sess
 export async function endSession(): Promise<void> {
   (await cookies()).delete(COOKIE);
 }
+
+/** A signed, expiring token for other purposes (admin sign-in). `p` names the purpose. */
+export function signToken(payload: { p: string; exp: number } & Record<string, unknown>): string {
+  const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${data}.${mac(data)}`;
+}
+
+export function verifyToken<T extends { p: string; exp: number }>(token: string | undefined, purpose: string): T | null {
+  if (!token) return null;
+  const [data, sig] = token.split(".");
+  if (!data || !sig) return null;
+  const expected = Buffer.from(mac(data));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const t = JSON.parse(Buffer.from(data, "base64url").toString()) as T;
+    return t.p === purpose && t.exp > Date.now() / 1000 ? t : null;
+  } catch {
+    return null;
+  }
+}

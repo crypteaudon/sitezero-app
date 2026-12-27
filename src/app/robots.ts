@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/s/", "/claim/", "/api/", "/dashboard", "/manage/", "/portal", "/ghl", "/remove/", "/report/"],
+      disallow: ["/s/", "/claim/", "/api/", "/dashboard", "/manage/", "/portal", "/ghl", "/remove/", "/report/", "/admin"],
     },
     host: APP_ORIGIN,
   };

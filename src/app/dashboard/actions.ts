@@ -8,7 +8,7 @@ import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
-import { sendEmail, teamEmail } from "@/lib/email";
+import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
@@ -187,15 +187,18 @@ export async function requestDomainHelp(): Promise<ActionState> {
   if (site.content.domainHelpAt) return { status: "saved", message: "We already have your request. We'll email you to set a time." };
   const email = await getOwnerEmail(site.id);
   await updateSite(site.id, { content: { domainHelpAt: new Date().toISOString() } });
-  await sendEmail(
-    teamEmail(`Connect domain for ${site.business.name}`, [
+  await notifyTeam({
+    kind: "domain_help",
+    site,
+    title: `Connect domain for ${site.business.name}`,
+    lines: [
       `Domain: ${site.customDomain ?? "not entered yet"}`,
       `Owner email: ${email ?? "unknown"}`,
       `Phone: ${site.business.phone ?? "unknown"}`,
       `Site: ${site.slug}`,
       "Reply to the owner within one business day: ask for delegate access at their domain company, or book a 10-minute call. Never ask for their password.",
-    ]),
-  ).catch((e) => console.error("domain help email:", e));
+    ],
+  });
   return { status: "saved", message: "Got it. We'll email you within one business day to connect it together." };
 }
 
