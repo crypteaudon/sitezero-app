@@ -143,13 +143,15 @@ export function domainConnectedEmail(o: { to: string; business: string; domain: 
   };
 }
 
+const ADMIN_TODO_URL = `https://${process.env.NEXT_PUBLIC_APP_DOMAIN || "mysitezero.com"}/admin/todo`;
+
 /** Internal notice to the SiteZero team. */
 export function teamEmail(subject: string, lines: string[]): Email {
   return {
     to: TEAM_INBOX,
     tags: ["sitezero-team"],
     subject: `[SiteZero] ${subject}`,
-    html: layout({ preheader: subject, body: h1(subject) + lines.map((l) => p(esc(l))).join("") }),
-    text: lines.join("\n"),
+    html: layout({ preheader: subject, body: h1(subject) + lines.map((l) => p(esc(l))).join("") + button("Open the to-do list", ADMIN_TODO_URL) }),
+    text: `${lines.join("\n")}\n\nTo-do list: ${ADMIN_TODO_URL}`,
   };
 }

@@ -347,3 +347,228 @@ export async function loadActivity(f: { team?: boolean }): Promise<ActivityRow[]
   const { data } = await q;
   return (data ?? []).map((r) => ({ id: r.id, siteSlug: r.site_slug, kind: r.kind, summary: r.summary, actor: r.actor, createdAt: r.created_at }));
 }
+
+// ---------------------------------------------------------------------------
+// Overview, leads, outreach, claims, search, settings
+// ---------------------------------------------------------------------------
+
+const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+
+export interface Overview {
+  live: number;
+  previews: number;
+  openTodos: number;
+  urgentTodos: number;
+  claims7d: number;
+  paid30d: number;
+  outreach7d: number;
+  leads7d: number;
+  mrr: number;
+  byPlan: Record<string, number>;
+}
+
+const PLAN_PRICE: Record<string, number> = { site: 47, leads: 97, ai: 247 };
+
+export async function loadOverview(): Promise<Overview> {
+  const d7 = new Date(Date.now() - 7 * 86400_000).toISOString();
+  const d30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const [live, previews, openTodos, urgentTodos, messages, claims7d, paid30d, outreach7d, leads7d, plans] = await Promise.all([
+    count(db().from("sites").select("id", { count: "exact", head: true }).eq("status", "active")),
+    count(db().from("sites").select("id", { count: "exact", head: true }).eq("status", "preview").neq("source", "demo")),
+    count(db().from("admin_tasks").select("id", { count: "exact", head: true }).eq("status", "open")),
+    count(db().from("admin_tasks").select("id", { count: "exact", head: true }).eq("status", "open").in("kind", ["domain_failed", "domain_mismatch", "link_account"])),
+    count(db().from("contact_messages").select("id", { count: "exact", head: true }).is("handled_at", null)),
+    count(db().from("claim_intents").select("id", { count: "exact", head: true }).gte("created_at", d7)),
+    count(db().from("claim_intents").select("id", { count: "exact", head: true }).gte("fulfilled_at", d30)),
+    count(db().from("outreach_sends").select("id", { count: "exact", head: true }).gte("created_at", d7)),
+    count(db().from("sitezero_leads").select("id", { count: "exact", head: true }).gte("created_at", d7)),
+    db().from("sites").select("plan").eq("status", "active"),
+  ]);
+  const byPlan: Record<string, number> = {};
+  for (const r of plans.data ?? []) if (r.plan) byPlan[r.plan] = (byPlan[r.plan] ?? 0) + 1;
+  const mrr = Object.entries(byPlan).reduce((s, [p, n]) => s + (PLAN_PRICE[p] ?? 0) * n, 0);
+  return { live, previews, openTodos: openTodos + messages, urgentTodos, claims7d, paid30d, outreach7d, leads7d, mrr, byPlan };
+}
+
+export interface LeadRow {
+  id: string;
+  name: string;
+  category: string | null;
+  address: string | null;
+  phone: string | null;
+  rating: string | null;
+  reviews: number | null;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  emailSource: string | null;
+  website: string | null;
+  mode: string | null;
+  auditScore: number | null;
+  auditLabel: string | null;
+  previewUrl: string | null;
+  queued: boolean;
+  error: string | null;
+  siteSlug: string | null;
+  createdAt: string;
+}
+
+export async function listLeads(f: { q?: string; mode?: string; email?: string }): Promise<LeadRow[]> {
+  let query = db()
+    .from("sitezero_leads")
+    .select("id,business_name,category,address,phone_number,rating,reviews_count,owner_first_name,owner_email,email_source,website_url,mode,audit_score,audit_label,deployed_url,email_queued,error_message,build_error,place_id,created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (f.mode === "website" || f.mode === "no_website") query = query.eq("mode", f.mode);
+  if (f.email === "yes") query = query.not("owner_email", "is", null);
+  if (f.email === "no") query = query.is("owner_email", null);
+  const q = f.q?.trim().replace(/[%,()]/g, "");
+  if (q) query = query.or(`business_name.ilike.%${q}%,owner_email.ilike.%${q}%,address.ilike.%${q}%,website_url.ilike.%${q}%,category.ilike.%${q}%`);
+  const { data, error } = await query;
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  const rows = data ?? [];
+  const placeIds = rows.map((r) => r.place_id).filter(Boolean);
+  const slugs = new Map<string, string>();
+  if (placeIds.length) {
+    const { data: sites } = await db().from("sites").select("slug,place_id").in("place_id", placeIds);
+    for (const s of sites ?? []) if (s.place_id) slugs.set(s.place_id, s.slug);
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.business_name ?? "Unnamed",
+    category: r.category,
+    address: r.address,
+    phone: r.phone_number,
+    rating: r.rating,
+    reviews: r.reviews_count,
+    ownerName: r.owner_first_name,
+    ownerEmail: r.owner_email,
+    emailSource: r.email_source,
+    website: r.website_url,
+    mode: r.mode,
+    auditScore: r.audit_score,
+    auditLabel: r.audit_label,
+    previewUrl: r.deployed_url,
+    queued: Boolean(r.email_queued),
+    error: r.error_message ?? r.build_error ?? null,
+    siteSlug: r.place_id ? (slugs.get(r.place_id) ?? null) : null,
+    createdAt: r.created_at,
+  }));
+}
+
+export interface OutreachRow {
+  id: string;
+  siteSlug: string;
+  email: string;
+  firstName: string | null;
+  campaign: "Previews" | "Rebuilds" | "Other";
+  status: string;
+  stopReason: string | null;
+  error: string | null;
+  createdAt: string;
+  stoppedAt: string | null;
+}
+
+export async function listOutreach(f: { q?: string; status?: string }): Promise<OutreachRow[]> {
+  let query = db().from("outreach_sends").select("*").order("created_at", { ascending: false }).limit(500);
+  if (f.status) query = query.eq("status", f.status);
+  const q = f.q?.trim().replace(/[%,()]/g, "");
+  if (q) query = query.or(`email.ilike.%${q}%,site_slug.ilike.%${q}%`);
+  const { data, error } = await query;
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  const previews = process.env.INSTANTLY_CAMPAIGN_ID;
+  const rebuilds = process.env.INSTANTLY_CAMPAIGN_ID_REBUILD;
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    siteSlug: r.site_slug,
+    email: r.email,
+    firstName: r.first_name,
+    campaign: r.campaign_id === rebuilds ? "Rebuilds" : r.campaign_id === previews ? "Previews" : "Other",
+    status: r.status,
+    stopReason: r.stop_reason,
+    error: r.error,
+    createdAt: r.created_at,
+    stoppedAt: r.stopped_at,
+  }));
+}
+
+export interface ClaimRow {
+  id: string;
+  siteSlug: string;
+  plan: string;
+  period: string;
+  email: string;
+  doneForYou: boolean;
+  outbound: boolean;
+  createdAt: string;
+  fulfilledAt: string | null;
+}
+
+export async function listClaims(f: { q?: string; state?: string }): Promise<ClaimRow[]> {
+  let query = db().from("claim_intents").select("*").order("created_at", { ascending: false }).limit(500);
+  if (f.state === "paid") query = query.not("fulfilled_at", "is", null);
+  if (f.state === "open") query = query.is("fulfilled_at", null);
+  const q = f.q?.trim().replace(/[%,()]/g, "");
+  if (q) query = query.or(`email.ilike.%${q}%,site_slug.ilike.%${q}%`);
+  const { data, error } = await query;
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    siteSlug: r.site_slug,
+    plan: r.plan,
+    period: r.period,
+    email: r.email,
+    doneForYou: r.done_for_you,
+    outbound: r.outbound,
+    createdAt: r.created_at,
+    fulfilledAt: r.fulfilled_at,
+  }));
+}
+
+export interface SearchResults {
+  sites: SiteListRow[];
+  leads: LeadRow[];
+  claims: ClaimRow[];
+  outreach: OutreachRow[];
+  todos: QueueItem[];
+}
+
+export async function globalSearch(q: string): Promise<SearchResults> {
+  const term = q.trim().replace(/[%,()]/g, "");
+  if (term.length < 2) return { sites: [], leads: [], claims: [], outreach: [], todos: [] };
+  const [sites, leads, claims, outreach, tasks, messages] = await Promise.all([
+    listSites({ q: term }),
+    listLeads({ q: term }),
+    listClaims({ q: term }),
+    listOutreach({ q: term }),
+    db().from("admin_tasks").select("*").or(`title.ilike.%${term}%,detail.ilike.%${term}%,site_slug.ilike.%${term}%`).order("created_at", { ascending: false }).limit(20),
+    db().from("contact_messages").select("*").or(`email.ilike.%${term}%,business.ilike.%${term}%,name.ilike.%${term}%,message.ilike.%${term}%`).order("created_at", { ascending: false }).limit(20),
+  ]);
+  return {
+    sites: sites.slice(0, 20),
+    leads: leads.slice(0, 20),
+    claims: claims.slice(0, 20),
+    outreach: outreach.slice(0, 20),
+    todos: [...((tasks.data ?? []) as TaskRow[]).map(fromTask), ...((messages.data ?? []) as MessageRow[]).map(fromMessage)].slice(0, 20),
+  };
+}
+
+export interface Integration {
+  name: string;
+  ok: boolean;
+  detail: string;
+  href: string;
+}
+
+export function integrationStatus(): Integration[] {
+  const has = (...keys: string[]) => keys.every((k) => Boolean(process.env[k]));
+  return [
+    { name: "Supabase", ok: has("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"), detail: "Database and file storage", href: "https://supabase.com/dashboard/project/scyfhryenypwaqglntpf" },
+    { name: "GoHighLevel email", ok: has("GHL_PRIVATE_TOKEN"), detail: "App emails and team notices", href: "https://app.gohighlevel.com" },
+    { name: "GoHighLevel app", ok: has("GHL_CLIENT_ID", "GHL_CLIENT_SECRET", "GHL_APP_SHARED_SECRET"), detail: "Sign-in, webhooks, photo replies", href: "https://marketplace.gohighlevel.com" },
+    { name: "Stripe", ok: has("STRIPE_SECRET_KEY"), detail: "Checkout and domain payments", href: "https://dashboard.stripe.com" },
+    { name: "Vercel", ok: has("VERCEL_TOKEN"), detail: "Customer domains and registration", href: "https://vercel.com/site-zero-5cf09531/sitezero-app" },
+    { name: "Instantly", ok: has("INSTANTLY_API_KEY", "INSTANTLY_CAMPAIGN_ID"), detail: "Cold email campaigns", href: "https://app.instantly.ai" },
+    { name: "Google Places", ok: has("GOOGLE_PLACES_API_KEY"), detail: "Business data for previews", href: "https://console.cloud.google.com" },
+    { name: "Claude", ok: has("ANTHROPIC_API_KEY"), detail: "Writing service pages and Spanish", href: "https://console.anthropic.com" },
+  ];
+}

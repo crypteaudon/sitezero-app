@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdmin, listSites } from "@/lib/admin";
-import { AdminShell } from "../_components/AdminShell";
+import { AdminShell, PageTitle } from "../_components/AdminShell";
+import { Tabs } from "../_components/Filters";
 import { btn, day, field, PLAN_LABEL, Pill, STATUS_TONE, TEXTING_LABEL, TEXTING_TONE } from "../_components/ui";
 
 export default function SitesPage(props: PageProps<"/admin/sites">) {
@@ -31,24 +32,12 @@ async function Sites({ searchParams }: PageProps<"/admin/sites">) {
 
   return (
     <AdminShell admin={admin} active="sites">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Sites</h1>
-        <p className="text-muted">
-          {sites.length} {sites.length === 1 ? "site" : "sites"}
-          {!status && ` · ${live} live`}
-          {sites.length === 500 && " (showing the newest 500)"}
-        </p>
-      </div>
+      <PageTitle title="Sites" intro={`${sites.length} ${sites.length === 1 ? "site" : "sites"}${!status ? ` · ${live} live` : ""}${sites.length === 500 ? " (newest 500)" : ""}`} />
+      <Tabs base="/admin/sites" param="status" value={status} tabs={FILTERS} />
 
       <form className="flex flex-col gap-3 sm:flex-row" role="search">
         <input name="q" defaultValue={q} placeholder="Business, city, email, domain or slug" aria-label="Search sites" className={field} />
-        <select name="status" defaultValue={status} aria-label="Status" className={`${field} sm:w-44`}>
-          {FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+        {status && <input type="hidden" name="status" value={status} />}
         <button className={`${btn.primary} min-h-11 px-6`}>Search</button>
       </form>
 

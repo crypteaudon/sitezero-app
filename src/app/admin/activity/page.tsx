@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdmin, loadActivity } from "@/lib/admin";
-import { AdminShell } from "../_components/AdminShell";
+import { AdminShell, PageTitle } from "../_components/AdminShell";
 import { Pill, when } from "../_components/ui";
 
 export default function ActivityPage(props: PageProps<"/admin/activity">) {
@@ -23,10 +23,7 @@ async function Activity({ searchParams }: PageProps<"/admin/activity">) {
   return (
     <AdminShell admin={admin} active="activity">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Activity</h1>
-          <p className="text-muted">{all ? "Everything: team actions and system notices." : "Every action taken in admin, newest first."}</p>
-        </div>
+        <PageTitle title="Activity" intro={all ? "Everything: team actions and system notices." : "Every action taken in admin, newest first."} />
         <div className="flex gap-1 rounded-xl border border-line bg-white p-1 text-sm font-bold">
           <Link href="/admin/activity" className={`rounded-lg px-3 py-1.5 ${!all ? "bg-navy text-white" : "text-muted"}`}>
             Team
