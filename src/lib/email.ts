@@ -1,11 +1,16 @@
 import "server-only";
 
 /**
- * Our own emails (not GoHighLevel's), sent through Resend from the mysitezero.com domain.
- * Without RESEND_API_KEY nothing is sent and callers carry on.
+ * Our own emails (not GoHighLevel's system emails), sent through GoHighLevel from the SiteZero
+ * sub-account, so every email lands on the owner's contact record next to their texts and calls.
+ * Goes out over the verified mg.mysitezero.com sending domain.
+ *
+ * Needs GHL_PRIVATE_TOKEN: a Private Integration token from the SiteZero sub-account with
+ * contacts.write and conversations/message.write. Without it nothing is sent and callers carry on.
  */
-const FROM = process.env.EMAIL_FROM ?? "SiteZero <hello@mysitezero.com>";
-const REPLY_TO = process.env.EMAIL_REPLY_TO ?? "donald@mysitezero.com";
+const GHL_API = "https://services.leadconnectorhq.com";
+const LOCATION = process.env.GHL_LOCATION_ID ?? "1ubwaUsyMIeuZ9u7tHgg"; // SiteZero sub-account
+const FROM = process.env.EMAIL_FROM ?? "hello@mysitezero.com";
 export const TEAM_INBOX = process.env.TEAM_EMAIL ?? "donald@mysitezero.com";
 
 export interface Email {
@@ -13,16 +18,46 @@ export interface Email {
   subject: string;
   html: string;
   text: string;
+  /** Contact name and tags for the GoHighLevel contact record. */
+  name?: string;
+  tags?: string[];
+}
+
+async function ghl(path: string, body: unknown): Promise<Response> {
+  return fetch(`${GHL_API}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.GHL_PRIVATE_TOKEN}`,
+      Version: "2021-07-28",
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 export async function sendEmail(email: Email): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
+  if (!process.env.GHL_PRIVATE_TOKEN) return false;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, ...email }),
+    const up = await ghl("/contacts/upsert", {
+      locationId: LOCATION,
+      email: email.to,
+      ...(email.name ? { name: email.name } : {}),
+      tags: email.tags ?? [],
+      source: "SiteZero app",
+    });
+    if (!up.ok) {
+      console.error("email: contact upsert failed:", up.status, await up.text());
+      return false;
+    }
+    const contactId = ((await up.json()) as { contact?: { id?: string } }).contact?.id;
+    if (!contactId) return false;
+    const res = await ghl("/conversations/messages", {
+      type: "Email",
+      contactId,
+      emailFrom: FROM,
+      subject: email.subject,
+      html: email.html,
     });
     if (!res.ok) console.error("email send failed:", res.status, await res.text());
     return res.ok;
@@ -83,6 +118,8 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
       : "");
   return {
     to: o.to,
+    name: o.business,
+    tags: ["sitezero-customer"],
     subject: `${o.business} is live on SiteZero`,
     html: layout({ preheader: "Your website is published. Here's what to do next.", body }),
     text: `${o.business} is live: ${o.siteUrl}\n\nNext steps:\n1. Check your inbox for "Your SiteZero account is ready" and set your password.\n2. Sign in at https://app.mysitezero.com and open Website to add your logo and photos.\n3. Connect your own domain from the Domain tab when you're ready.\n${o.manageUrl ? `\nYour private dashboard link (keep it to yourself): ${o.manageUrl}\n` : ""}\nQuestions? Just reply to this email.`,
@@ -93,6 +130,7 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
 export function teamEmail(subject: string, lines: string[]): Email {
   return {
     to: TEAM_INBOX,
+    tags: ["sitezero-team"],
     subject: `[SiteZero] ${subject}`,
     html: layout({ preheader: subject, body: h1(subject) + lines.map((l) => p(esc(l))).join("") }),
     text: lines.join("\n"),
