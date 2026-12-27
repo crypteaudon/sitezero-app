@@ -1,6 +1,7 @@
 import "server-only";
 import { INDUSTRY_PROFILES } from "./industries";
-import { addLead, blockEmail, campaignId, deleteLead, hasInstantly } from "./instantly";
+import { gaps, topGap } from "./audit-report";
+import { addLead, blockEmail, campaignId, deleteLead, hasInstantly, rebuildCampaignId } from "./instantly";
 import { db, getClaimToken } from "./sites";
 import type { Site } from "./types";
 import { APP_ORIGIN, claimUrl, previewUrl } from "./urls";
@@ -20,6 +21,7 @@ export interface QueueResult {
 export async function outreachVariables(site: Site, firstName?: string | null): Promise<Record<string, string>> {
   const token = await getClaimToken(site.slug);
   const b = site.business;
+  const audit = site.content.audit;
   const trade = INDUSTRY_PROFILES[site.industry].label.toLowerCase();
   const reviews =
     b.rating && b.reviewCount ? `Your ${b.rating.toFixed(1)}-star rating from ${b.reviewCount} Google reviews is front and center.` : "";
@@ -34,8 +36,18 @@ export async function outreachVariables(site: Site, firstName?: string | null): 
     custom_remove_link: `${APP_ORIGIN}/remove/${site.slug}`,
     // Kept for the engine's existing campaign copy.
     custom_website_link: previewUrl(site.slug),
+    // Rebuild campaign (businesses that already have a website).
+    custom_score: audit ? String(audit.score) : "",
+    custom_top_issue: audit ? topGap(audit) : "",
+    custom_issue_count: audit ? String(gaps(audit).length) : "",
+    custom_report_link: audit ? reportUrl(site.slug) : "",
   };
 }
+
+export const reportUrl = (slug: string) => `${APP_ORIGIN}/report/${slug}`;
+
+/** Rebuild leads (we checked their current website) go to their own campaign. */
+const campaignFor = (site: Site) => (site.content.audit ? rebuildCampaignId() : campaignId());
 
 export async function queueOutreach(site: Site, to: { email: string; firstName?: string | null }, opts: { test?: boolean } = {}): Promise<QueueResult> {
   if (!hasInstantly()) return { queued: false, reason: "Instantly isn't set up (INSTANTLY_API_KEY / INSTANTLY_CAMPAIGN_ID)." };
@@ -48,11 +60,12 @@ export async function queueOutreach(site: Site, to: { email: string; firstName?:
   }
 
   const variables = await outreachVariables(site, to.firstName);
+  const campaign = campaignFor(site);
   try {
-    const leadId = await addLead({ email, firstName: to.firstName, companyName: site.business.name, variables }, opts);
+    const leadId = await addLead({ email, firstName: to.firstName, companyName: site.business.name, variables }, { ...opts, campaign });
     if (!opts.test) {
-      const row = { site_slug: site.slug, email, first_name: to.firstName ?? null, campaign_id: campaignId(), instantly_lead_id: leadId, status: "queued", error: null };
-      const { data: existing } = await db().from("outreach_sends").select("id").eq("email", email).eq("campaign_id", campaignId()).limit(1);
+      const row = { site_slug: site.slug, email, first_name: to.firstName ?? null, campaign_id: campaign, instantly_lead_id: leadId, status: "queued", error: null };
+      const { data: existing } = await db().from("outreach_sends").select("id").eq("email", email).eq("campaign_id", campaign).limit(1);
       if (existing?.length) await db().from("outreach_sends").update(row).eq("id", existing[0].id);
       else await db().from("outreach_sends").insert(row);
     }
@@ -60,8 +73,8 @@ export async function queueOutreach(site: Site, to: { email: string; firstName?:
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (!opts.test) {
-      const { data: existing } = await db().from("outreach_sends").select("id").eq("email", email).eq("campaign_id", campaignId()).limit(1);
-      const fail = { site_slug: site.slug, email, campaign_id: campaignId(), status: "failed", error: message.slice(0, 500) };
+      const { data: existing } = await db().from("outreach_sends").select("id").eq("email", email).eq("campaign_id", campaign).limit(1);
+      const fail = { site_slug: site.slug, email, campaign_id: campaign, status: "failed", error: message.slice(0, 500) };
       if (existing?.length) await db().from("outreach_sends").update(fail).eq("id", existing[0].id);
       else await db().from("outreach_sends").insert(fail);
     }

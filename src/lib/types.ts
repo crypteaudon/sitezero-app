@@ -80,6 +80,27 @@ export interface ServicePageContent {
 }
 
 /** Owner-editable content. Anything left empty falls back to the industry defaults. */
+/** One check from the lead engine's website report (outbound "rebuild" leads). */
+export interface SiteAuditCheck {
+  id: string;
+  title: string;
+  weight: number;
+  score: number;
+  status: "pass" | "partial" | "fail";
+  finding: string;
+  recommendation: string;
+}
+
+/** The engine's report on the business's current website, shown at /report/[slug]. */
+export interface SiteAudit {
+  /** The site that was checked. */
+  url: string;
+  score: number;
+  label: "Strong" | "Fair" | "Needs work";
+  checkedAt: string;
+  checks: SiteAuditCheck[];
+}
+
 export interface SiteContent {
   headline?: string;
   subheadline?: string;
@@ -109,6 +130,8 @@ export interface SiteContent {
   hideBudget?: boolean;
   /** Owner mobile numbers (E.164) allowed to text photos to the site */
   photoPhones?: string[];
+  /** Report on the business's current website (outbound rebuild leads only). */
+  audit?: SiteAudit;
   /** "Hablamos español" section, translated by Claude from the English content */
   spanish?: { intro: string; about?: string; services: { title: string; description: string }[]; updatedAt: string };
   /** Add-ons and requests the owner made from the dashboard (fulfilled in GoHighLevel) */

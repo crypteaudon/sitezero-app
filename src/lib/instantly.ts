@@ -12,6 +12,9 @@ export function hasInstantly(): boolean {
 
 export const campaignId = () => process.env.INSTANTLY_CAMPAIGN_ID ?? "";
 
+/** Campaign for businesses that already have a website (we rebuild it); falls back to the main one. */
+export const rebuildCampaignId = () => process.env.INSTANTLY_CAMPAIGN_ID_REBUILD || campaignId();
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -31,9 +34,9 @@ export interface InstantlyLeadInput {
 }
 
 /** Adds a lead to the campaign, which starts its email sequence. Skips addresses already used. */
-export async function addLead(lead: InstantlyLeadInput, opts: { test?: boolean } = {}): Promise<string | null> {
+export async function addLead(lead: InstantlyLeadInput, opts: { test?: boolean; campaign?: string } = {}): Promise<string | null> {
   const res = await call<{ id?: string }>("POST", "/leads", {
-    campaign: campaignId(),
+    campaign: opts.campaign || campaignId(),
     email: lead.email,
     first_name: lead.firstName ?? undefined,
     company_name: lead.companyName,
