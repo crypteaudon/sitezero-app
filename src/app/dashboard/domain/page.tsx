@@ -27,7 +27,11 @@ async function Domain({ searchParams }: PageProps<"/dashboard/domain">) {
     <Shell site={site} embedded={embedded} active="domain" owner={session.via === "owner"}>
       <PageHeader title="Domain" intro="The web address customers type to find you." />
       <Card>
-        <DomainForm current={site.customDomain ?? null} records={DNS_RECORDS} />
+        <DomainForm
+          current={site.customDomain ?? null}
+          records={DNS_RECORDS}
+          boughtHere={Boolean(site.customDomain && purchase?.status === "registered" && purchase.domain === site.customDomain)}
+        />
       </Card>
       {(!site.customDomain || purchase?.status === "pending" || purchase?.status === "failed") && (
         <Card>

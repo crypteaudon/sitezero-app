@@ -15,7 +15,7 @@ const STATE_TEXT: Record<DomainState, { tone: "live" | "warn" | "info"; label: s
   unknown: { tone: "info", label: "Saved", help: "Change the two records below where your domain is managed. We'll finish the connection on our side." },
 };
 
-export function DomainForm({ current, records }: { current: string | null; records: readonly { type: string; name: string; value: string }[] }) {
+export function DomainForm({ current, records, boughtHere = false }: { current: string | null; records: readonly { type: string; name: string; value: string }[]; boughtHere?: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(connectDomain, { status: "idle" });
   const [status, setStatus] = useState<DomainState | null>(null);
   const [checking, startCheck] = useTransition();
@@ -29,7 +29,7 @@ export function DomainForm({ current, records }: { current: string | null; recor
   useEffect(() => {
     if (!current) return;
     check();
-    domainGuide().then(setGuide).catch(() => setGuide(null));
+    if (!boughtHere) domainGuide().then(setGuide).catch(() => setGuide(null));
     // Check once whenever the connected domain changes.
   }, [current]);
 
@@ -50,7 +50,11 @@ export function DomainForm({ current, records }: { current: string | null; recor
     );
   }
 
-  const info = status ? STATE_TEXT[status] : null;
+  const info = status
+    ? boughtHere && status !== "connected"
+      ? { tone: "info" as const, label: "Setting up", help: "You bought this domain through us, so there's nothing to change. It usually starts working within an hour; we'll email you if anything needs you." }
+      : STATE_TEXT[status]
+    : null;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -60,7 +64,7 @@ export function DomainForm({ current, records }: { current: string | null; recor
       <p className="text-muted">{checking && !info ? "Checking your domain…" : info?.help}</p>
       {state.status === "saved" && state.message && <p role="status" className="font-semibold text-success">{state.message}</p>}
 
-      {status !== "connected" && (
+      {status !== "connected" && !boughtHere && (
         <div className="flex flex-col gap-5">
           <div>
             <h3 className="font-bold">{guide && guide.host !== "other" ? `Your domain is managed at ${guide.name}` : "Change two records where your domain is managed"}</h3>
