@@ -9,6 +9,9 @@ import { button, esc, layout, p, type Email } from "./email";
  * who we are, why they got it, a one-click way to remove the preview and stop emails,
  * and our postal address (CAN-SPAM). No claims we can't back up.
  */
+/** Our mailing address, shown in every outreach email (CAN-SPAM). */
+export const POSTAL_ADDRESS = process.env.OUTREACH_POSTAL_ADDRESS ?? "8735 Dunwoody Place Ste 6, Atlanta, GA 30350";
+
 export interface OutreachInput {
   to: string;
   firstName?: string | null;
@@ -18,7 +21,7 @@ export interface OutreachInput {
   previewUrl: string;
   claimUrl: string;
   removeUrl: string;
-  postalAddress: string; // required by law; set OUTREACH_POSTAL_ADDRESS
+  postalAddress?: string; // defaults to POSTAL_ADDRESS
   rating?: number | null;
   reviewCount?: number | null;
 }
@@ -28,11 +31,11 @@ const hi = (o: OutreachInput) => `Hi ${esc(o.firstName?.trim() || "there")},`;
 function footer(o: OutreachInput): string {
   return `You're getting this because ${esc(o.business)} is listed publicly on Google and we built it a free website preview.<br>
 <a href="${esc(o.removeUrl)}" style="color:#FFFFFF;">Remove my preview and stop these emails</a><br>
-SiteZero &middot; ${esc(o.postalAddress)}`;
+SiteZero &middot; ${esc(o.postalAddress ?? POSTAL_ADDRESS)}`;
 }
 
 function textFooter(o: OutreachInput): string {
-  return `\n\n---\nYou're getting this because ${o.business} is listed publicly on Google and we built it a free website preview.\nRemove the preview and stop these emails: ${o.removeUrl}\nSiteZero, ${o.postalAddress}`;
+  return `\n\n---\nYou're getting this because ${o.business} is listed publicly on Google and we built it a free website preview.\nRemove the preview and stop these emails: ${o.removeUrl}\nSiteZero, ${o.postalAddress ?? POSTAL_ADDRESS}`;
 }
 
 /** Day 0: the preview is ready. */
