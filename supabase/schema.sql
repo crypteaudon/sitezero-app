@@ -108,3 +108,21 @@ alter table public.claim_intents add column if not exists period text not null d
 alter table public.claim_intents add column if not exists ghl_location_id text;
 alter table public.claim_intents add column if not exists fulfilled_at timestamptz;
 create index if not exists claim_intents_email_idx on public.claim_intents (lower(email)) where fulfilled_at is null;
+
+-- Preview outreach through Instantly (Dec 26): one row per address per campaign.
+create table if not exists public.outreach_sends (
+  id uuid primary key default gen_random_uuid(),
+  site_slug text not null,
+  email text not null,               -- lowercase
+  first_name text,
+  campaign_id text not null,
+  instantly_lead_id text,
+  status text not null default 'queued',  -- queued | stopped | failed
+  stop_reason text,                  -- claimed | removed
+  error text,
+  created_at timestamptz not null default now(),
+  stopped_at timestamptz
+);
+create unique index if not exists outreach_sends_email_campaign_idx on public.outreach_sends (lower(email), campaign_id);
+create index if not exists outreach_sends_slug_idx on public.outreach_sends (site_slug);
+alter table public.outreach_sends enable row level security;

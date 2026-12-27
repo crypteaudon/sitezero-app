@@ -1,6 +1,6 @@
 import { isPlanId } from "./plans";
 import "server-only";
-import { cacheLife, cacheTag, revalidateTag, updateTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { config, hasSupabase } from "./config";
 import { DEMO_SITES } from "./demo-data";
@@ -34,7 +34,7 @@ interface SiteRow {
 }
 
 let client: SupabaseClient | null = null;
-function db(): SupabaseClient {
+export function db(): SupabaseClient {
   client ??= createClient(config.supabaseUrl, config.supabaseServiceKey, {
     auth: { persistSession: false },
   });
@@ -215,7 +215,7 @@ export async function createPreviewSite(input: CreateSiteInput): Promise<string>
       // Unclaimed previews aren't editable yet, so fresh research can replace earlier research.
       const content = input.content ? { ...existing.content, ...input.content } : existing.content;
       await saveRow({ ...existing, owner_email: input.ownerEmail, industry: input.industry, business: { ...input.business, logo: input.business.logo ?? existing.business.logo }, content });
-      updateTag(siteTag(existing.slug));
+      revalidateTag(siteTag(existing.slug), { expire: 0 });
       return existing.slug;
     }
     if (existing) return existing.slug;
@@ -241,7 +241,7 @@ export async function createPreviewSite(input: CreateSiteInput): Promise<string>
     created_at: now.toISOString(),
   };
   await saveRow(row, true);
-  updateTag(siteTag(slug));
+  revalidateTag(siteTag(slug), { expire: 0 });
   return slug;
 }
 
@@ -365,6 +365,12 @@ export async function removePreview(slug: string): Promise<boolean> {
   if (!row || row.status !== "preview" || row.source === ("demo" as SiteSource)) return false;
   const now = new Date().toISOString();
   await saveRow({ ...row, content: { ...(row.content ?? {}), removedAt: now }, preview_expires_at: now });
-  updateTag(siteTag(slug));
+  revalidateTag(siteTag(slug), { expire: 0 });
   return true;
+}
+
+/** The claim token of an outbound preview (waives the setup fee when used on the claim page). */
+export async function getClaimToken(slug: string): Promise<string | null> {
+  const row = await findRow("slug", slug);
+  return row?.claim_token ?? null;
 }

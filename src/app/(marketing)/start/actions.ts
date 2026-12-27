@@ -4,7 +4,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getVisitorLocation } from "@/lib/geo";
 import { cityForZip, getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
-import { researchBusiness, type ResearchResult } from "@/lib/research";
+import { researchBusiness } from "@/lib/research";
+import { researchedContent, withDeadline } from "@/lib/research/content";
 import { createPreviewSite, fillServicePages, recordLead } from "@/lib/sites";
 import { INDUSTRIES, type SiteContent } from "@/lib/types";
 import { previewUrl } from "@/lib/urls";
@@ -50,21 +51,6 @@ async function cityFromArea(area: string): Promise<{ city: string; region?: stri
 }
 
 /** Resolves to null if the work takes longer than ms; the preview then uses trade defaults. */
-function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
-  return Promise.race([work.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-}
-
-function researchedContent(r: ResearchResult, city?: string): SiteContent | undefined {
-  const content: SiteContent = {};
-  if (r.subheadline) content.subheadline = r.subheadline;
-  if (r.about) content.about = r.about;
-  if (r.trustFacts) content.trustFacts = r.trustFacts;
-  if (r.services) content.services = r.services;
-  if (r.serviceAreas) content.serviceAreas = [...new Set([...(city ? [city] : []), ...r.serviceAreas])].slice(0, 12);
-  if (Object.keys(content).length === 0) return undefined;
-  return { ...content, research: { website: r.website, at: new Date().toISOString() } };
-}
-
 const CreateInput = z.object({
   placeId: z.string().min(3).max(300),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(200),

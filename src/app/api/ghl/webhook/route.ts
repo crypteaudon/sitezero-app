@@ -5,6 +5,7 @@ import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-
 import { toE164 } from "@/lib/phone";
 import { liveEmail, sendEmail, teamEmail } from "@/lib/email";
 import { saveContactMessage } from "@/lib/inbox";
+import { stopOutreach } from "@/lib/outreach";
 import { APP_ORIGIN, siteUrl } from "@/lib/urls";
 import { activateClaim, ensureManageToken, findOpenClaimByEmail, findSiteByGhlLocation, getSiteBySlug, siteTag, updateSite } from "@/lib/sites";
 
@@ -57,6 +58,8 @@ async function goLive(event: LocationEvent): Promise<Response> {
 
   const slug = await activateClaim(claim, locationId);
   if (!slug) return NextResponse.json({ ok: true, matched: false });
+  // They bought: stop any preview emails still to come.
+  await stopOutreach(slug, "claimed");
 
   // Tell the owner they're live, with their private dashboard link.
   const site = await getSiteBySlug(slug);
