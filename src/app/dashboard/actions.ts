@@ -7,14 +7,17 @@ import { hasServicePages } from "@/lib/features";
 import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
-import { domainTaken, fillServicePages, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
+import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
+import { sendEmail, teamEmail } from "@/lib/email";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
 import { pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
 import type { ServiceItem, Site, SiteContent } from "@/lib/types";
-import { addDomain, domainState, normalizeDomain, removeDomain, type DomainState } from "@/lib/vercel-domains";
+import { checkAndNotify } from "@/lib/domain-notify";
+import { guideFor, lookupDnsHost, type DnsGuide } from "@/lib/registrars";
+import { addDomain, normalizeDomain, removeDomain, type DomainState } from "@/lib/vercel-domains";
 import { BUDGETS } from "@/templates/budgets";
 import { TRADE_STYLES } from "@/templates/styles/trades";
 
@@ -165,7 +168,32 @@ export async function disconnectDomain(): Promise<ActionState> {
 
 export async function checkDomain(): Promise<DomainState> {
   const site = await ownSite();
-  return site?.customDomain ? domainState(site.customDomain) : "not-added";
+  return site?.customDomain ? checkAndNotify(site) : "not-added";
+}
+
+/** Where the owner's domain DNS is managed, with that company's steps. */
+export async function domainGuide(): Promise<DnsGuide | null> {
+  const site = await ownSite();
+  return site?.customDomain ? guideFor(await lookupDnsHost(site.customDomain)) : null;
+}
+
+/** "Do it for me": tells the team, who connect the domain with the owner (delegate access or a short call). */
+export async function requestDomainHelp(): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (site.content.domainHelpAt) return { status: "saved", message: "We already have your request. We'll email you to set a time." };
+  const email = await getOwnerEmail(site.id);
+  await updateSite(site.id, { content: { domainHelpAt: new Date().toISOString() } });
+  await sendEmail(
+    teamEmail(`Connect domain for ${site.business.name}`, [
+      `Domain: ${site.customDomain ?? "not entered yet"}`,
+      `Owner email: ${email ?? "unknown"}`,
+      `Phone: ${site.business.phone ?? "unknown"}`,
+      `Site: ${site.slug}`,
+      "Reply to the owner within one business day: ask for delegate access at their domain company, or book a 10-minute call. Never ask for their password.",
+    ]),
+  ).catch((e) => console.error("domain help email:", e));
+  return { status: "saved", message: "Got it. We'll email you within one business day to connect it together." };
 }
 
 // ---- Brand colors -----------------------------------------------------------

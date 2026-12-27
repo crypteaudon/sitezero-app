@@ -126,6 +126,23 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
   };
 }
 
+export function domainConnectedEmail(o: { to: string; business: string; domain: string }): Email {
+  const url = `https://${o.domain}`;
+  const body =
+    h1(`${o.domain} is connected`) +
+    p(`${esc(o.business)}'s website now opens at <a href="${esc(url)}" style="color:#2563FF;">${esc(o.domain)}</a>, with a secure https connection.`) +
+    button("Open your website", url) +
+    p(`If you had a website somewhere else, you can cancel that hosting plan now. Keep your domain registration where it is, and leave your email settings as they are.`);
+  return {
+    to: o.to,
+    name: o.business,
+    tags: ["sitezero-customer"],
+    subject: `${o.domain} is connected to your new website`,
+    html: layout({ preheader: `Your website now opens at ${o.domain}.`, body }),
+    text: `${o.business}'s website now opens at ${url} (secure https).\n\nIf you had a website somewhere else, you can cancel that hosting plan now. Keep your domain registration where it is, and leave your email settings as they are.\n\nQuestions? Just reply to this email.`,
+  };
+}
+
 /** Internal notice to the SiteZero team. */
 export function teamEmail(subject: string, lines: string[]): Email {
   return {

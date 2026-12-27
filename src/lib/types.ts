@@ -130,6 +130,10 @@ export interface SiteContent {
   hideBudget?: boolean;
   /** Owner mobile numbers (E.164) allowed to text photos to the site */
   photoPhones?: string[];
+  /** When the owner's own domain was first seen connected (we email them once). */
+  domainConnectedAt?: string;
+  /** When the owner asked us to connect their domain for them. */
+  domainHelpAt?: string;
   /** Report on the business's current website (outbound rebuild leads only). */
   audit?: SiteAudit;
   /** "Hablamos español" section, translated by Claude from the English content */

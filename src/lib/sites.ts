@@ -153,6 +153,18 @@ export async function ensureManageToken(slug: string): Promise<string | null> {
   return token;
 }
 
+/** The owner's email on file (set at claim), or null. */
+export async function getOwnerEmail(id: string): Promise<string | null> {
+  const row = await findRow("id", id);
+  return row?.owner_email ?? null;
+}
+
+/** Live sites with their own domain that we haven't seen connected yet. */
+export async function sitesAwaitingDomain(): Promise<Site[]> {
+  const { data } = await db().from("sites").select(COLUMNS).eq("status", "active").not("custom_domain", "is", null).limit(200);
+  return ((data ?? []) as unknown as SiteRow[]).map(toSite).filter((s) => !s.content.domainConnectedAt);
+}
+
 /** Another site already uses this domain (so it can't be connected twice). */
 export async function domainTaken(domain: string, exceptId: string): Promise<boolean> {
   const row = await findRow("custom_domain", domain);
