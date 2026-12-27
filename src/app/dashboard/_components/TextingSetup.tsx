@@ -103,7 +103,7 @@ export function TextingSetup({ status, note, defaults }: { status: TextingStatus
             </div>
           </div>
           <p className="text-sm text-muted">
-            Sole proprietors get a one-time code by text to confirm the mobile number. Carriers charge a one-time registration fee (about $24) and a small monthly fee; we pass these through at cost.
+            Sole proprietors get a one-time code by text to confirm the mobile number. Carrier registration fees are included in your plan.
           </p>
           {state.status === "error" && <p role="alert" className="font-semibold text-danger">{state.message}</p>}
           <div>
