@@ -17,6 +17,10 @@ export function hasEmbeddedCheckout(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
 }
 
+export function stripeClient(): Stripe {
+  return stripe();
+}
+
 function stripe(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY is not set");
   client ??= new Stripe(process.env.STRIPE_SECRET_KEY, { appInfo: { name: "SiteZero" } });
@@ -49,7 +53,23 @@ async function planPrice(plan: PlanId, period: BillingPeriod): Promise<string> {
   throw new Error(`No Stripe price found for ${key}`);
 }
 
-/** Starts an embedded checkout and returns the client secret for the form. */
+/** The Stripe products behind every plan (monthly and yearly), so a discount can be limited to plans. */
+export async function planProductIds(): Promise<string[]> {
+  const ids = new Set<string>();
+  for (const plan of ["site", "leads", "ai"] as PlanId[]) {
+    for (const period of ["monthly", "yearly"] as BillingPeriod[]) {
+      try {
+        const price = await stripe().prices.retrieve(await planPrice(plan, period));
+        ids.add(typeof price.product === "string" ? price.product : price.product.id);
+      } catch (err) {
+        console.error(`plan product ${plan}/${period}:`, err);
+      }
+    }
+  }
+  return [...ids];
+}
+
+/** Starts an embedded checkout and returns the session id and the client secret for the form. */
 export async function createEmbeddedCheckout(opts: {
   plan: PlanId;
   period: BillingPeriod;
@@ -59,7 +79,9 @@ export async function createEmbeddedCheckout(opts: {
   businessName: string;
   setupFee: number;
   returnUrl: string;
-}): Promise<string> {
+  /** A Stripe promotion code id to apply up front (from a ?code= link). Otherwise buyers can type one. */
+  promotionCodeId?: string | null;
+}): Promise<{ id: string; clientSecret: string }> {
   const price = await planPrice(opts.plan, opts.period);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price, quantity: 1 }];
   if (opts.setupFee > 0) {
@@ -81,10 +103,10 @@ export async function createEmbeddedCheckout(opts: {
     return_url: opts.returnUrl,
     metadata: { site: opts.slug, claim: opts.claimId, plan: opts.plan },
     subscription_data: { metadata: { site: opts.slug, claim: opts.claimId }, description: `SiteZero website for ${opts.businessName}` },
-    allow_promotion_codes: true,
+    ...(opts.promotionCodeId ? { discounts: [{ promotion_code: opts.promotionCodeId }] } : { allow_promotion_codes: true }),
   });
   if (!session.client_secret) throw new Error("Stripe returned no client secret");
-  return session.client_secret;
+  return { id: session.id, clientSecret: session.client_secret };
 }
 
 /** Whether a checkout session finished paying (for the page buyers return to). */

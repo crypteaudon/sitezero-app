@@ -126,3 +126,11 @@ create table if not exists public.outreach_sends (
 create unique index if not exists outreach_sends_email_campaign_idx on public.outreach_sends (lower(email), campaign_id);
 create index if not exists outreach_sends_slug_idx on public.outreach_sends (site_slug);
 alter table public.outreach_sends enable row level security;
+
+-- Discount codes: which Stripe promotion code a checkout used, and what it paid.
+alter table public.claim_intents
+  add column if not exists stripe_session_id text,
+  add column if not exists discount_code text,
+  add column if not exists discount_amount numeric(10,2),
+  add column if not exists amount_total numeric(10,2);
+create index if not exists claim_intents_discount_code_idx on public.claim_intents (discount_code) where discount_code is not null;

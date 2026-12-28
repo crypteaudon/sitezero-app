@@ -1,0 +1,229 @@
+import "server-only";
+import Stripe from "stripe";
+import { hasSupabase } from "./config";
+import { db } from "./sites";
+import { planProductIds, stripeClient } from "./stripe";
+
+/**
+ * Discount codes. The codes themselves live in Stripe (a coupon plus a customer-facing promotion
+ * code); we record which code each checkout used and what it took off, on claim_intents.
+ *
+ * Managing codes from the admin panel needs the restricted Stripe key to have Coupons and
+ * Promotion codes set to Write. Without that, codes still work at checkout; the admin page says
+ * which permission is missing.
+ */
+
+/** Cookie that carries a ?code= link from any page to the claim page. */
+export const CODE_COOKIE = "sz_code";
+const CODE_RE = /^[A-Z0-9][A-Z0-9_-]{1,39}$/;
+
+export function normalizeCode(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const code = v.trim().toUpperCase();
+  return CODE_RE.test(code) ? code : null;
+}
+
+export type StripeResult<T> = { ok: true; data: T } | { ok: false; error: string; permission?: boolean };
+
+const PERMISSION_HELP =
+  "Stripe refused: the SiteZero key can't manage discounts yet. In Stripe, open Developers → API keys, edit the restricted key, set Coupons and Promotion codes to Write, and save.";
+
+function fail(err: unknown): { ok: false; error: string; permission?: boolean } {
+  const e = err as { type?: string; message?: string; code?: string };
+  if (e?.type === "StripePermissionError" || err instanceof Stripe.errors.StripePermissionError) return { ok: false, permission: true, error: PERMISSION_HELP };
+  if (e?.code === "resource_already_exists") return { ok: false, error: "That code already exists. Pick a different one." };
+  return { ok: false, error: e?.message ?? "Stripe error" };
+}
+
+export interface DiscountCode {
+  id: string;
+  code: string;
+  active: boolean;
+  label: string;
+  timesRedeemed: number;
+  maxRedemptions: number | null;
+  expiresAt: string | null;
+  firstTimeOnly: boolean;
+  plansOnly: boolean;
+  createdAt: string;
+}
+
+/** "20% off for 3 months", "$50 off the first payment". */
+export function describeCoupon(c: Pick<Stripe.Coupon, "percent_off" | "amount_off" | "duration" | "duration_in_months">): string {
+  const off = c.percent_off != null ? `${c.percent_off}% off` : `$${((c.amount_off ?? 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} off`;
+  if (c.duration === "forever") return `${off} every payment`;
+  if (c.duration === "repeating") return `${off} for ${c.duration_in_months} month${c.duration_in_months === 1 ? "" : "s"}`;
+  return `${off} the first payment`;
+}
+
+function toCode(p: Stripe.PromotionCode): DiscountCode {
+  const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
+  return {
+    id: p.id,
+    code: p.code,
+    active: p.active,
+    label: coupon ? describeCoupon(coupon) : "Discount",
+    timesRedeemed: p.times_redeemed,
+    maxRedemptions: p.max_redemptions,
+    expiresAt: p.expires_at ? new Date(p.expires_at * 1000).toISOString() : null,
+    firstTimeOnly: p.restrictions.first_time_transaction,
+    plansOnly: Boolean(coupon?.applies_to?.products?.length),
+    createdAt: new Date(p.created * 1000).toISOString(),
+  };
+}
+
+export async function listCodes(): Promise<StripeResult<DiscountCode[]>> {
+  try {
+    const out: DiscountCode[] = [];
+    for await (const p of stripeClient().promotionCodes.list({ limit: 100, expand: ["data.promotion.coupon"] })) {
+      out.push(toCode(p));
+      if (out.length >= 300) break;
+    }
+    return { ok: true, data: out };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** An active, unexpired code by its text, or null. Never throws. */
+export async function findActiveCode(code: string): Promise<{ id: string; code: string; label: string } | null> {
+  try {
+    const res = await stripeClient().promotionCodes.list({ code, active: true, limit: 1, expand: ["data.promotion.coupon"] });
+    const p = res.data[0];
+    if (!p) return null;
+    if (p.expires_at && p.expires_at * 1000 < Date.now()) return null;
+    if (p.max_redemptions != null && p.times_redeemed >= p.max_redemptions) return null;
+    const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
+    if (coupon && !coupon.valid) return null;
+    return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount" };
+  } catch (err) {
+    console.error("findActiveCode:", err);
+    return null;
+  }
+}
+
+export interface NewCode {
+  code: string;
+  kind: "percent" | "amount";
+  value: number;
+  duration: "once" | "repeating" | "forever";
+  months?: number;
+  plansOnly: boolean;
+  maxRedemptions?: number;
+  expiresAt?: Date;
+  firstTimeOnly: boolean;
+}
+
+export async function createCode(n: NewCode): Promise<StripeResult<DiscountCode>> {
+  const s = stripeClient();
+  let couponId: string | null = null;
+  try {
+    const products = n.plansOnly ? await planProductIds() : [];
+    if (n.plansOnly && products.length === 0) return { ok: false, error: "Couldn't find the plan products in Stripe, so the code can't be limited to plans." };
+    const coupon = await s.coupons.create({
+      name: n.code,
+      ...(n.kind === "percent" ? { percent_off: n.value } : { amount_off: Math.round(n.value * 100), currency: "usd" }),
+      duration: n.duration,
+      ...(n.duration === "repeating" ? { duration_in_months: n.months ?? 1 } : {}),
+      ...(products.length ? { applies_to: { products } } : {}),
+      metadata: { source: "sitezero-admin" },
+    });
+    couponId = coupon.id;
+    const promo = await s.promotionCodes.create({
+      promotion: { type: "coupon", coupon: coupon.id },
+      code: n.code,
+      ...(n.maxRedemptions ? { max_redemptions: n.maxRedemptions } : {}),
+      ...(n.expiresAt ? { expires_at: Math.floor(n.expiresAt.getTime() / 1000) } : {}),
+      ...(n.firstTimeOnly ? { restrictions: { first_time_transaction: true } } : {}),
+      metadata: { source: "sitezero-admin" },
+      expand: ["promotion.coupon"],
+    });
+    return { ok: true, data: toCode(promo) };
+  } catch (err) {
+    if (couponId) await s.coupons.del(couponId).catch(() => {});
+    return fail(err);
+  }
+}
+
+export async function setCodeActive(id: string, active: boolean): Promise<StripeResult<null>> {
+  try {
+    await stripeClient().promotionCodes.update(id, { active });
+    return { ok: true, data: null };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Remembers which Stripe checkout a claim started, so its discount can be read after payment. */
+export async function saveClaimSession(claimId: string, sessionId: string): Promise<void> {
+  if (!hasSupabase()) return;
+  const { error } = await db().from("claim_intents").update({ stripe_session_id: sessionId }).eq("id", claimId);
+  if (error) console.error("claim session save:", error.message);
+}
+
+/**
+ * Reads a paid checkout's discount from Stripe and stores it on the claim. Safe to call more
+ * than once (the welcome page and go-live both call it). Never throws.
+ */
+export async function syncClaimDiscount(ref: { claimId?: string; sessionId?: string }): Promise<void> {
+  if (!hasSupabase()) return;
+  try {
+    let sessionId = ref.sessionId ?? null;
+    if (!sessionId && ref.claimId) {
+      const { data } = await db().from("claim_intents").select("stripe_session_id").eq("id", ref.claimId).maybeSingle();
+      sessionId = data?.stripe_session_id ?? null;
+    }
+    if (!sessionId) return;
+    const s = await stripeClient().checkout.sessions.retrieve(sessionId, { expand: ["total_details.breakdown"] });
+    if (s.status !== "complete") return;
+    const claimId = ref.claimId ?? s.client_reference_id ?? (s.metadata?.claim as string | undefined);
+    if (!claimId) return;
+    const discounts = s.total_details?.breakdown?.discounts ?? [];
+    const amount = discounts.reduce((sum, d) => sum + d.amount, 0) / 100;
+    let code: string | null = null;
+    const promo = discounts[0]?.discount.promotion_code;
+    if (promo) code = typeof promo === "string" ? (await stripeClient().promotionCodes.retrieve(promo)).code : promo.code;
+    else if (discounts[0]) code = discounts[0].discount.source?.coupon ? "(coupon)" : null;
+    const { error } = await db()
+      .from("claim_intents")
+      .update({ stripe_session_id: sessionId, discount_code: code, discount_amount: code ? amount : null, amount_total: (s.amount_total ?? 0) / 100 })
+      .eq("id", claimId);
+    if (error) console.error("claim discount save:", error.message);
+  } catch (err) {
+    console.error("syncClaimDiscount:", err);
+  }
+}
+
+export interface CodeUse {
+  claimId: string;
+  code: string;
+  email: string;
+  siteSlug: string;
+  plan: string;
+  period: string;
+  discount: number;
+  total: number | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+/** Checkouts that used a code, newest first. */
+export async function listCodeUses(code?: string): Promise<CodeUse[]> {
+  if (!hasSupabase()) return [];
+  let q = db().from("claim_intents").select("*").not("discount_code", "is", null).order("created_at", { ascending: false }).limit(300);
+  if (code) q = q.eq("discount_code", code);
+  const { data, error } = await q;
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    claimId: r.id,
+    code: r.discount_code,
+    email: r.email,
+    siteSlug: r.site_slug,
+    plan: r.plan,
+    period: r.period,
+    discount: Number(r.discount_amount ?? 0),
+    total: r.amount_total == null ? null : Number(r.amount_total),
+    paidAt: r.fulfilled_at,
+    createdAt: r.created_at,
+  }));
+}

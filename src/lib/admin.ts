@@ -501,6 +501,9 @@ export interface ClaimRow {
   outbound: boolean;
   createdAt: string;
   fulfilledAt: string | null;
+  discountCode: string | null;
+  discountAmount: number | null;
+  amountTotal: number | null;
 }
 
 export async function listClaims(f: { q?: string; state?: string }): Promise<ClaimRow[]> {
@@ -521,6 +524,9 @@ export async function listClaims(f: { q?: string; state?: string }): Promise<Cla
     outbound: r.outbound,
     createdAt: r.created_at,
     fulfilledAt: r.fulfilled_at,
+    discountCode: r.discount_code ?? null,
+    discountAmount: r.discount_amount == null ? null : Number(r.discount_amount),
+    amountTotal: r.amount_total == null ? null : Number(r.amount_total),
   }));
 }
 

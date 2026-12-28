@@ -1,14 +1,24 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { chooseClaimPlan, type ClaimState } from "./actions";
 import { EmbeddedPay } from "./EmbeddedPay";
+
+const noSubscribe = () => () => {};
+/** A code from a ?code= link, kept in the sz_code cookie by the site. */
+function readLinkCode(): string {
+  const m = document.cookie.match(/(?:^|;\s*)sz_code=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
 
 export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: string; setupWaived: boolean }) {
   const [plan, setPlan] = useState<PlanId>("leads");
   const [doneForYou, setDoneForYou] = useState(false);
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
+  const linkCode = useSyncExternalStore(noSubscribe, readLinkCode, () => "");
+  const [typedCode, setTypedCode] = useState<string | null>(null);
+  const code = typedCode ?? linkCode;
   const [state, action, pending] = useActionState<ClaimState, FormData>(chooseClaimPlan, { status: "idle" });
   // Lets the buyer step back from the payment form to change their choices.
   const [shownSecret, setShownSecret] = useState<string | null>(null);
@@ -144,6 +154,27 @@ export function ClaimForm({ slug, token, setupWaived }: { slug: string; token?: 
           autoComplete="email"
           className="mt-3 w-full max-w-md rounded-xl border-2 border-line px-4 py-3 text-base focus:border-electric focus:outline-none"
         />
+      </label>
+
+      <label className="mt-6 block rounded-2xl bg-white p-5 ring-1 ring-line">
+        <span className="font-bold">Discount code</span>
+        <span className="block text-muted">
+          {linkCode && typedCode === null ? "Your code from the link is filled in. It's applied on the payment form." : "Optional. Leave it blank if you don't have one."}
+        </span>
+        <input type="hidden" name="codeSource" value={typedCode === null ? "link" : "typed"} />
+        <input
+          type="text"
+          name="code"
+          value={code}
+          onChange={(e) => setTypedCode(e.target.value.toUpperCase())}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={40}
+          aria-invalid={Boolean(state.codeError)}
+          className="mt-3 w-full max-w-xs rounded-xl border-2 border-line px-4 py-3 text-base uppercase tracking-wide focus:border-electric focus:outline-none aria-[invalid=true]:border-warning"
+        />
+        {state.codeError && <span className="mt-2 block font-semibold text-warning">{state.codeError}</span>}
       </label>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy p-6 text-white">

@@ -54,6 +54,13 @@ async function Claims({ searchParams }: PageProps<"/admin/claims">) {
                 </Pill>
                 {r.doneForYou && <Pill tone="info">Done-for-you</Pill>}
                 {r.outbound && <Pill tone="plain">From outreach</Pill>}
+                {r.discountCode && (
+                  <Pill tone="info">
+                    Code {r.discountCode}
+                    {r.discountAmount ? ` · −$${r.discountAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}` : ""}
+                  </Pill>
+                )}
+                {r.amountTotal != null && <Pill tone="plain">${r.amountTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} charged</Pill>}
                 {r.fulfilledAt ? <Pill tone="live">Paid {when(r.fulfilledAt)}</Pill> : <Pill tone="warn">Not paid</Pill>}
                 <span className="text-sm text-muted md:w-32 md:text-right">{when(r.createdAt)}</span>
               </div>

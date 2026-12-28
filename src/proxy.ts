@@ -42,7 +42,15 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`https://${APP_DOMAIN}${pathname}${search}`), 308);
   }
 
-  if (isAppHost(host)) return NextResponse.next();
+  if (isAppHost(host)) {
+    const res = NextResponse.next();
+    // A discount link (mysitezero.com/?code=FB20, or on any page): keep the code for checkout.
+    const code = request.nextUrl.searchParams.get("code")?.trim().toUpperCase();
+    if (code && /^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(code) && !pathname.startsWith("/admin")) {
+      res.cookies.set("sz_code", code, { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax", secure: request.nextUrl.protocol === "https:" });
+    }
+    return res;
+  }
 
   if (PREVIEW_DOMAIN && host.endsWith(`.${PREVIEW_DOMAIN}`)) {
     const slug = host.slice(0, -(PREVIEW_DOMAIN.length + 1));

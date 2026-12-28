@@ -11,6 +11,7 @@ import { TEXTING_PLANS } from "@/lib/plans";
 import { startTextingOnboarding } from "@/lib/texting";
 import { APP_ORIGIN, siteUrl } from "@/lib/urls";
 import { activateClaim, ensureManageToken, findOpenClaimByEmail, findSiteByGhlLocation, getSiteBySlug, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
+import { syncClaimDiscount } from "@/lib/discounts";
 
 /**
  * GoHighLevel Marketplace webhooks. Today: an owner texts photos to their SiteZero number and
@@ -60,6 +61,8 @@ async function goLive(event: LocationEvent): Promise<Response> {
   if (!slug) return NextResponse.json({ ok: true, matched: false });
   // They bought: stop any preview emails still to come.
   await stopOutreach(slug, "claimed");
+  // Record the discount code (if any) and what they paid.
+  await syncClaimDiscount({ claimId: claim.id });
 
   // Tell the owner they're live, with their private dashboard link.
   const site = await getSiteBySlug(slug);

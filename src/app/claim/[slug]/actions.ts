@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { checkoutUrl, type BillingPeriod } from "@/lib/checkout";
+import { CODE_COOKIE, findActiveCode, normalizeCode, saveClaimSession } from "@/lib/discounts";
 import { isPlanId, PLANS } from "@/lib/plans";
 import { createEmbeddedCheckout, hasEmbeddedCheckout } from "@/lib/stripe";
 import { APP_ORIGIN } from "@/lib/urls";
@@ -13,6 +15,8 @@ export interface ClaimState {
   /** Embedded Stripe checkout: the session's client secret. */
   clientSecret?: string;
   summary?: string;
+  /** A code typed on the claim page that Stripe doesn't recognize. */
+  codeError?: string;
 }
 
 /**
@@ -43,8 +47,17 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
   if (hasEmbeddedCheckout()) {
     const chosen = PLANS.find((p) => p.id === plan)!;
     const setupFee = doneForYou && !outbound ? chosen.setup : 0;
+    // The code field is prefilled from a ?code= link (kept in a cookie). A typed code that doesn't
+    // work stops here so the buyer can fix it; a link code that has expired is quietly skipped.
+    const linkSource = form.get("codeSource") !== "typed";
+    const entered = form.has("code") ? normalizeCode(form.get("code")) : normalizeCode((await cookies()).get(CODE_COOKIE)?.value);
+    const promo = entered ? await findActiveCode(entered) : null;
+    const raw = String(form.get("code") ?? "").trim();
+    if (!linkSource && raw && !entered) return { status: "error", codeError: "Codes are letters and numbers only.", message: "Check the discount code, or clear it to continue." };
+    const typed = linkSource ? null : entered;
+    if (typed && !promo) return { status: "error", codeError: `${typed} isn't a valid code, or it has expired.`, message: `${typed} isn't a valid code, or it has expired. Check it, or clear it to continue.` };
     try {
-      const clientSecret = await createEmbeddedCheckout({
+      const { id: sessionId, clientSecret } = await createEmbeddedCheckout({
         plan,
         period,
         email,
@@ -53,13 +66,15 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
         businessName: site.business.name,
         setupFee,
         returnUrl: `${APP_ORIGIN}/claim/${slug}/welcome?session_id={CHECKOUT_SESSION_ID}`,
+        promotionCodeId: promo?.id ?? null,
       });
+      await saveClaimSession(id, sessionId);
       const price = period === "yearly" ? `$${(chosen.monthly * 10).toLocaleString("en-US")}/year` : `$${chosen.monthly}/month`;
       return {
         status: "checkout",
         clientSecret,
         url: fallback,
-        summary: `${chosen.name} · ${price}${setupFee ? ` + $${setupFee} setup` : ""}`,
+        summary: `${chosen.name} · ${price}${setupFee ? ` + $${setupFee} setup` : ""}${promo ? ` · Code ${promo.code}: ${promo.label}` : ""}`,
       };
     } catch (err) {
       console.error("embedded checkout failed, using the Stripe page:", err);

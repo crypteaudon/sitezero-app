@@ -5,6 +5,7 @@ import { refresh, revalidateTag } from "next/cache";
 import { adminLinkToken, endAdmin, getAdmin, isAdminEmail, logEvent } from "@/lib/admin";
 import { button, h1, layout, liveEmail, p, sendEmail } from "@/lib/email";
 import { finishDomainPurchase } from "@/lib/domain-purchase";
+import { createCode, normalizeCode, setCodeActive } from "@/lib/discounts";
 import { stopOutreach } from "@/lib/outreach";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
@@ -189,4 +190,56 @@ export async function addNote(_prev: AdminActionState | null, form: FormData): P
   await logEvent({ site, kind: "note", summary: `Note: ${note}`, actor: admin });
   refresh();
   return { ok: true, message: "Note added." };
+}
+
+// ---- Discount codes ------------------------------------------------------------
+
+export async function createDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const code = normalizeCode(form.get("code"));
+  if (!code) return { ok: false, message: "Use 2 to 40 letters, numbers, dashes or underscores for the code." };
+  const kind = form.get("kind") === "amount" ? "amount" : "percent";
+  const value = Number(str(form.get("value"), 10));
+  if (!Number.isFinite(value) || value <= 0) return { ok: false, message: "Enter how much the code takes off." };
+  if (kind === "percent" && (value > 100 || !Number.isInteger(value))) return { ok: false, message: "A percent off is a whole number from 1 to 100." };
+  if (kind === "amount" && value > 5000) return { ok: false, message: "That dollar amount looks too high." };
+  const duration = form.get("duration") === "forever" ? "forever" : form.get("duration") === "repeating" ? "repeating" : "once";
+  const months = Number(str(form.get("months"), 3) || "0");
+  if (duration === "repeating" && (!Number.isInteger(months) || months < 1 || months > 36)) return { ok: false, message: "Enter 1 to 36 months." };
+  const max = str(form.get("max"), 6);
+  const maxRedemptions = max ? Number(max) : undefined;
+  if (maxRedemptions !== undefined && (!Number.isInteger(maxRedemptions) || maxRedemptions < 1)) return { ok: false, message: "The use limit is a whole number, or leave it blank." };
+  const expires = str(form.get("expires"), 10);
+  // The code stops working at the end of that day, Eastern time.
+  const expiresAt = expires ? new Date(`${expires}T23:59:59-05:00`) : undefined;
+  if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() < Date.now())) return { ok: false, message: "Pick an end date in the future, or leave it blank." };
+
+  const res = await createCode({
+    code,
+    kind,
+    value,
+    duration,
+    months: duration === "repeating" ? months : undefined,
+    plansOnly: form.get("plansOnly") === "on",
+    maxRedemptions,
+    expiresAt,
+    firstTimeOnly: form.get("firstTime") === "on",
+  });
+  if (!res.ok) return { ok: false, message: res.error };
+  await logEvent({ kind: "discount", summary: `Created discount code ${code}: ${res.data.label}`, actor: admin });
+  refresh();
+  return { ok: true, message: `${code} is ready: ${res.data.label}. Share mysitezero.com/?code=${code}` };
+}
+
+export async function toggleDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const id = str(form.get("id"), 100);
+  const code = str(form.get("code"), 40);
+  const active = form.get("active") === "true";
+  if (!id.startsWith("promo_")) return { ok: false, message: "Unknown code." };
+  const res = await setCodeActive(id, active);
+  if (!res.ok) return { ok: false, message: res.error };
+  await logEvent({ kind: "discount", summary: `${active ? "Turned on" : "Turned off"} discount code ${code}`, actor: admin });
+  refresh();
+  return { ok: true, message: active ? `${code} works again.` : `${code} is turned off. Checkouts already paid keep their discount.` };
 }

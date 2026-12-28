@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getSiteBySlug } from "@/lib/sites";
+import { after } from "next/server";
+import { syncClaimDiscount } from "@/lib/discounts";
 import { checkoutStatus } from "@/lib/stripe";
 import { siteUrl } from "@/lib/urls";
 import { brand } from "../../../brand-font";
@@ -22,6 +24,7 @@ async function Welcome({ params, searchParams }: PageProps<"/claim/[slug]/welcom
 
   const status = typeof sid === "string" && sid.startsWith("cs_") ? await checkoutStatus(sid) : "unknown";
   const live = site.status === "active";
+  if (status === "complete" && typeof sid === "string") after(() => syncClaimDiscount({ sessionId: sid }));
 
   if (!live && status !== "complete") {
     return (
