@@ -9,7 +9,7 @@ import { Wordmark } from "../../Wordmark";
 const LOGIN_URL = "https://app.mysitezero.com";
 
 const LINKS = [
-  { href: "/examples", label: "Examples" },
+  { href: "/#examples", label: "Examples" },
   { href: "/pricing", label: "Pricing" },
   { href: "/audit", label: "Free audit" },
   { href: "/faq", label: "FAQ" },

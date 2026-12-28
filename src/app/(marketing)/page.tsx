@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type React from "react";
 import Link from "next/link";
-import { DEMO_SITES } from "@/lib/demo-data";
+import { DEMO_SITES, demoSlug } from "@/lib/demo-data";
+import type { Industry } from "@/lib/types";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { FAQ_GENERAL, HOW_IT_WORKS, TRADES_LIVE } from "@/lib/marketing";
 import { PLANS } from "@/lib/plans";
@@ -10,7 +11,33 @@ import { SpeedLines } from "../Wordmark";
 import { Generator } from "./start/Generator";
 import { ReceptionistArt, SiteArt, TextBackArt } from "./_components/FeatureArt";
 import { Testimonials } from "./_components/Testimonials";
-import { BrowserFrame, FaqList, FinalCta, Heading, HeroStack, Lede, SecondaryLink, Steps, wide } from "./_components/ui";
+import { TradeCarousel } from "./_components/TradeCarousel";
+import { FaqList, FinalCta, Heading, HeroStack, Lede, SecondaryLink, Steps, wide } from "./_components/ui";
+
+/**
+ * The homepage row of samples: one per trade, ordered so neighbors never share a look
+ * (dark photo, light split, bold type, craft, planner). [trade, style index].
+ */
+const TRADE_SHOWCASE: [Industry, number][] = [
+  ["roofing", 0],
+  ["hvac", 0],
+  ["flooring", 0],
+  ["decks", 3],
+  ["landscaping", 5],
+  ["remodeling", 4],
+  ["painting", 0],
+  ["junk-removal", 2],
+  ["carpet-cleaning", 3],
+  ["plumbing", 4],
+  ["garage-doors", 1],
+  ["pest-control", 0],
+  ["electrical", 2],
+  ["pressure-washing", 3],
+  ["handyman", 4],
+  ["tree-service", 0],
+  ["cleaning", 0],
+  ["fencing", 0],
+];
 
 export const metadata: Metadata = {
   title: "SiteZero — Your website. Already built.",
@@ -154,25 +181,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Examples */}
-      <section className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="examples-title">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <Heading id="examples-title">A design for every trade</Heading>
-            <Lede className="mt-4">Every trade has multiple designs of its own. Open a sample to see a full site.</Lede>
-          </div>
-          <SecondaryLink href="/examples">See all examples</SecondaryLink>
-        </div>
-        <ul className="mt-12 grid gap-6 md:grid-cols-3">
-          {[hvac, plumbing, roofing].map((s, i) => (
-            <li key={s.slug} data-reveal style={{ "--d": `${i * 120}ms` } as React.CSSProperties}>
-              <Link href={previewPath(s.slug)} className="group block">
-                <BrowserFrame slug={s.slug} className="transition-transform group-hover:-translate-y-1" />
-                <p className="mt-4 text-xl font-bold group-hover:text-electric">{INDUSTRY_PROFILES[s.industry].label}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {/* Examples: one sample per trade, each in a different design */}
+      <section id="examples" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 md:px-8 md:py-28" aria-labelledby="examples-title">
+        <Heading id="examples-title">A design for every trade</Heading>
+        <Lede className="mt-4">One sample for each trade, each in its own design. Scroll to see them all, or open one to see the full site.</Lede>
+        <TradeCarousel
+          cards={TRADE_SHOWCASE.map(([industry, style]) => {
+            const slug = demoSlug(industry, style);
+            return { slug, href: previewPath(slug), trade: INDUSTRY_PROFILES[industry].label };
+          })}
+        />
       </section>
 
       <Testimonials />
