@@ -28,10 +28,30 @@ export function Generator() {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const emailRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  /** Scrolls so the whole form sits below the sticky header, if any of it is out of view. */
+  function reveal() {
+    const el = boxRef.current;
+    if (!el) return;
+    const card = (el.closest("[data-generator-card]") as HTMLElement | null) ?? el;
+    const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    const r = card.getBoundingClientRect();
+    const gap = 16;
+    const fits = r.height <= window.innerHeight - header - gap * 2;
+    if (r.top >= header + gap && (r.bottom <= window.innerHeight - gap || !fits)) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + r.top - header - gap, behavior: smooth ? "smooth" : "auto" });
+  }
 
   useEffect(() => {
-    if (step === "details") emailRef.current?.focus();
+    if (step === "details") emailRef.current?.focus({ preventScroll: true });
+    if (step !== "search") reveal();
   }, [step]);
+
+  useEffect(() => {
+    if (results || error) reveal();
+  }, [results, error]);
 
   useEffect(() => {
     let live = true;
@@ -82,7 +102,7 @@ export function Generator() {
   }
 
   return (
-    <div className="w-full">
+    <div ref={boxRef} className="w-full">
       {step === "search" && (
         <>
           <form onSubmit={runSearch} role="search" className="flex flex-col gap-3 sm:flex-row">
@@ -93,6 +113,7 @@ export function Generator() {
               id="biz"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onFocus={reveal}
               placeholder="Your business name"
               autoComplete="organization"
               className="min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-5 py-4 text-lg text-navy placeholder:text-muted/70 focus:border-electric focus:bg-white focus:outline-none"

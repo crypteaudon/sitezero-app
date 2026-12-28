@@ -58,7 +58,7 @@ export default function HomePage() {
             Type your business name. We build your website from your Google listing in about a minute. See it first, pay only if you
             keep it.
           </Lede>
-          <div className="mt-9 rounded-[20px] bg-white p-4 shadow-[0_20px_50px_-24px_rgba(11,27,63,.35)] ring-1 ring-line md:p-6">
+          <div data-generator-card className="mt-9 scroll-mt-28 rounded-[20px] bg-white p-4 shadow-[0_20px_50px_-24px_rgba(11,27,63,.35)] ring-1 ring-line md:p-6">
             <Generator />
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold text-muted">
