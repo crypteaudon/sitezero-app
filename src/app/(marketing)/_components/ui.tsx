@@ -3,6 +3,7 @@ import type React from "react";
 import type { ReactNode } from "react";
 import type { FaqItem } from "@/lib/marketing";
 import { Parallax } from "@/components/motion/Parallax";
+import { APP_DOMAIN } from "@/lib/urls";
 
 export const wide = { fontStretch: "112%" } as const;
 
@@ -45,7 +46,7 @@ export function BrowserFrame({ slug, className = "", eager = false }: { slug: st
         <span className="h-2.5 w-2.5 rounded-full bg-line" />
         <span className="h-2.5 w-2.5 rounded-full bg-line" />
         <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="ml-2 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-muted">{slug}.sitezero.site</span>
+        <span className="ml-2 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-muted">{APP_DOMAIN || "mysitezero.com"}/s/{slug}</span>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/samples/${slug}.jpg`} alt="" loading={eager ? "eager" : "lazy"} className="block aspect-[3/2] w-full object-cover object-top" />
