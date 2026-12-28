@@ -6,9 +6,11 @@ import { getVisitorLocation } from "@/lib/geo";
 import { cityForZip, getPlaceDetails, searchPlaces, type PlaceSummary } from "@/lib/places";
 import { researchBusiness } from "@/lib/research";
 import { researchedContent, withDeadline } from "@/lib/research/content";
-import { createPreviewSite, fillServicePages, recordLead } from "@/lib/sites";
+import { createPreviewSite, fillServicePages, getSiteBySlug, recordLead } from "@/lib/sites";
 import { INDUSTRIES, type SiteContent } from "@/lib/types";
-import { previewUrl } from "@/lib/urls";
+import { claimUrl, previewUrl } from "@/lib/urls";
+import { previewBuiltEmail, sendEmail } from "@/lib/email";
+import { notifyTeam } from "@/lib/admin";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -96,7 +98,18 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
     await recordLead({ email, slug, placeId: place.placeId });
     // Service pages take a while to write, so they're filled in after the visitor sees the preview.
     if (!isDemo) after(() => fillServicePages(slug).catch((err) => console.error("service pages:", err)));
-    // TODO(nurture): send the "your preview is ready" email here once the email provider is chosen.
+    // Email the owner their link, and tell the team, without making the visitor wait.
+    after(async () => {
+      const sent = await sendEmail(previewBuiltEmail({ to: email, business: business.name, previewUrl: previewUrl(slug), claimUrl: claimUrl(slug) }));
+      if (!sent) console.error("createPreview: preview email not sent for", slug);
+      const site = await getSiteBySlug(slug).catch(() => null);
+      await notifyTeam({
+        kind: "info",
+        title: `New preview: ${business.name}`,
+        lines: [`${business.name} built a preview on mysitezero.com.`, `Email: ${email}`, `Preview: ${previewUrl(slug)}`, sent ? "We emailed them the link." : "The preview email failed to send."],
+        site: site ? { id: site.id, slug } : null,
+      }).catch((err) => console.error("notifyTeam:", err));
+    });
     return { ok: true, data: { slug, url: previewUrl(slug) } };
   } catch (err) {
     console.error("createPreview:", err);

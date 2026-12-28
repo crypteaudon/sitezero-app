@@ -143,6 +143,25 @@ export function domainConnectedEmail(o: { to: string; business: string; domain: 
   };
 }
 
+/** Sent right after someone builds their own preview on mysitezero.com. */
+export function previewBuiltEmail(o: { to: string; business: string; previewUrl: string; claimUrl: string }): Email {
+  const body =
+    h1(`Your website for ${o.business} is ready`) +
+    p(`Here's the private link to the website we built from your Google listing. It works on phones, and nobody else can see it until you decide to put it live.`) +
+    button("See your website", o.previewUrl) +
+    p(`Like it? Put it live from $47 a month. No contract, and the domain is registered in your business's name.`) +
+    p(`<a href="${esc(o.claimUrl)}" style="color:#2563FF;font-weight:bold;">Put my website live</a>`) +
+    p(`<span style="font-size:14px;color:#5B6478;">Want something changed first? Just reply to this email and tell us what.</span>`);
+  return {
+    to: o.to,
+    name: o.business,
+    tags: ["sitezero-preview"],
+    subject: `Your website for ${o.business} is ready`,
+    html: layout({ preheader: "Your private preview link is inside.", body }),
+    text: `Your website for ${o.business} is ready.\n\nSee it: ${o.previewUrl}\n\nLike it? Put it live from $47 a month, no contract: ${o.claimUrl}\n\nWant something changed first? Just reply to this email.`,
+  };
+}
+
 const ADMIN_TODO_URL = `https://${process.env.NEXT_PUBLIC_APP_DOMAIN || "mysitezero.com"}/admin/todo`;
 
 /** Internal notice to the SiteZero team. */

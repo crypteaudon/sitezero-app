@@ -3,6 +3,7 @@ import { config, hasPlaces } from "./config";
 import { DEMO_PLACES, DEMO_SITES } from "./demo-data";
 import { detectIndustry } from "./industries";
 import type { BusinessData, Industry } from "./types";
+import { cleanBusinessName } from "./business-name";
 
 // Google Places API (New). Docs: https://developers.google.com/maps/documentation/places/web-service/op-overview
 const API = "https://places.googleapis.com/v1";
@@ -125,7 +126,7 @@ export async function searchPlaces(query: string, near?: SearchNear): Promise<Pl
 
   return (data.places ?? []).map((p) => ({
     placeId: p.id,
-    name: p.displayName?.text ?? "Unnamed business",
+    name: cleanBusinessName(p.displayName?.text ?? "Unnamed business"),
     address: p.formattedAddress ?? "",
     rating: p.rating,
     reviewCount: p.userRatingCount,
@@ -169,7 +170,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
   const route = part("route");
 
   const business: BusinessData = {
-    name: p.displayName?.text ?? "Your Business",
+    name: cleanBusinessName(p.displayName?.text ?? "Your Business"),
     phone: p.nationalPhoneNumber,
     formattedAddress: p.formattedAddress,
     street: [streetNumber, route].filter(Boolean).join(" ") || undefined,
