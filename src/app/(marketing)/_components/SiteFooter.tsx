@@ -65,7 +65,7 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <p className="mt-14 border-t border-white/10 pt-6 text-sm text-white/50">© SiteZero</p>
+        <p className="mt-14 border-t border-white/10 pt-6 text-sm text-white/50">© 2026 SiteZero. All rights reserved. Our designs, templates, text and software may not be copied or resold.</p>
       </div>
     </footer>
   );

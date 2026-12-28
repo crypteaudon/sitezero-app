@@ -48,8 +48,12 @@ export default function TermsPage() {
       <ul>
         <li>publish anything unlawful, misleading or infringing;</li>
         <li>claim or impersonate a business you aren&apos;t authorized to represent;</li>
-        <li>send spam or abusive messages through your site&apos;s forms, texting or chat features; or</li>
-        <li>interfere with the security or operation of SiteZero.</li>
+        <li>send spam or abusive messages through your site&apos;s forms, texting or chat features;</li>
+        <li>interfere with the security or operation of SiteZero; or</li>
+        <li>
+          copy, scrape, resell or imitate SiteZero&apos;s designs, templates, text or software, or use automated tools to collect
+          data from mysitezero.com. Search engines and AI assistants reading our public pages are welcome.
+        </li>
       </ul>
       <p>We may suspend or remove sites that break these rules.</p>
 

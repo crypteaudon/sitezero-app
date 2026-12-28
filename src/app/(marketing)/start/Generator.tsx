@@ -4,14 +4,16 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import type { PlaceSummary } from "@/lib/places";
 import type { Industry } from "@/lib/types";
-import { createPreview, detectLocation, searchBusinesses } from "./actions";
+import { createManualPreview, createPreview, detectLocation, searchBusinesses } from "./actions";
 
 // Every trade we build for, alphabetically.
 const INDUSTRY_OPTIONS = Object.values(INDUSTRY_PROFILES)
   .map((p) => ({ value: p.id, label: p.label }))
   .sort((a, b) => a.label.localeCompare(b.label));
 
-type Step = "search" | "details" | "building";
+type Step = "search" | "details" | "manual" | "building";
+
+const INPUT = "rounded-xl border-2 border-line bg-white px-4 py-3 text-lg font-normal focus:border-electric focus:outline-none";
 
 export function Generator() {
   const [step, setStep] = useState<Step>("search");
@@ -25,6 +27,8 @@ export function Generator() {
   const [email, setEmail] = useState("");
   const [industry, setIndustry] = useState<Industry | "">("");
   const [company, setCompany] = useState("");
+  // "Can't find your business?": details typed in by hand instead of from Google.
+  const [manual, setManual] = useState({ name: "", city: "", region: "", phone: "", website: "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const emailRef = useRef<HTMLInputElement>(null);
@@ -51,6 +55,7 @@ export function Generator() {
 
   useEffect(() => {
     if (step === "details") emailRef.current?.focus({ preventScroll: true });
+    if (step === "manual") document.getElementById("m-name")?.focus({ preventScroll: true });
     if (step !== "search") reveal();
   }, [step]);
 
@@ -85,6 +90,37 @@ export function Generator() {
     setIndustry(place.industry ?? "");
     setError(null);
     setStep("details");
+  }
+
+  function startManual() {
+    // Start from what they already typed: the name they searched and the city they searched in.
+    const where = (place || near || "").split(",").map((x) => x.trim());
+    setManual((m) => ({
+      ...m,
+      name: m.name || query.trim(),
+      city: m.city || (/^\d{5}$/.test(where[0] ?? "") ? "" : (where[0] ?? "")),
+      region: m.region || (where[1] ?? "").replace(/\s*\d{5}$/, ""),
+    }));
+    setPicked(null);
+    setError(null);
+    setStep("manual");
+  }
+
+  function buildManual(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setStep("building");
+    startTransition(async () => {
+      const [res] = await Promise.all([
+        createManualPreview({ ...manual, industry, email, company, startedAt: startedAt.current }),
+        new Promise((r) => setTimeout(r, 3200)),
+      ]);
+      if (!res.ok) {
+        setStep("manual");
+        return setError(res.error);
+      }
+      window.location.assign(res.data.url);
+    });
   }
 
   function build(e: React.FormEvent) {
@@ -206,7 +242,93 @@ export function Generator() {
               ))}
             </ul>
           )}
+          {results !== null && (
+            <p className="mt-4 text-[15px] text-muted">
+              {results.length > 0 ? "Not in the list? " : "Not on Google yet, or can't find it? "}
+              <button type="button" onClick={startManual} className="font-semibold text-electric underline underline-offset-4">
+                Enter your business details instead
+              </button>
+            </p>
+          )}
         </>
+      )}
+
+      {step === "manual" && (
+        <form onSubmit={buildManual} className="text-navy">
+          <p className="text-2xl font-extrabold">Tell us about your business</p>
+          <p className="mt-1 text-muted">We&apos;ll build your site from these details. You can add photos and more after.</p>
+
+          <label className="mt-6 grid gap-1.5 font-semibold">
+            Business name
+            <input id="m-name" required maxLength={80} autoComplete="organization" value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} className={INPUT} />
+          </label>
+
+          <label className="mt-5 grid gap-1.5 font-semibold">
+            What kind of business is it?
+            <select required value={industry} onChange={(e) => setIndustry(e.target.value as Industry)} className={INPUT}>
+              <option value="" disabled>
+                Choose one
+              </option>
+              {INDUSTRY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="mt-5 grid grid-cols-[2fr_1fr] gap-3">
+            <label className="grid gap-1.5 font-semibold">
+              City you work in
+              <input required maxLength={60} autoComplete="address-level2" value={manual.city} onChange={(e) => setManual({ ...manual, city: e.target.value })} className={INPUT} />
+            </label>
+            <label className="grid gap-1.5 font-semibold">
+              State
+              <input required maxLength={30} autoComplete="address-level1" placeholder="GA" value={manual.region} onChange={(e) => setManual({ ...manual, region: e.target.value })} className={INPUT} />
+            </label>
+          </div>
+
+          <label className="mt-5 grid gap-1.5 font-semibold">
+            Business phone
+            <input type="tel" maxLength={30} autoComplete="tel" placeholder="(555) 123-4567" value={manual.phone} onChange={(e) => setManual({ ...manual, phone: e.target.value })} className={INPUT} />
+            <span className="text-sm font-normal text-muted">Shown on your site so customers can call. Optional.</span>
+          </label>
+
+          <label className="mt-5 grid gap-1.5 font-semibold">
+            Current website, if you have one
+            <input inputMode="url" maxLength={200} autoComplete="url" placeholder="yourbusiness.com" value={manual.website} onChange={(e) => setManual({ ...manual, website: e.target.value })} className={INPUT} />
+            <span className="text-sm font-normal text-muted">We&apos;ll pull your services and logo from it. Optional.</span>
+          </label>
+
+          <label className="mt-5 grid gap-1.5 font-semibold">
+            Where should we send your site?
+            <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@yourbusiness.com" className={INPUT} />
+            <span className="text-sm font-normal text-muted">We email you the link so you can come back to it. No card needed.</span>
+          </label>
+
+          {/* honeypot */}
+          <input
+            type="text"
+            name="company"
+            tabIndex={-1}
+            autoComplete="off"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            className="absolute -left-[9999px] h-px w-px opacity-0"
+            aria-hidden="true"
+          />
+
+          {error && <p role="alert" className="mt-4 font-semibold text-warning">{error}</p>}
+
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="submit" className="rounded-xl bg-electric px-6 py-4 text-lg font-bold text-white hover:bg-electric-deep">
+              Build my site
+            </button>
+            <button type="button" onClick={() => setStep("search")} className="font-semibold text-muted underline underline-offset-4">
+              Back to search
+            </button>
+          </div>
+        </form>
       )}
 
       {step === "details" && picked && (
@@ -274,13 +396,15 @@ export function Generator() {
         </form>
       )}
 
-      {step === "building" && picked && <BuildSequence name={picked.name} />}
+      {step === "building" && (picked || manual.name) && <BuildSequence name={picked?.name ?? manual.name} fromGoogle={Boolean(picked)} />}
     </div>
   );
 }
 
-function BuildSequence({ name }: { name: string }) {
-  const steps = [`Found ${name} on Google`, "Pulled in your reviews and hours", "Matched a design to your trade", "Publishing your preview"];
+function BuildSequence({ name, fromGoogle }: { name: string; fromGoogle: boolean }) {
+  const steps = fromGoogle
+    ? [`Found ${name} on Google`, "Pulled in your reviews and hours", "Matched a design to your trade", "Publishing your preview"]
+    : [`Set up ${name}`, "Matched a design to your trade", "Wrote your services", "Publishing your preview"];
   const [done, setDone] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setDone((d) => Math.min(d + 1, steps.length)), 750);

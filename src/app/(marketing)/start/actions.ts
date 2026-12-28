@@ -12,6 +12,7 @@ import { claimUrl, previewUrl } from "@/lib/urls";
 import { previewBuiltEmail, sendEmail } from "@/lib/email";
 import { notifyTeam } from "@/lib/admin";
 import { checkSpam } from "@/lib/spam";
+import { cleanBusinessName } from "@/lib/business-name";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -103,21 +104,91 @@ export async function createPreview(input: unknown): Promise<Result<{ slug: stri
     await recordLead({ email, slug, placeId: place.placeId });
     // Service pages take a while to write, so they're filled in after the visitor sees the preview.
     if (!isDemo) after(() => fillServicePages(slug).catch((err) => console.error("service pages:", err)));
-    // Email the owner their link, and tell the team, without making the visitor wait.
-    after(async () => {
-      const sent = await sendEmail(previewBuiltEmail({ to: email, business: business.name, previewUrl: previewUrl(slug), claimUrl: claimUrl(slug) }));
-      if (!sent) console.error("createPreview: preview email not sent for", slug);
-      const site = await getSiteBySlug(slug).catch(() => null);
-      await notifyTeam({
-        kind: "info",
-        title: `New preview: ${business.name}`,
-        lines: [`${business.name} built a preview on mysitezero.com.`, `Email: ${email}`, `Preview: ${previewUrl(slug)}`, sent ? "We emailed them the link." : "The preview email failed to send."],
-        site: site ? { id: site.id, slug } : null,
-      }).catch((err) => console.error("notifyTeam:", err));
-    });
+    afterPreviewBuilt({ slug, business: business.name, email });
     return { ok: true, data: { slug, url: previewUrl(slug) } };
   } catch (err) {
     console.error("createPreview:", err);
+    return { ok: false, error: "Something went wrong building your site. Try again in a minute." };
+  }
+}
+
+/** Emails the owner their link and tells the team, after the response so the visitor doesn't wait. */
+function afterPreviewBuilt(o: { slug: string; business: string; email: string; note?: string }) {
+  after(async () => {
+    const sent = await sendEmail(previewBuiltEmail({ to: o.email, business: o.business, previewUrl: previewUrl(o.slug), claimUrl: claimUrl(o.slug) }));
+    if (!sent) console.error("preview email not sent for", o.slug);
+    const site = await getSiteBySlug(o.slug).catch(() => null);
+    await notifyTeam({
+      kind: "info",
+      title: `New preview: ${o.business}`,
+      lines: [
+        `${o.business} built a preview on mysitezero.com.`,
+        ...(o.note ? [o.note] : []),
+        `Email: ${o.email}`,
+        `Preview: ${previewUrl(o.slug)}`,
+        sent ? "We emailed them the link." : "The preview email failed to send.",
+      ],
+      site: site ? { id: site.id, slug: o.slug } : null,
+    }).catch((err) => console.error("notifyTeam:", err));
+  });
+}
+
+const ManualInput = z.object({
+  name: z.string().trim().min(2, "Enter your business name.").max(80),
+  industry: z.enum(INDUSTRIES, { message: "Choose the closest match for your business." }),
+  city: z.string().trim().min(2, "Enter the city you work in.").max(60),
+  region: z.string().trim().min(2, "Enter your state.").max(30),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .refine((v) => !v || v.replace(/\D/g, "").length >= 10, "Enter a 10-digit phone number, or leave it blank.")
+    .optional(),
+  website: z.string().trim().max(200).optional(),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(200),
+  company: z.string().max(200).optional(),
+  startedAt: z.number().optional(),
+});
+
+/** Builds a preview for a business that isn't on Google (or that the owner couldn't find there). */
+export async function createManualPreview(input: unknown): Promise<Result<{ slug: string; url: string }>> {
+  const parsed = ManualInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
+  const d = parsed.data;
+  const spam = await checkSpam({ form: "builder", honeypot: d.company, startedAt: d.startedAt, plain: [d.name, d.city] });
+  if (!spam.ok) return { ok: false, error: spam.userMessage ?? "We couldn't build that site. Try again in a minute." };
+
+  try {
+    const digits = (d.phone ?? "").replace(/\D/g, "").slice(-10);
+    const phone = digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : undefined;
+    let website: string | undefined;
+    if (d.website) {
+      try {
+        const u = new URL(/^https?:\/\//i.test(d.website) ? d.website : `https://${d.website}`);
+        if (u.hostname.includes(".")) website = u.toString();
+      } catch {
+        website = undefined;
+      }
+    }
+    const business = {
+      name: cleanBusinessName(d.name),
+      city: d.city,
+      region: d.region.length === 2 ? d.region.toUpperCase() : d.region,
+      phone,
+      website,
+      reviews: [],
+    };
+    const found = website ? await withDeadline(researchBusiness({ website, business, industry: d.industry, key: `manual:${business.name}:${business.city}` }), 40_000) : null;
+    const content: SiteContent | undefined = found ? researchedContent(found, business.city) : undefined;
+    const withLogo = found?.logo ? { ...business, logo: found.logo } : business;
+
+    const slug = await createPreviewSite({ placeId: null, industry: d.industry, business: withLogo, content, ownerEmail: d.email, source: "inbound" });
+    await recordLead({ email: d.email, slug, placeId: null });
+    after(() => fillServicePages(slug).catch((err) => console.error("service pages:", err)));
+    afterPreviewBuilt({ slug, business: business.name, email: d.email, note: "Entered by hand: not found on Google. They may need help setting up a Google Business Profile." });
+    return { ok: true, data: { slug, url: previewUrl(slug) } };
+  } catch (err) {
+    console.error("createManualPreview:", err);
     return { ok: false, error: "Something went wrong building your site. Try again in a minute." };
   }
 }
