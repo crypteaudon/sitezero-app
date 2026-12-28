@@ -29,6 +29,11 @@ export function Generator() {
   const [pending, startTransition] = useTransition();
   const emailRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  // When the form appeared, for the spam timing check (set once on mount).
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
 
   /** Scrolls so the whole form sits below the sticky header, if any of it is out of view. */
   function reveal() {
@@ -90,7 +95,7 @@ export function Generator() {
     startTransition(async () => {
       // Let the build sequence play for at least a few seconds so each step is readable.
       const [res] = await Promise.all([
-        createPreview({ placeId: picked.placeId, email, industry, company, area: place || near || "" }),
+        createPreview({ placeId: picked.placeId, email, industry, company, area: place || near || "", startedAt: startedAt.current }),
         new Promise((r) => setTimeout(r, 3200)),
       ]);
       if (!res.ok) {

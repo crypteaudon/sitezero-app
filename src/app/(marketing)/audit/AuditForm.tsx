@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { FormTimer } from "../_components/FormTimer";
 import { requestAudit, type FormState } from "../contact/actions";
 
 const field =
@@ -19,6 +20,7 @@ export function AuditForm() {
 
   return (
     <form action={action} className="grid gap-4">
+      <FormTimer />
       <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
       <label className="grid gap-1.5 font-semibold">
         Your website

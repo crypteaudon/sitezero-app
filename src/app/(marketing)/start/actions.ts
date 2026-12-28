@@ -11,6 +11,7 @@ import { INDUSTRIES, type SiteContent } from "@/lib/types";
 import { claimUrl, previewUrl } from "@/lib/urls";
 import { previewBuiltEmail, sendEmail } from "@/lib/email";
 import { notifyTeam } from "@/lib/admin";
+import { checkSpam } from "@/lib/spam";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -61,13 +62,17 @@ const CreateInput = z.object({
   // that list only a service area and so have no address on Google.
   area: z.string().max(80).optional(),
   // Honeypot: real people never see or fill this field.
-  company: z.string().max(0).optional().or(z.literal("")),
+  company: z.string().max(200).optional(),
+  // When the form appeared (epoch ms), for the spam timing check.
+  startedAt: z.number().optional(),
 });
 
 export async function createPreview(input: unknown): Promise<Result<{ slug: string; url: string }>> {
   const parsed = CreateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   const { placeId, email, industry, area } = parsed.data;
+  const spam = await checkSpam({ form: "builder", honeypot: parsed.data.company, startedAt: parsed.data.startedAt });
+  if (!spam.ok) return { ok: false, error: spam.userMessage ?? "We couldn't build that site. Try again in a minute." };
 
   try {
     const place = await getPlaceDetails(placeId);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { FormTimer } from "./FormTimer";
 import { TOPICS } from "@/lib/marketing";
 import { sendContact, type FormState } from "../contact/actions";
 
@@ -20,6 +21,7 @@ export function ContactForm({ defaultTopic = "question", compact = false, source
 
   return (
     <form action={action} className="grid gap-4">
+      <FormTimer />
       <input type="hidden" name="source" value={source} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
       <div className={compact ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>

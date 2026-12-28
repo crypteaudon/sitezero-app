@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { saveAuditRequest, saveContactMessage } from "@/lib/inbox";
 import { TOPICS } from "@/lib/marketing";
+import { checkSpam } from "@/lib/spam";
 
 export interface FormState {
   status: "idle" | "sent" | "error";
@@ -17,13 +18,14 @@ const Contact = z.object({
   topic: z.enum(Object.keys(TOPICS) as [keyof typeof TOPICS, ...(keyof typeof TOPICS)[]]).default("question"),
   message: z.string().trim().min(5, "Add a short message.").max(5000),
   source: z.enum(["contact", "chat"]).default("contact"),
-  website: z.string().max(0).optional().or(z.literal("")), // honeypot
 });
 
 export async function sendContact(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = Contact.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   const { name, email, business, topic, message, source } = parsed.data;
+  const spam = await checkSpam({ form: source, honeypot: form.get("website"), startedAt: form.get("_t"), plain: [name, business], text: message });
+  if (!spam.ok) return spam.userMessage ? { status: "error", message: spam.userMessage } : { status: "sent", message: "Thanks, your message is in. We'll reply by email." };
   try {
     await saveContactMessage({ name, email, message, source, topic: TOPICS[topic], business: business || undefined });
     return { status: "sent", message: "Thanks, your message is in. We'll reply by email." };
@@ -48,12 +50,13 @@ const Audit = z.object({
       }
     }, "Enter a website address like yourbusiness.com."),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(200),
-  company: z.string().max(0).optional().or(z.literal("")), // honeypot
 });
 
 export async function requestAudit(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = Audit.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the form and try again." };
+  const spam = await checkSpam({ form: "audit", honeypot: form.get("company"), startedAt: form.get("_t") });
+  if (!spam.ok) return spam.userMessage ? { status: "error", message: spam.userMessage } : { status: "sent", message: "Got it. We'll review your site and email your audit." };
   try {
     await saveAuditRequest({ website: parsed.data.website, email: parsed.data.email });
     return { status: "sent", message: "Got it. We'll review your site and email your audit." };

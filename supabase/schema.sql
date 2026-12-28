@@ -134,3 +134,14 @@ alter table public.claim_intents
   add column if not exists discount_amount numeric(10,2),
   add column if not exists amount_total numeric(10,2);
 create index if not exists claim_intents_discount_code_idx on public.claim_intents (discount_code) where discount_code is not null;
+
+-- Spam protection: one row per public form submission (hashed IP only), for rate limits and a record of what was blocked.
+create table if not exists public.form_hits (
+  id bigint generated always as identity primary key,
+  form text not null,
+  ip_hash text not null,
+  blocked text,
+  created_at timestamptz not null default now()
+);
+create index if not exists form_hits_lookup_idx on public.form_hits (form, ip_hash, created_at desc);
+alter table public.form_hits enable row level security;
