@@ -6,6 +6,17 @@ import { btn } from "./ui";
 
 type Draft = Record<string, unknown>;
 
+/** Opens the reloaded preview at the section being edited (the page streams in, so a #hash alone doesn't land). */
+function scrollPreview(frame: HTMLIFrameElement, anchor: string) {
+  if (!anchor) return;
+  const go = (tries: number) => {
+    const el = frame.contentDocument?.getElementById(anchor);
+    if (el) el.scrollIntoView({ block: "start" });
+    else if (tries > 0) setTimeout(() => go(tries - 1), 150);
+  };
+  go(10);
+}
+
 /** Where on the page an edit shows, so the preview opens there: "top", "services", "faq-title"… */
 type Anchor = string;
 
@@ -89,12 +100,13 @@ export function LivePreview({ children, siteUrl }: { children: ReactNode; siteUr
                   <iframe
                     key={`d-${version}`}
                     title="Your site on a computer"
-                    src={`/edit-preview?v=${version}${anchor ? `#${anchor}` : ""}`}
+                    src={`/edit-preview?v=${version}`}
+                    onLoad={(e) => scrollPreview(e.currentTarget, anchor)}
                     className="absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 border-0"
                   />
                 </div>
               ) : (
-                <iframe key={`p-${version}`} title="Your site on a phone" src={`/edit-preview?v=${version}${anchor ? `#${anchor}` : ""}`} className="h-full w-full rounded-[22px] border-4 border-navy bg-white" />
+                <iframe key={`p-${version}`} title="Your site on a phone" src={`/edit-preview?v=${version}`} onLoad={(e) => scrollPreview(e.currentTarget, anchor)} className="h-full w-full rounded-[22px] border-4 border-navy bg-white" />
               )}
             </div>
           </div>
