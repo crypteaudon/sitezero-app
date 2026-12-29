@@ -96,11 +96,14 @@ export async function createEmbeddedCheckout(opts: {
       },
     });
   }
+  // The SiteZero app names the new account after the Stripe customer, so give Stripe the
+  // business name up front (otherwise it's the cardholder's name, or "null" on a $0 checkout).
+  const customer = await customerFor(opts.email, opts.businessName, opts.slug);
   const session = await stripe().checkout.sessions.create({
     ui_mode: "embedded_page",
     mode: "subscription",
     line_items: lineItems,
-    customer_email: opts.email,
+    ...(customer ? { customer, customer_update: { name: "never" as const } } : { customer_email: opts.email }),
     client_reference_id: opts.claimId,
     return_url: opts.returnUrl,
     metadata: { site: opts.slug, claim: opts.claimId, plan: opts.plan },
@@ -110,6 +113,22 @@ export async function createEmbeddedCheckout(opts: {
   });
   if (!session.client_secret) throw new Error("Stripe returned no client secret");
   return { id: session.id, clientSecret: session.client_secret };
+}
+
+/** The Stripe customer for this email, named after the business. Null if Stripe won't allow it. */
+async function customerFor(email: string, businessName: string, slug: string): Promise<string | null> {
+  try {
+    const s = stripe();
+    const found = (await s.customers.list({ email, limit: 1 })).data[0];
+    if (found) {
+      if (found.name !== businessName) await s.customers.update(found.id, { name: businessName, metadata: { site: slug } });
+      return found.id;
+    }
+    return (await s.customers.create({ email, name: businessName, metadata: { site: slug } })).id;
+  } catch (err) {
+    console.error("stripe customer:", err);
+    return null;
+  }
 }
 
 /** Whether a checkout session finished paying (for the page buyers return to). */
