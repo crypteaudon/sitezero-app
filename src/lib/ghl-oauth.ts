@@ -59,7 +59,8 @@ export async function exchangeCode(code: string, redirectUri: string): Promise<{
 }
 
 /** A valid agency token, refreshed when it's about to expire. */
-async function companyToken(): Promise<{ token: string; companyId: string } | null> {
+export async function companyToken(): Promise<{ token: string; companyId: string } | null> {
+  if (!hasGhlOauth()) return null;
   const { data } = await db().from("ghl_oauth").select("company_id,access_token,refresh_token,expires_at").order("updated_at", { ascending: false }).limit(1).maybeSingle();
   if (!data) return null;
   if (new Date(data.expires_at).getTime() > Date.now()) return { token: data.access_token, companyId: data.company_id };
