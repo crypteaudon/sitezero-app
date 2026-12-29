@@ -143,6 +143,36 @@ export function domainConnectedEmail(o: { to: string; business: string; domain: 
   };
 }
 
+/** A new request from the owner's website form. Phone first: most owners call back from the truck. */
+export function leadEmail(o: { to: string; business: string; lead: { name: string; phone: string; service?: string | null; budget?: string | null; message?: string | null }; leadsUrl: string | null }): Email {
+  const l = o.lead;
+  const tel = l.phone.replace(/[^\d+]/g, "");
+  const rows: [string, string][] = [["Name", esc(l.name)], ["Phone", `<a href="tel:${esc(tel)}" style="color:#2563FF;">${esc(l.phone)}</a>`]];
+  if (l.service) rows.push(["Needs", esc(l.service)]);
+  if (l.budget) rows.push(["Budget", esc(l.budget)]);
+  if (l.message) rows.push(["Details", esc(l.message).replace(/\n/g, "<br>")]);
+  const table =
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:4px 0 18px;border-collapse:collapse;">` +
+    rows.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;font-size:15px;color:#5B6478;vertical-align:top;width:90px;">${k}</td><td style="padding:8px 0;font-size:16px;color:#0B1B3F;">${v}</td></tr>`).join("") +
+    `</table>`;
+  const body =
+    h1(`New request from ${l.name}`) +
+    p(`Someone just asked for help through ${esc(o.business)}'s website. Calling back quickly wins most jobs.`) +
+    table +
+    button(`Call ${l.name}`, `tel:${tel}`) +
+    (o.leadsUrl ? p(`<a href="${esc(o.leadsUrl)}" style="color:#2563FF;">See all your requests</a>`) : "") +
+    p(`<span style="font-size:14px;color:#5B6478;">Replies to this email come to SiteZero, not to ${esc(l.name)}. Call or text them at ${esc(l.phone)}.</span>`);
+  const text = [`New request from ${l.name} through ${o.business}'s website.`, ``, `Phone: ${l.phone}`, l.service ? `Needs: ${l.service}` : "", l.budget ? `Budget: ${l.budget}` : "", l.message ? `Details: ${l.message}` : "", o.leadsUrl ? `\nAll your requests: ${o.leadsUrl}` : ""].filter((x) => x !== "").join("\n");
+  return {
+    to: o.to,
+    name: o.business,
+    tags: ["sitezero-customer"],
+    subject: `New request: ${l.name}${l.service ? ` (${l.service})` : ""}`,
+    html: layout({ preheader: `${l.name} · ${l.phone}`, body }),
+    text,
+  };
+}
+
 /** Sent right after someone builds their own preview on mysitezero.com. */
 export function previewBuiltEmail(o: { to: string; business: string; previewUrl: string; claimUrl: string }): Email {
   const body =

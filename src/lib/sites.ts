@@ -159,6 +159,22 @@ export async function getOwnerEmail(id: string): Promise<string | null> {
   return row?.owner_email ?? null;
 }
 
+/** Keeps a site's plan and live/ended state in step with its Stripe subscription. */
+export async function setSitePlanStatus(id: string, plan: PlanId, status: SiteStatus): Promise<void> {
+  const row = await findRow("id", id);
+  if (!row || (row.plan === plan && row.status === status)) return;
+  await saveRow({ ...row, plan, status });
+  revalidateTag(siteTag(row.slug), { expire: 0 });
+  if (row.custom_domain) revalidateTag(`domain:${row.custom_domain}`, { expire: 0 });
+}
+
+/** Every site that has been claimed (live or ended), for the daily billing check. */
+export async function claimedSites(): Promise<Site[]> {
+  if (!hasSupabase()) return [];
+  const { data } = await db().from("sites").select(COLUMNS).in("status", ["active", "cancelled"]).neq("source", "demo");
+  return ((data ?? []) as SiteRow[]).map(toSite);
+}
+
 /** Live sites with their own domain that we haven't seen connected yet. */
 export async function sitesAwaitingDomain(): Promise<Site[]> {
   const { data } = await db().from("sites").select(COLUMNS).eq("status", "active").not("custom_domain", "is", null).limit(200);

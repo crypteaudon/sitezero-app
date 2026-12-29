@@ -86,6 +86,7 @@ export function HeroQuote({ m, copy, title, className = "" }: { m: SiteModel; co
       <p className="display text-2xl leading-tight">{title ?? copy?.cta ?? "Request service"}</p>
       <p className="mb-5 mt-1 text-[15px] text-[var(--c-muted)]">Leave your number and we&apos;ll call you back.</p>
       <RequestForm
+        siteSlug={m.slug}
         compact
         submitLabel="Call me back"
         businessName={m.name}

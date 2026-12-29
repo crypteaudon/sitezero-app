@@ -462,6 +462,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
           <p className="display text-2xl">Request service</p>
           <p className="mb-6 mt-1 text-[var(--c-muted)]">We&apos;ll get back to you to set up a time.</p>
           <RequestForm
+            siteSlug={m.slug}
             businessName={m.name}
             phone={m.phone}
             isPreview={m.isPreview}

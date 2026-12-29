@@ -6,8 +6,8 @@ import type { PlanId } from "./types";
 /**
  * Stripe, for the checkout form embedded on our claim page.
  *
- * STRIPE_SECRET_KEY is a restricted key (Checkout Sessions + Customers write; Prices, Products,
- * Payment Links, Subscriptions read). The prices are the ones GoHighLevel's SaaS Configurator
+ * STRIPE_SECRET_KEY is a restricted key (Checkout Sessions, Customers, Coupons, Promotion codes and
+ * Customer portal write; Prices, Products, Payment Links, Subscriptions read). The prices are the ones GoHighLevel's SaaS Configurator
  * created: buying one makes GoHighLevel create the customer's account, exactly as its own
  * sale link does.
  */
@@ -67,6 +67,20 @@ export async function planProductIds(): Promise<string[]> {
     }
   }
   return [...ids];
+}
+
+/** Which plan a Stripe price belongs to (monthly or yearly), or null for anything else. */
+export async function planForPrice(priceId: string): Promise<PlanId | null> {
+  for (const plan of ["site", "leads", "ai"] as PlanId[]) {
+    for (const period of ["monthly", "yearly"] as BillingPeriod[]) {
+      try {
+        if ((await planPrice(plan, period)) === priceId) return plan;
+      } catch {
+        // That plan has no price for this period; keep looking.
+      }
+    }
+  }
+  return null;
 }
 
 /** Starts an embedded checkout and returns the session id and the client secret for the form. */

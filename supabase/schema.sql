@@ -145,3 +145,20 @@ create table if not exists public.form_hits (
 );
 create index if not exists form_hits_lookup_idx on public.form_hits (form, ip_hash, created_at desc);
 alter table public.form_hits enable row level security;
+
+-- Requests sent through a live customer website's form (shown on the owner's Leads page).
+create table if not exists public.site_leads (
+  id uuid primary key default gen_random_uuid(),
+  site_id uuid not null references public.sites(id) on delete cascade,
+  name text not null,
+  phone text not null,
+  service text,
+  budget text,
+  message text,
+  page text,
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  emailed boolean not null default false
+);
+create index if not exists site_leads_site_created on public.site_leads (site_id, created_at desc);
+alter table public.site_leads enable row level security;

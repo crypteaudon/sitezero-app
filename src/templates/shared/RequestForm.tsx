@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { submitLead } from "@/lib/lead-actions";
 import { BUDGET_UNSURE } from "../budgets";
 
 interface Props {
+  /** The site's slug: a live site's requests go to the owner's Leads page and email. */
+  siteSlug: string;
   businessName: string;
   phone?: string;
   isPreview: boolean;
@@ -19,10 +22,15 @@ interface Props {
 
 /**
  * Service request form. On a preview it doesn't send anything: it explains that the form
- * goes live once the owner claims the site. Live sites will use the GoHighLevel form instead.
+ * goes live once the owner claims the site. On a live site the request is saved for the owner's
+ * Leads page and emailed to them.
  */
-export function RequestForm({ businessName, phone, isPreview, services, classes, compact = false, submitLabel = "Request service", budgets }: Props) {
+export function RequestForm({ siteSlug, businessName, phone, isPreview, services, classes, compact = false, submitLabel = "Request service", budgets }: Props) {
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // When the form appeared: requests sent faster than a person could type are dropped as spam.
+  const [startedAt] = useState(() => Date.now());
 
   if (sent) {
     return (
@@ -41,9 +49,27 @@ export function RequestForm({ businessName, phone, isPreview, services, classes,
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        setSent(true);
+        if (isPreview) {
+          setSent(true);
+          return;
+        }
+        setSending(true);
+        setError(null);
+        const data = new FormData(e.currentTarget);
+        data.set("site", siteSlug);
+        data.set("_t", String(startedAt));
+        data.set("page", window.location.pathname);
+        try {
+          const res = await submitLead(data);
+          if (res.ok) setSent(true);
+          else setError(res.message);
+        } catch {
+          setError("Something went wrong sending your request. Please call instead.");
+        } finally {
+          setSending(false);
+        }
       }}
       className={compact ? "grid gap-3" : "grid gap-4"}
     >
@@ -87,8 +113,16 @@ export function RequestForm({ businessName, phone, isPreview, services, classes,
           <textarea name="message" rows={3} className={classes.field} />
         </label>
       )}
-      <button type="submit" className={classes.button}>
-        {submitLabel}
+      {/* Left empty by people; bots fill it in. */}
+      <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+      {error && (
+        <p role="alert" className={classes.note}>
+          {error}
+          {phone ? ` ${phone}` : ""}
+        </p>
+      )}
+      <button type="submit" disabled={sending} className={classes.button}>
+        {sending ? "Sending…" : submitLabel}
       </button>
     </form>
   );

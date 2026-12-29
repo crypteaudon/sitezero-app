@@ -1,8 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { pausable, PLANS, SCREENER, TEXTING_PLANS, WINTER_PAUSE } from "@/lib/plans";
-import { getOwnerEmail } from "@/lib/sites";
+import { syncSiteBilling } from "@/lib/billing";
+import { getOwnerEmail, getSiteForDashboard } from "@/lib/sites";
 import { TextingSetup } from "../_components/TextingSetup";
+import { BillingButton } from "../_components/BillingButton";
 import { ScreenerForm, WinterPauseForm } from "../_components/AddonForms";
 import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
@@ -20,9 +21,11 @@ export default function PlanPage(props: PageProps<"/dashboard/plan">) {
 async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
   const dash = await loadDashboard(searchParams);
   if (!dash) return <SignIn />;
-  const { site, embedded, session } = dash;
+  const { embedded, session } = dash;
+  // Pick up plan changes and cancellations made in the billing portal.
+  await syncSiteBilling(dash.site).catch((err) => console.error("billing sync:", err));
+  const site = (await getSiteForDashboard(dash.site.id)) ?? dash.site;
   const current = PLANS.find((p) => p.id === site.plan);
-  const inApp = session.via === "ghl";
   const texting = site.content.texting ?? (current && TEXTING_PLANS.includes(current.id) && site.status === "active" ? { status: "needs_info" as const } : null);
   const ownerEmail = texting ? await getOwnerEmail(site.id) : null;
 
@@ -37,16 +40,8 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
             {site.status === "active" ? <Badge tone="live">Active</Badge> : <Badge tone="warn">Ended</Badge>}
           </div>
           <p className="mt-2 text-muted">${current.monthly} a month. {current.summary}</p>
-          <p className="mt-4">
-            {inApp
-              ? "Your card, invoices and plan changes are under billing in the SiteZero app."
-              : "To change your card, see invoices or switch plans, chat with us and we'll take care of it."}
-          </p>
-          {!inApp && (
-            <Link href="/contact" className={`${btn.secondary} mt-5`}>
-              Chat with us
-            </Link>
-          )}
+          <p className="mt-4">Change your card, download invoices, switch plans or cancel. It opens Stripe, our secure payment provider, in a new tab.</p>
+          <BillingButton />
         </Card>
       )}
 

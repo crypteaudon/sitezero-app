@@ -7,6 +7,7 @@ import { hasServicePages } from "@/lib/features";
 import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
+import { billingPortalUrl } from "@/lib/billing";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
@@ -486,4 +487,19 @@ export async function submitTextingDetails(_prev: ActionState, form: FormData): 
   const fresh = await getSiteForDashboard(site.id);
   if (fresh) refresh(fresh);
   return { status: "saved", message: "Thanks. We'll submit it today; carriers usually approve within a few business days." };
+}
+
+/** A Stripe billing portal link for the signed-in owner, opened by the Manage billing button. */
+export async function openBilling(): Promise<{ url: string } | { error: string }> {
+  const session = await getSession();
+  if (!session) return { error: "Your session ended. Sign in again." };
+  const site = await getSiteForDashboard(session.siteId);
+  if (!site) return { error: "We couldn't find your site." };
+  try {
+    const url = await billingPortalUrl(site, `${APP_ORIGIN}/dashboard/plan?from=billing`);
+    return url ? { url } : { error: "We couldn't find your billing details. Chat with us and we'll sort it out." };
+  } catch (err) {
+    console.error("billing portal:", err);
+    return { error: "Billing didn't open. Try again in a minute, or chat with us." };
+  }
 }

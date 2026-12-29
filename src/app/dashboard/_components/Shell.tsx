@@ -4,10 +4,11 @@ import { dashHref } from "./ui";
 import type { Site } from "@/lib/types";
 import { PLANS } from "@/lib/plans";
 
-export type DashPage = "website" | "content" | "domain" | "visibility" | "plan";
+export type DashPage = "website" | "leads" | "content" | "domain" | "visibility" | "plan";
 
 const NAV: { id: DashPage; label: string; path: string; icon: ReactNode }[] = [
   { id: "website", label: "Website", path: "/dashboard", icon: <path d="M3 5h18v14H3zM3 9h18" /> },
+  { id: "leads", label: "Leads", path: "/dashboard/leads", icon: <path d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5" /> },
   { id: "content", label: "Content", path: "/dashboard/content", icon: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /> },
   { id: "domain", label: "Domain", path: "/dashboard/domain", icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /> },
   { id: "visibility", label: "Visibility", path: "/dashboard/visibility", icon: <path d="M3 3v18h18M7 15l4-4 3 3 5-6" /> },

@@ -14,9 +14,9 @@ import { db } from "./sites";
  * Only a one-way hash of the IP address is stored, never the address itself.
  */
 
-export type SpamForm = "contact" | "chat" | "audit" | "builder";
+export type SpamForm = "contact" | "chat" | "audit" | "builder" | "lead";
 
-const LIMITS: Record<SpamForm, number> = { contact: 5, chat: 10, audit: 5, builder: 12 };
+const LIMITS: Record<SpamForm, number> = { contact: 5, chat: 10, audit: 5, builder: 12, lead: 6 };
 const MIN_MS = 3000;
 const MAX_MS = 24 * 60 * 60 * 1000;
 const URL_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|top|info|biz|io|co|site|online|link|click)\b\/?)/gi;
