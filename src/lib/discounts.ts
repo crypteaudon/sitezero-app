@@ -96,7 +96,7 @@ export async function findActiveCode(code: string): Promise<{ id: string; code: 
     if (p.max_redemptions != null && p.times_redeemed >= p.max_redemptions) return null;
     const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
     if (coupon && !coupon.valid) return null;
-    const free = Boolean(coupon && coupon.percent_off === 100 && coupon.duration === "forever" && !coupon.applies_to?.products?.length);
+    const free = Boolean(coupon && coupon.percent_off === 100 && coupon.duration === "forever");
     return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount", free };
   } catch (err) {
     console.error("findActiveCode:", err);
