@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { condensed, sans } from "./fonts";
 import { buildModel } from "./shared/model";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
 // page, an inspection diagram of a roof, and services laid out as photo tiles.
@@ -117,7 +117,9 @@ export default function RoofingTemplate({ site }: { site: Site }) {
             return (
               <li key={s.title} data-reveal style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} className={`relative isolate flex min-h-72 flex-col justify-end overflow-hidden rounded-[10px] p-7 ${photo ? "text-white" : "bg-[var(--c-dark)] text-white"}`}>
                 {photo && <Img photo={photo} fill className="-z-10" overlay="linear-gradient(180deg, rgba(22,25,28,.1), rgba(22,25,28,.88))" labelPos="tl" />}
-                <p className="display text-3xl leading-none">{s.title}</p>
+                <p className="display text-3xl leading-none">
+                  <ServiceName s={s} stretch />
+                </p>
                 <p className="mt-3 text-white/80">{s.description}</p>
               </li>
             );

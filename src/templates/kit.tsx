@@ -498,6 +498,22 @@ export function Faq({ m, title = "Common questions" }: { m: SiteModel; title?: s
   );
 }
 
+/**
+ * A service's name, linked to its own page when the site has service pages. `stretch` makes the
+ * whole card around it clickable (the card needs `relative`).
+ */
+export function ServiceName({ s, stretch }: { s: { title: string; href?: string }; stretch?: boolean }) {
+  if (!s.href) return <>{s.title}</>;
+  return (
+    <a
+      href={s.href}
+      className={`underline decoration-current/30 decoration-2 underline-offset-[5px] transition-colors hover:decoration-current ${stretch ? "after:absolute after:inset-0 after:content-['']" : ""}`}
+    >
+      {s.title}
+    </a>
+  );
+}
+
 export function Footer({ m }: { m: SiteModel }) {
   const linked = m.services.filter((s) => s.href);
   return (

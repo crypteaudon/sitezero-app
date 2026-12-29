@@ -3,7 +3,7 @@ import type { Site } from "@/lib/types";
 import { sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Copper run": a full-bleed photo hero, then a copper supply line that runs through the
 // services list, with a fitting at each service like a run of pipe through the house.
@@ -85,7 +85,9 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0E9FD8]" />
                 </span>
                 <div className="play-pop" style={{ "--d": `${300 + i * 220}ms` } as CSSProperties}>
-                  <p className="display text-2xl">{s.title}</p>
+                  <p className="display text-2xl">
+                    <ServiceName s={s} />
+                  </p>
                   <p className="mt-1.5 max-w-lg text-lg text-[var(--c-muted)]">{s.description}</p>
                 </div>
               </li>

@@ -3,7 +3,7 @@ import type { Site } from "@/lib/types";
 import { sans } from "./fonts";
 import { buildModel } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Panel": services sit in a breaker panel, each one a labeled circuit with its switch on.
 // Safety yellow is used only where it means "act here".
@@ -25,9 +25,9 @@ export const theme: Theme = {
   radius: "16px",
 };
 
-function Circuit({ n, title, description }: { n: number; title: string; description: string }) {
+function Circuit({ n, s }: { n: number; s: { title: string; description: string; href?: string } }) {
   return (
-    <li className="flex gap-4 rounded-[12px] bg-white p-5 shadow-[inset_0_0_0_1px_#E3E3DC]" style={{ "--d": `${200 + n * 160}ms` } as CSSProperties}>
+    <li className="relative flex gap-4 rounded-[12px] bg-white p-5 shadow-[inset_0_0_0_1px_#E3E3DC]" style={{ "--d": `${200 + n * 160}ms` } as CSSProperties}>
       <div className="flex shrink-0 flex-col items-center gap-2">
         {/* breaker switch, on */}
         <span aria-hidden="true" className="flex h-14 w-8 flex-col justify-start rounded-[8px] bg-[#121212] p-1">
@@ -36,8 +36,10 @@ function Circuit({ n, title, description }: { n: number; title: string; descript
         <span className="text-xs font-semibold tabular-nums text-[#5E5E58]">{String(n).padStart(2, "0")}</span>
       </div>
       <div>
-        <p className="text-lg font-bold">{title}</p>
-        <p className="mt-1 text-[15px] leading-relaxed text-[#5E5E58]">{description}</p>
+        <p className="text-lg font-bold">
+          <ServiceName s={s} stretch />
+        </p>
+        <p className="mt-1 text-[15px] leading-relaxed text-[#5E5E58]">{s.description}</p>
       </div>
     </li>
   );
@@ -79,7 +81,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
           <div data-reveal className="mt-12 rounded-[24px] bg-gradient-to-b from-[#D9DAD4] to-[#C3C4BD] p-3 shadow-[inset_0_2px_0_rgba(255,255,255,.7)] md:p-5">
             <ol className="grid gap-3 text-[#121212] md:grid-cols-2">
               {m.services.map((s, i) => (
-                <Circuit key={s.title} n={i + 1} title={s.title} description={s.description} />
+                <Circuit key={s.title} n={i + 1} s={s} />
               ))}
             </ol>
           </div>

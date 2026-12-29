@@ -3,7 +3,7 @@ import type { Site } from "@/lib/types";
 import { sans, serif } from "./fonts";
 import { buildModel } from "./shared/model";
 import { SPECIMENS } from "./shared/specimens";
-import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
+import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Field guide": pests are shown as specimen plates so a homeowner can point at what they
 // found. An editorial serif for headlines, a calm home-and-garden palette around it.
@@ -87,7 +87,9 @@ export default function PestControlTemplate({ site }: { site: Site }) {
         <dl className="grid content-start gap-x-10 sm:grid-cols-2" data-reveal="fade">
           {m.services.map((s) => (
             <div key={s.title} className="border-t border-[var(--c-line)] py-6">
-              <dt className="display text-2xl">{s.title}</dt>
+              <dt className="display text-2xl">
+                <ServiceName s={s} />
+              </dt>
               <dd className="mt-2 text-[17px] leading-relaxed text-[var(--c-muted)]">{s.description}</dd>
             </div>
           ))}

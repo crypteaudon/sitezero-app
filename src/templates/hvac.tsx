@@ -15,6 +15,7 @@ import {
   Img,
   Reviews,
   SectionTitle,
+  ServiceName,
   Shell,
   Steps,
   TrustStrip,
@@ -120,8 +121,10 @@ export default function HvacTemplate({ site }: { site: Site }) {
                 </h3>
                 <ul className="mt-6 divide-y divide-black/10">
                   {col.items.map((s) => (
-                    <li key={s.title} className="py-5">
-                      <p className="text-lg font-bold">{s.title}</p>
+                    <li key={s.title} className="relative py-5">
+                      <p className="text-lg font-bold">
+                        <ServiceName s={s} stretch />
+                      </p>
                       <p className="mt-1 text-[var(--c-muted)]">{s.description}</p>
                     </li>
                   ))}
