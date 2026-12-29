@@ -69,6 +69,20 @@ export async function planProductIds(): Promise<string[]> {
   return [...ids];
 }
 
+/** Each plan's Stripe product (monthly and yearly prices share it). */
+export async function planProducts(): Promise<Partial<Record<PlanId, string>>> {
+  const out: Partial<Record<PlanId, string>> = {};
+  for (const plan of ["site", "leads", "ai"] as PlanId[]) {
+    try {
+      const price = await stripe().prices.retrieve(await planPrice(plan, "monthly"));
+      out[plan] = typeof price.product === "string" ? price.product : price.product.id;
+    } catch (err) {
+      console.error(`plan product ${plan}:`, err);
+    }
+  }
+  return out;
+}
+
 /** Which plan a Stripe price belongs to (monthly or yearly), or null for anything else. */
 export async function planForPrice(priceId: string): Promise<PlanId | null> {
   for (const plan of ["site", "leads", "ai"] as PlanId[]) {

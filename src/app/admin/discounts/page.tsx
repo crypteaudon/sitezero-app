@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin";
-import { listCodes, listCodeUses } from "@/lib/discounts";
+import { listCodes, listCodeUses, plansLabel } from "@/lib/discounts";
+import { PLANS } from "@/lib/plans";
 import { createDiscountCode, toggleDiscountCode } from "../actions";
 import { ActionForm, Submit } from "../_components/ActionForm";
 import { AdminShell, PageTitle } from "../_components/AdminShell";
@@ -89,11 +90,21 @@ async function Discounts() {
                 <input name="expires" type="date" className={field} />
               </label>
             </div>
+            <fieldset className="grid gap-1.5 text-sm">
+              <legend className="mb-1 font-bold">Works on</legend>
+              {PLANS.map((pl) => (
+                <label key={pl.id} className="flex items-center gap-2">
+                  <input type="checkbox" name="plans" value={pl.id} defaultChecked className="h-4 w-4 accent-[#2563FF]" />
+                  {pl.name}
+                </label>
+              ))}
+              <span className={hint}>Untick plans the code shouldn&apos;t work on. Buyers on other plans are told which plans it&apos;s for.</span>
+            </fieldset>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="plansOnly" defaultChecked className="mt-0.5 h-4 w-4 accent-[#2563FF]" />
               <span>
                 <span className="font-bold">Plans only</span>
-                <span className="block text-muted">Doesn&apos;t discount the one-time done-for-you setup fee.</span>
+                <span className="block text-muted">Doesn&apos;t discount the one-time done-for-you setup fee. Codes for some plans never do.</span>
               </span>
             </label>
             <label className="flex items-start gap-2 text-sm">
@@ -122,7 +133,7 @@ async function Discounts() {
                     <span className="font-mono text-base font-bold">{c.code}</span>
                     <Pill tone={c.active ? "live" : "plain"}>{c.active ? "On" : "Off"}</Pill>
                     {c.firstTimeOnly && <Pill tone="plain">New customers</Pill>}
-                    {c.plansOnly && <Pill tone="plain">Plans only</Pill>}
+                    {c.plans ? <Pill tone="plain">{plansLabel(c.plans)}</Pill> : c.plansOnly && <Pill tone="plain">Plans only</Pill>}
                   </div>
                   <p className="text-sm">{c.label}</p>
                   <p className="text-xs text-muted">

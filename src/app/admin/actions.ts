@@ -5,7 +5,7 @@ import { refresh, revalidateTag } from "next/cache";
 import { adminLinkToken, endAdmin, getAdmin, isAdminEmail, logEvent } from "@/lib/admin";
 import { button, h1, layout, liveEmail, p, sendEmail } from "@/lib/email";
 import { finishDomainPurchase } from "@/lib/domain-purchase";
-import { createCode, normalizeCode, setCodeActive } from "@/lib/discounts";
+import { createCode, normalizeCode, plansLabel, setCodeActive } from "@/lib/discounts";
 import { stopOutreach } from "@/lib/outreach";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
@@ -216,6 +216,9 @@ export async function createDiscountCode(_prev: AdminActionState | null, form: F
   const expiresAt = expires ? new Date(`${expires}T23:59:59-05:00`) : undefined;
   if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() < Date.now())) return { ok: false, message: "Pick an end date in the future, or leave it blank." };
 
+  const plans = form.getAll("plans").map(String).filter(isPlanId);
+  if (!plans.length) return { ok: false, message: "Pick at least one plan the code works on." };
+
   const res = await createCode({
     code,
     kind,
@@ -223,12 +226,13 @@ export async function createDiscountCode(_prev: AdminActionState | null, form: F
     duration,
     months: duration === "repeating" ? months : undefined,
     plansOnly: form.get("plansOnly") === "on",
+    plans,
     maxRedemptions,
     expiresAt,
     firstTimeOnly: form.get("firstTime") === "on",
   });
   if (!res.ok) return { ok: false, message: res.error };
-  await logEvent({ kind: "discount", summary: `Created discount code ${code}: ${res.data.label}`, actor: admin });
+  await logEvent({ kind: "discount", summary: `Created discount code ${code}: ${res.data.label}${res.data.plans ? ` (${plansLabel(res.data.plans)})` : ""}`, actor: admin });
   refresh();
   return { ok: true, message: `${code} is ready: ${res.data.label}. Share mysitezero.com/?code=${code}` };
 }

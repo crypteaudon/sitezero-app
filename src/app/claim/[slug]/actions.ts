@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { checkoutUrl, type BillingPeriod } from "@/lib/checkout";
-import { CODE_COOKIE, findActiveCode, normalizeCode, saveClaimSession } from "@/lib/discounts";
+import { CODE_COOKIE, findActiveCode, normalizeCode, plansLabel, saveClaimSession } from "@/lib/discounts";
 import { isPlanId, PLANS } from "@/lib/plans";
 import { createEmbeddedCheckout, hasEmbeddedCheckout } from "@/lib/stripe";
 import { APP_ORIGIN } from "@/lib/urls";
@@ -56,6 +56,13 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
     if (!linkSource && raw && !entered) return { status: "error", codeError: "Codes are letters and numbers only.", message: "Check the discount code, or clear it to continue." };
     const typed = linkSource ? null : entered;
     if (typed && !promo) return { status: "error", codeError: `${typed} isn't a valid code, or it has expired.`, message: `${typed} isn't a valid code, or it has expired. Check it, or clear it to continue.` };
+    // A code for other plans: a typed code stops here with the plans it's for; a link code is skipped.
+    const wrongPlan = Boolean(promo?.plans && !promo.plans.includes(plan));
+    if (typed && wrongPlan && promo?.plans) {
+      const forPlans = plansLabel(promo.plans).replace(/ only$/, "");
+      return { status: "error", codeError: `${typed} works on ${forPlans} only.`, message: `${typed} works on ${forPlans} only. Pick that plan, or clear the code to continue.` };
+    }
+    const usable = wrongPlan ? null : promo;
     try {
       const { id: sessionId, clientSecret } = await createEmbeddedCheckout({
         plan,
@@ -66,8 +73,8 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
         businessName: site.business.name,
         setupFee,
         returnUrl: `${APP_ORIGIN}/claim/${slug}/welcome?session_id={CHECKOUT_SESSION_ID}`,
-        promotionCodeId: promo?.id ?? null,
-        freeForever: promo?.free ?? false,
+        promotionCodeId: usable?.id ?? null,
+        freeForever: usable?.free ?? false,
       });
       await saveClaimSession(id, sessionId);
       const price = period === "yearly" ? `$${(chosen.monthly * 10).toLocaleString("en-US")}/year` : `$${chosen.monthly}/month`;
@@ -75,7 +82,7 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
         status: "checkout",
         clientSecret,
         url: fallback,
-        summary: `${chosen.name} · ${price}${setupFee ? ` + $${setupFee} setup` : ""}${promo ? ` · Code ${promo.code}: ${promo.label}` : ""}`,
+        summary: `${chosen.name} · ${price}${setupFee ? ` + $${setupFee} setup` : ""}${usable ? ` · Code ${usable.code}: ${usable.label}` : ""}`,
       };
     } catch (err) {
       console.error("embedded checkout failed, using the Stripe page:", err);

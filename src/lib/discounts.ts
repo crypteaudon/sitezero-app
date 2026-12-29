@@ -2,7 +2,9 @@ import "server-only";
 import Stripe from "stripe";
 import { hasSupabase } from "./config";
 import { db } from "./sites";
-import { planProductIds, stripeClient } from "./stripe";
+import { planProductIds, planProducts, stripeClient } from "./stripe";
+import { PLANS } from "./plans";
+import type { PlanId } from "./types";
 
 /**
  * Discount codes. The codes themselves live in Stripe (a coupon plus a customer-facing promotion
@@ -45,7 +47,25 @@ export interface DiscountCode {
   expiresAt: string | null;
   firstTimeOnly: boolean;
   plansOnly: boolean;
+  /** Plans the code works on; null = every plan. */
+  plans: PlanId[] | null;
   createdAt: string;
+}
+
+const ALL_PLANS: PlanId[] = ["site", "leads", "ai"];
+
+/** The plans a coupon is limited to, or null when it works on every plan. */
+function couponPlans(coupon: Stripe.Coupon | null, products: Partial<Record<PlanId, string>>): PlanId[] | null {
+  const limited = coupon?.applies_to?.products ?? [];
+  if (!limited.length) return null;
+  const plans = ALL_PLANS.filter((p) => products[p] && limited.includes(products[p]!));
+  return plans.length && plans.length < ALL_PLANS.length ? plans : null;
+}
+
+/** "Site + Leads only", "Site or Site + AI only". */
+export function plansLabel(plans: PlanId[]): string {
+  const names = plans.map((p) => PLANS.find((x) => x.id === p)?.name ?? p);
+  return `${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : names[0]} only`;
 }
 
 /** "20% off for 3 months", "$50 off the first payment". */
@@ -56,7 +76,7 @@ export function describeCoupon(c: Pick<Stripe.Coupon, "percent_off" | "amount_of
   return `${off} the first payment`;
 }
 
-function toCode(p: Stripe.PromotionCode): DiscountCode {
+function toCode(p: Stripe.PromotionCode, products: Partial<Record<PlanId, string>> = {}): DiscountCode {
   const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
   return {
     id: p.id,
@@ -68,6 +88,7 @@ function toCode(p: Stripe.PromotionCode): DiscountCode {
     expiresAt: p.expires_at ? new Date(p.expires_at * 1000).toISOString() : null,
     firstTimeOnly: p.restrictions.first_time_transaction,
     plansOnly: Boolean(coupon?.applies_to?.products?.length),
+    plans: couponPlans(coupon, products),
     createdAt: new Date(p.created * 1000).toISOString(),
   };
 }
@@ -75,8 +96,9 @@ function toCode(p: Stripe.PromotionCode): DiscountCode {
 export async function listCodes(): Promise<StripeResult<DiscountCode[]>> {
   try {
     const out: DiscountCode[] = [];
-    for await (const p of stripeClient().promotionCodes.list({ limit: 100, expand: ["data.promotion.coupon"] })) {
-      out.push(toCode(p));
+    const products = await planProducts();
+    for await (const p of stripeClient().promotionCodes.list({ limit: 100, expand: ["data.promotion.coupon.applies_to"] })) {
+      out.push(toCode(p, products));
       if (out.length >= 300) break;
     }
     return { ok: true, data: out };
@@ -87,9 +109,9 @@ export async function listCodes(): Promise<StripeResult<DiscountCode[]>> {
 
 /** An active, unexpired code by its text, or null. Never throws. */
 /** `free`: 100% off every payment (comp and test codes), so checkout needs no card. */
-export async function findActiveCode(code: string): Promise<{ id: string; code: string; label: string; free: boolean } | null> {
+export async function findActiveCode(code: string): Promise<{ id: string; code: string; label: string; free: boolean; plans: PlanId[] | null } | null> {
   try {
-    const res = await stripeClient().promotionCodes.list({ code, active: true, limit: 1, expand: ["data.promotion.coupon"] });
+    const res = await stripeClient().promotionCodes.list({ code, active: true, limit: 1, expand: ["data.promotion.coupon.applies_to"] });
     const p = res.data[0];
     if (!p) return null;
     if (p.expires_at && p.expires_at * 1000 < Date.now()) return null;
@@ -97,7 +119,8 @@ export async function findActiveCode(code: string): Promise<{ id: string; code: 
     const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
     if (coupon && !coupon.valid) return null;
     const free = Boolean(coupon && coupon.percent_off === 100 && coupon.duration === "forever");
-    return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount", free };
+    const plans = coupon?.applies_to?.products?.length ? couponPlans(coupon, await planProducts()) : null;
+    return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount", free, plans };
   } catch (err) {
     console.error("findActiveCode:", err);
     return null;
@@ -111,6 +134,8 @@ export interface NewCode {
   duration: "once" | "repeating" | "forever";
   months?: number;
   plansOnly: boolean;
+  /** Limit the code to these plans (setup fee never included). Empty or all three: every plan. */
+  plans?: PlanId[];
   maxRedemptions?: number;
   expiresAt?: Date;
   firstTimeOnly: boolean;
@@ -120,8 +145,16 @@ export async function createCode(n: NewCode): Promise<StripeResult<DiscountCode>
   const s = stripeClient();
   let couponId: string | null = null;
   try {
-    const products = n.plansOnly ? await planProductIds() : [];
-    if (n.plansOnly && products.length === 0) return { ok: false, error: "Couldn't find the plan products in Stripe, so the code can't be limited to plans." };
+    const specific = n.plans?.length && n.plans.length < ALL_PLANS.length ? n.plans : null;
+    let products: string[] = [];
+    if (specific) {
+      const byPlan = await planProducts();
+      products = specific.map((p) => byPlan[p]).filter((x): x is string => Boolean(x));
+      if (products.length !== specific.length) return { ok: false, error: "Couldn't find those plans in Stripe, so the code can't be limited to them." };
+    } else if (n.plansOnly) {
+      products = await planProductIds();
+      if (products.length === 0) return { ok: false, error: "Couldn't find the plan products in Stripe, so the code can't be limited to plans." };
+    }
     const coupon = await s.coupons.create({
       name: n.code,
       ...(n.kind === "percent" ? { percent_off: n.value } : { amount_off: Math.round(n.value * 100), currency: "usd" }),
@@ -138,9 +171,9 @@ export async function createCode(n: NewCode): Promise<StripeResult<DiscountCode>
       ...(n.expiresAt ? { expires_at: Math.floor(n.expiresAt.getTime() / 1000) } : {}),
       ...(n.firstTimeOnly ? { restrictions: { first_time_transaction: true } } : {}),
       metadata: { source: "sitezero-admin" },
-      expand: ["promotion.coupon"],
+      expand: ["promotion.coupon.applies_to"],
     });
-    return { ok: true, data: toCode(promo) };
+    return { ok: true, data: toCode(promo, specific ? await planProducts() : {}) };
   } catch (err) {
     if (couponId) await s.coupons.del(couponId).catch(() => {});
     return fail(err);
