@@ -14,6 +14,8 @@ import { DesignPicker } from "./_components/DesignPicker";
 import { Badge, Card, PageHeader, Shell, btn } from "./_components/Shell";
 import { SignIn } from "./_components/SignIn";
 import { Welcome } from "./_components/Welcome";
+import { Overview } from "./_components/Overview";
+import { listSiteLeads } from "@/lib/site-leads";
 
 export default function WebsitePage(props: PageProps<"/dashboard">) {
   return (
@@ -49,6 +51,7 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const left = steps.filter((s) => !s.done).length;
   const live = site.status === "active";
   const design = siteTheme(site).colors;
+  const leads = live ? await listSiteLeads(site.id, 50) : [];
 
   return (
     <Shell site={site} embedded={embedded} active="website" owner={session.via === "owner"}>
@@ -59,6 +62,8 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
       </PageHeader>
 
       {live && !site.content.welcomedAt && <Welcome site={site} embedded={embedded} />}
+
+      {live && <Overview site={site} embedded={embedded} leads={leads} unread={leads.filter((l) => !l.readAt).length} />}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
