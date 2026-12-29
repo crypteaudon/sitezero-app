@@ -1,0 +1,118 @@
+/* SiteZero sign-in page (app.mysitezero.com). Every rule is scoped to .hl_login so the app inside is untouched. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap");
+
+.hl_login {
+  --sz-blue: #2563ff;
+  --sz-blue-dark: #1b4fd6;
+  --sz-navy: #0b1b3f;
+  --sz-muted: #4a5878;
+  --sz-sky: #f4f7ff;
+  min-height: 100vh;
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  color: var(--sz-navy);
+  background:
+    linear-gradient(180deg, var(--sz-navy) 0, #13306e 260px, var(--sz-sky) 260px) !important;
+}
+
+/* Header: white logo bar on the navy band */
+.hl_login .hl_login--header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-top: 28px !important;
+}
+.hl_login .hl_login--header img {
+  height: 38px !important;
+  width: auto !important;
+  max-height: none !important;
+  background: #fff;
+  padding: 9px 16px;
+  border-radius: 12px;
+  box-sizing: content-box;
+}
+.hl_login .language-label { color: rgba(255, 255, 255, 0.8) !important; font-weight: 500; }
+.hl_login #login-language-select {
+  border-radius: 10px !important;
+  border: 0 !important;
+  font-family: inherit !important;
+}
+
+/* Card */
+.hl_login .hl_login--body { background: transparent !important; }
+.hl_login .card {
+  border: 0 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 24px 60px -20px rgba(11, 27, 63, 0.35), 0 2px 6px rgba(11, 27, 63, 0.06) !important;
+  overflow: hidden;
+}
+.hl_login .card-body { padding: 44px 40px 36px !important; }
+
+/* Heading: "Sign in to SiteZero" */
+.hl_login .heading2 {
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+.hl_login .heading2::after {
+  content: "Sign in to SiteZero";
+  display: block;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-stretch: 112%;
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--sz-navy);
+}
+.hl_login .login-card-heading::after {
+  content: "Manage your website, leads and reviews.";
+  display: block;
+  margin-top: 10px;
+  font-size: 16px;
+  color: var(--sz-muted);
+}
+
+/* Fields */
+.hl_login label,
+.hl_login .form-group label { color: var(--sz-navy) !important; font-weight: 600 !important; font-family: inherit !important; }
+.hl_login .hl-text-input {
+  border-radius: 12px !important;
+  border: 1px solid #d5dcec !important;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+  color: var(--sz-navy) !important;
+  box-shadow: none !important;
+}
+.hl_login .hl-text-input:focus {
+  border-color: var(--sz-blue) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 255, 0.18) !important;
+  outline: none !important;
+}
+
+/* Button */
+.hl_login .hl-btn.bg-curious-blue-500,
+.hl_login button[type="submit"] {
+  background: var(--sz-blue) !important;
+  border-radius: 12px !important;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 255, 0.6) !important;
+}
+.hl_login .hl-btn.bg-curious-blue-500:hover,
+.hl_login button[type="submit"]:hover { background: var(--sz-blue-dark) !important; }
+
+/* Links and footnote */
+.hl_login a.text-curious-blue-500,
+.hl_login .forgot-password { color: var(--sz-blue) !important; }
+.hl_login a.text-curious-blue-500:hover { color: var(--sz-blue-dark) !important; }
+.hl_login .foot-note { color: var(--sz-muted) !important; font-family: inherit !important; }
+
+@media (max-width: 640px) {
+  .hl_login { background: linear-gradient(180deg, var(--sz-navy) 0, #13306e 200px, var(--sz-sky) 200px) !important; }
+  .hl_login .card-body { padding: 32px 22px 28px !important; }
+  .hl_login .heading2::after { font-size: 27px; }
+}
