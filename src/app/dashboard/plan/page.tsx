@@ -29,7 +29,9 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
   await syncSiteBilling(dash.site).catch((err) => console.error("billing sync:", err));
   const site = (await getSiteForDashboard(dash.site.id)) ?? dash.site;
   const current = PLANS.find((p) => p.id === site.plan);
-  const texting = site.content.texting ?? (current && TEXTING_PLANS.includes(current.id) && site.status === "active" ? { status: "needs_info" as const } : null);
+  // Texting setup only on plans that text (a downgrade hides it; an upgrade brings it back).
+  const textingPlan = Boolean(current && TEXTING_PLANS.includes(current.id) && site.status === "active");
+  const texting = textingPlan ? (site.content.texting ?? { status: "needs_info" as const }) : null;
   const ownerEmail = texting ? await getOwnerEmail(site.id) : null;
 
   return (
