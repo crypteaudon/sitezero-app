@@ -47,8 +47,14 @@ export function ChangePlanButton({ plan, name, monthly, currentMonthly, primary 
           onClick={() =>
             start(async () => {
               const res = await switchPlan(plan).catch(() => ({ status: "error" as const, message: "We couldn't change your plan just now. Try again in a minute." }));
-              setResult({ ok: res.status === "saved", message: res.message ?? "" });
-              if (res.status === "saved") router.refresh();
+              if (res.status === "saved") {
+                // The plan cards re-render with the new plan; the message moves to the top of the page.
+                const q = new URLSearchParams(window.location.search);
+                q.set("changed", upgrade ? `up-${plan}` : `down-${plan}`);
+                router.replace(`${window.location.pathname}?${q}`, { scroll: true });
+                return;
+              }
+              setResult({ ok: false, message: res.message ?? "" });
             })
           }
         >

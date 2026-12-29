@@ -20,6 +20,8 @@ export default function PlanPage(props: PageProps<"/dashboard/plan">) {
 }
 
 async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
+  const sp = await searchParams;
+  const changedTo = typeof sp.changed === "string" ? /^(up|down)-(site|leads|ai)$/.exec(sp.changed) : null;
   const dash = await loadDashboard(searchParams);
   if (!dash) return <SignIn />;
   const { embedded, session } = dash;
@@ -33,6 +35,14 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
   return (
     <Shell site={site} embedded={embedded} active="plan" owner={session.via === "owner"}>
       <PageHeader title="Plan & billing" intro={current ? `You're on ${current.name}.` : "Choose a plan to put your site live on your own domain."} />
+
+      {changedTo && changedTo[2] === site.plan && current && (
+        <p role="status" className="rounded-xl bg-success/10 p-4 font-semibold text-success">
+          {changedTo[1] === "up"
+            ? `You're on ${current.name}. Any difference for the rest of this billing period was charged to your card on file.${TEXTING_PLANS.includes(current.id) ? " Next: texting setup, just below." : ""}`
+            : `You're on ${current.name}. The unused part of your old plan comes off your next bill.`}
+        </p>
+      )}
 
       {current && (
         <Card>
