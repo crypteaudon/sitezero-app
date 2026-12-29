@@ -6,6 +6,7 @@ import { listCodes, listCodeUses, plansLabel, type DiscountCode } from "@/lib/di
 import { PLANS } from "@/lib/plans";
 import { createDiscountCode, deleteDiscountCode, editDiscountCode, toggleDiscountCode } from "../actions";
 import { ActionForm, Submit } from "../_components/ActionForm";
+import { CodeRow } from "./CodeRow";
 import { AdminShell, PageTitle } from "../_components/AdminShell";
 import { btn, day, field, PLAN_LABEL, Panel, Pill, when } from "../_components/ui";
 
@@ -62,13 +63,40 @@ async function Discounts() {
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {codes.data.map((c) => (
-                <li key={c.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-base font-bold">{c.code}</span>
+                <CodeRow
+                  key={c.id}
+                  code={c.code}
+                  head={<><span className="font-mono text-base font-bold">{c.code}</span>
                     <Pill tone={c.active ? "live" : "plain"}>{c.active ? "On" : "Off"}</Pill>
                     {c.firstTimeOnly && <Pill tone="plain">New customers</Pill>}
-                    {c.plans ? <Pill tone="plain">{plansLabel(c.plans)}</Pill> : c.plansOnly && <Pill tone="plain">Plans only</Pill>}
-                  </div>
+                    {c.plans ? <Pill tone="plain">{plansLabel(c.plans)}</Pill> : c.plansOnly && <Pill tone="plain">Plans only</Pill>}</>}
+                  edit={
+                    <ActionForm action={editDiscountCode} className="grid gap-4">
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="was" value={c.code} />
+                        <CodeFields c={c} />
+                        <p className={hint}>
+                          Stripe can&apos;t change a code once it&apos;s made, so saving replaces it with a new one. Customers already using it keep their discount, and its {c.timesRedeemed} use{c.timesRedeemed === 1 ? "" : "s"} still count toward the limit.
+                        </p>
+                        <Submit className={`${btn.primary} justify-self-start`} busy="Saving…">
+                          Save changes
+                        </Submit>
+                      </ActionForm>
+                  }
+                  remove={
+                    <ActionForm action={deleteDiscountCode} className="flex flex-col items-start gap-3">
+                        <input type="hidden" name="id" value={c.id} />
+                        <p className="text-sm">Nobody new can use {c.code} after this, and it can&apos;t be turned back on. Customers already paying with it keep their discount.</p>
+                        <label className="flex items-center gap-2 text-sm font-semibold">
+                          <input type="checkbox" name="confirm" className="h-4 w-4 accent-[#2563FF]" />
+                          Yes, delete {c.code}
+                        </label>
+                        <Submit className={btn.secondary} busy="Deleting…">
+                          Delete code
+                        </Submit>
+                      </ActionForm>
+                  }
+                >
                   <p className="text-sm">{c.label}</p>
                   <p className="text-xs text-muted">
                     Used {c.timesRedeemed}
@@ -85,37 +113,7 @@ async function Discounts() {
                       </Submit>
                     </ActionForm>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <details className="group rounded-xl border border-line">
-                      <summary className="cursor-pointer list-none px-3 py-2 text-sm font-bold text-electric-deep">Edit {c.code}</summary>
-                      <ActionForm action={editDiscountCode} className="grid gap-4 border-t border-line p-3">
-                        <input type="hidden" name="id" value={c.id} />
-                        <input type="hidden" name="was" value={c.code} />
-                        <CodeFields c={c} />
-                        <p className={hint}>
-                          Stripe can&apos;t change a code once it&apos;s made, so saving replaces it with a new one. Customers already using it keep their discount, and its {c.timesRedeemed} use{c.timesRedeemed === 1 ? "" : "s"} still count toward the limit.
-                        </p>
-                        <Submit className={btn.primary} busy="Saving…">
-                          Save changes
-                        </Submit>
-                      </ActionForm>
-                    </details>
-                    <details className="rounded-xl border border-line">
-                      <summary className="cursor-pointer list-none px-3 py-2 text-sm font-bold text-danger">Delete {c.code}</summary>
-                      <ActionForm action={deleteDiscountCode} className="flex flex-col gap-3 border-t border-line p-3">
-                        <input type="hidden" name="id" value={c.id} />
-                        <p className="text-sm">Nobody new can use {c.code} after this, and it can&apos;t be turned back on. Customers already paying with it keep their discount.</p>
-                        <label className="flex items-center gap-2 text-sm font-semibold">
-                          <input type="checkbox" name="confirm" className="h-4 w-4 accent-[#2563FF]" />
-                          Yes, delete {c.code}
-                        </label>
-                        <Submit className={btn.secondary} busy="Deleting…">
-                          Delete code
-                        </Submit>
-                      </ActionForm>
-                    </details>
-                  </div>
-                </li>
+                </CodeRow>
               ))}
             </ul>
           )}
