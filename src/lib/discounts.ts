@@ -50,6 +50,11 @@ export interface DiscountCode {
   /** Plans the code works on; null = every plan. */
   plans: PlanId[] | null;
   createdAt: string;
+  /** The coupon behind the code, for the edit form */
+  kind: "percent" | "amount";
+  value: number;
+  duration: "once" | "repeating" | "forever";
+  months: number | null;
 }
 
 const ALL_PLANS: PlanId[] = ["site", "leads", "ai"];
@@ -76,6 +81,8 @@ export function describeCoupon(c: Pick<Stripe.Coupon, "percent_off" | "amount_of
   return `${off} the first payment`;
 }
 
+const prior = (p: Stripe.PromotionCode) => Number(p.metadata?.prior_uses ?? 0) || 0;
+
 function toCode(p: Stripe.PromotionCode, products: Partial<Record<PlanId, string>> = {}): DiscountCode {
   const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
   return {
@@ -83,13 +90,18 @@ function toCode(p: Stripe.PromotionCode, products: Partial<Record<PlanId, string
     code: p.code,
     active: p.active,
     label: coupon ? describeCoupon(coupon) : "Discount",
-    timesRedeemed: p.times_redeemed,
-    maxRedemptions: p.max_redemptions,
+    // Uses before an edit (the edit made a new Stripe code) count too.
+    timesRedeemed: p.times_redeemed + prior(p),
+    maxRedemptions: p.max_redemptions != null ? p.max_redemptions + prior(p) : null,
     expiresAt: p.expires_at ? new Date(p.expires_at * 1000).toISOString() : null,
     firstTimeOnly: p.restrictions.first_time_transaction,
     plansOnly: Boolean(coupon?.applies_to?.products?.length),
     plans: couponPlans(coupon, products),
     createdAt: new Date(p.created * 1000).toISOString(),
+    kind: coupon?.percent_off != null ? "percent" : "amount",
+    value: coupon?.percent_off != null ? coupon.percent_off : (coupon?.amount_off ?? 0) / 100,
+    duration: (coupon?.duration as DiscountCode["duration"] | undefined) ?? "once",
+    months: coupon?.duration_in_months ?? null,
   };
 }
 
@@ -98,6 +110,8 @@ export async function listCodes(): Promise<StripeResult<DiscountCode[]>> {
     const out: DiscountCode[] = [];
     const products = await planProducts();
     for await (const p of stripeClient().promotionCodes.list({ limit: 100, expand: ["data.promotion.coupon.applies_to"] })) {
+      // Deleted codes stay in Stripe (it can't delete promotion codes), switched off and marked.
+      if (p.metadata?.deleted === "true") continue;
       out.push(toCode(p, products));
       if (out.length >= 300) break;
     }
@@ -139,6 +153,8 @@ export interface NewCode {
   maxRedemptions?: number;
   expiresAt?: Date;
   firstTimeOnly: boolean;
+  /** Uses of the code this one replaced (edits), so counts and limits carry over */
+  priorUses?: number;
 }
 
 export async function createCode(n: NewCode): Promise<StripeResult<DiscountCode>> {
@@ -170,7 +186,7 @@ export async function createCode(n: NewCode): Promise<StripeResult<DiscountCode>
       ...(n.maxRedemptions ? { max_redemptions: n.maxRedemptions } : {}),
       ...(n.expiresAt ? { expires_at: Math.floor(n.expiresAt.getTime() / 1000) } : {}),
       ...(n.firstTimeOnly ? { restrictions: { first_time_transaction: true } } : {}),
-      metadata: { source: "sitezero-admin" },
+      metadata: { source: "sitezero-admin", ...(n.priorUses ? { prior_uses: String(n.priorUses) } : {}) },
       expand: ["promotion.coupon.applies_to"],
     });
     return { ok: true, data: toCode(promo, specific ? await planProducts() : {}) };
@@ -187,6 +203,69 @@ export async function setCodeActive(id: string, active: boolean): Promise<Stripe
   } catch (err) {
     return fail(err);
   }
+}
+
+async function retrieveCode(id: string): Promise<Stripe.PromotionCode> {
+  return stripeClient().promotionCodes.retrieve(id, { expand: ["promotion.coupon.applies_to"] });
+}
+
+const couponIdOf = (p: Stripe.PromotionCode) => (typeof p.promotion.coupon === "string" ? p.promotion.coupon : p.promotion.coupon?.id) ?? null;
+
+/**
+ * Deletes a code. Stripe can't delete promotion codes, so the code is switched off for good,
+ * marked deleted (hidden from the list) and its coupon deleted. Customers already paying with it
+ * keep their discount; nobody new can use it.
+ */
+export async function deleteCode(id: string): Promise<StripeResult<{ code: string }>> {
+  try {
+    const p = await retrieveCode(id);
+    await stripeClient().promotionCodes.update(id, { active: false, metadata: { ...p.metadata, deleted: "true" } });
+    const coupon = couponIdOf(p);
+    if (coupon) await stripeClient().coupons.del(coupon).catch((err) => console.error("coupon delete:", err));
+    return { ok: true, data: { code: p.code } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Changes a code. Stripe can't change a code's amount, plans or limits, so this makes a new one
+ * with the changes (the same code text works again) and deletes the old one. The use limit counts
+ * uses of the old code, and an off code stays off.
+ */
+export async function replaceCode(id: string, n: NewCode): Promise<StripeResult<DiscountCode>> {
+  let old: Stripe.PromotionCode;
+  try {
+    old = await retrieveCode(id);
+  } catch (err) {
+    return fail(err);
+  }
+  const used = old.times_redeemed + prior(old);
+  let maxRedemptions = n.maxRedemptions;
+  if (maxRedemptions) {
+    maxRedemptions -= used;
+    if (maxRedemptions < 1) return { ok: false, error: `${old.code} has already been used ${used} time${used === 1 ? "" : "s"}. Set the use limit higher, or leave it blank.` };
+  }
+  // The same code text can't be active twice, so switch the old one off first.
+  if (old.active) {
+    try {
+      await stripeClient().promotionCodes.update(id, { active: false });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+  const made = await createCode({ ...n, maxRedemptions, priorUses: used });
+  if (!made.ok) {
+    if (old.active) await stripeClient().promotionCodes.update(id, { active: true }).catch(() => {});
+    return made;
+  }
+  if (!old.active) await setCodeActive(made.data.id, false);
+  await stripeClient()
+    .promotionCodes.update(id, { metadata: { ...old.metadata, deleted: "true", replaced_by: made.data.id } })
+    .catch((err) => console.error("mark replaced:", err));
+  const coupon = couponIdOf(old);
+  if (coupon) await stripeClient().coupons.del(coupon).catch((err) => console.error("coupon delete:", err));
+  return { ok: true, data: { ...made.data, active: old.active } };
 }
 
 /** Remembers which Stripe checkout a claim started, so its discount can be read after payment. */

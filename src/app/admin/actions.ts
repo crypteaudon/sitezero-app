@@ -5,7 +5,7 @@ import { refresh, revalidateTag } from "next/cache";
 import { adminLinkToken, endAdmin, getAdmin, isAdminEmail, logEvent } from "@/lib/admin";
 import { button, h1, layout, liveEmail, p, sendEmail } from "@/lib/email";
 import { finishDomainPurchase } from "@/lib/domain-purchase";
-import { createCode, normalizeCode, plansLabel, setCodeActive } from "@/lib/discounts";
+import { createCode, deleteCode, normalizeCode, plansLabel, replaceCode, setCodeActive, type NewCode } from "@/lib/discounts";
 import { stopOutreach } from "@/lib/outreach";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
@@ -196,8 +196,8 @@ export async function addNote(_prev: AdminActionState | null, form: FormData): P
 
 // ---- Discount codes ------------------------------------------------------------
 
-export async function createDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
-  const admin = await requireAdmin();
+/** Reads the create/edit code form. */
+function parseCodeForm(form: FormData): { ok: true; data: NewCode } | { ok: false; message: string } {
   const code = normalizeCode(form.get("code"));
   if (!code) return { ok: false, message: "Use 2 to 40 letters, numbers, dashes or underscores for the code." };
   const kind = form.get("kind") === "amount" ? "amount" : "percent";
@@ -215,26 +215,66 @@ export async function createDiscountCode(_prev: AdminActionState | null, form: F
   // The code stops working at the end of that day, Eastern time.
   const expiresAt = expires ? new Date(`${expires}T23:59:59-05:00`) : undefined;
   if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() < Date.now())) return { ok: false, message: "Pick an end date in the future, or leave it blank." };
-
   const plans = form.getAll("plans").map(String).filter(isPlanId);
   if (!plans.length) return { ok: false, message: "Pick at least one plan the code works on." };
+  return {
+    ok: true,
+    data: {
+      code,
+      kind,
+      value,
+      duration,
+      months: duration === "repeating" ? months : undefined,
+      plansOnly: form.get("plansOnly") === "on",
+      plans,
+      maxRedemptions,
+      expiresAt,
+      firstTimeOnly: form.get("firstTime") === "on",
+    },
+  };
+}
 
-  const res = await createCode({
-    code,
-    kind,
-    value,
-    duration,
-    months: duration === "repeating" ? months : undefined,
-    plansOnly: form.get("plansOnly") === "on",
-    plans,
-    maxRedemptions,
-    expiresAt,
-    firstTimeOnly: form.get("firstTime") === "on",
-  });
+export async function createDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const parsed = parseCodeForm(form);
+  if (!parsed.ok) return parsed;
+  const { code } = parsed.data;
+  const res = await createCode(parsed.data);
   if (!res.ok) return { ok: false, message: res.error };
   await logEvent({ kind: "discount", summary: `Created discount code ${code}: ${res.data.label}${res.data.plans ? ` (${plansLabel(res.data.plans)})` : ""}`, actor: admin });
   refresh();
   return { ok: true, message: `${code} is ready: ${res.data.label}. Share mysitezero.com/?code=${code}` };
+}
+
+export async function editDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const id = str(form.get("id"), 100);
+  const was = str(form.get("was"), 40);
+  if (!id.startsWith("promo_")) return { ok: false, message: "Unknown code." };
+  const parsed = parseCodeForm(form);
+  if (!parsed.ok) return parsed;
+  const res = await replaceCode(id, parsed.data);
+  if (!res.ok) return { ok: false, message: res.error };
+  const { code } = parsed.data;
+  await logEvent({
+    kind: "discount",
+    summary: `Edited discount code ${was}${code !== was ? ` (now ${code})` : ""}: ${res.data.label}${res.data.plans ? ` (${plansLabel(res.data.plans)})` : ""}`,
+    actor: admin,
+  });
+  refresh();
+  return { ok: true, message: `Saved. ${code} is now ${res.data.label}.${code !== was ? ` ${was} no longer works.` : ""}` };
+}
+
+export async function deleteDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const id = str(form.get("id"), 100);
+  if (!id.startsWith("promo_")) return { ok: false, message: "Unknown code." };
+  if (form.get("confirm") !== "on") return { ok: false, message: "Tick the box to confirm." };
+  const res = await deleteCode(id);
+  if (!res.ok) return { ok: false, message: res.error };
+  await logEvent({ kind: "discount", summary: `Deleted discount code ${res.data.code}`, actor: admin });
+  refresh();
+  return { ok: true, message: `${res.data.code} is deleted.` };
 }
 
 export async function toggleDiscountCode(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
