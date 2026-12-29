@@ -78,13 +78,13 @@ const LAUNCH_DEMOS: Site[] = [
     industry: "roofing",
     source: "demo",
     createdAt: created,
-    content: { serviceAreas: ["Alpharetta", "Milton", "Cumming", "Johns Creek"] },
+    content: { serviceAreas: ["Phoenix", "Scottsdale", "Tempe", "Glendale"] },
     business: {
       name: "Summit Ridge Roofing",
-      phone: "(678) 555-0119",
-      formattedAddress: "300 Demo Rd, Alpharetta, GA 30009",
-      city: "Alpharetta",
-      region: "GA",
+      phone: "(602) 555-0119",
+      formattedAddress: "300 Demo Rd, Phoenix, AZ 85016",
+      city: "Phoenix",
+      region: "AZ",
       rating: 4.9,
       reviewCount: 158,
       category: "Roofing contractor",
@@ -188,6 +188,7 @@ function demo(
   areas: string[],
   reviews: Review[],
   sat: string | null = "8:00 AM – 1:00 PM",
+  region = "GA",
 ): Site {
   return {
     id: `demo-${industry}`,
@@ -200,9 +201,9 @@ function demo(
     business: {
       name,
       phone,
-      formattedAddress: `100 Sample Rd, ${city}, GA ${zip}`,
+      formattedAddress: `100 Sample Rd, ${city}, ${region} ${zip}`,
       city,
-      region: "GA",
+      region,
       rating,
       reviewCount,
       category,
@@ -222,24 +223,24 @@ const NEW_TRADE_DEMOS: Site[] = [
     sample(5, "Our new deck is the best room in the house now. Solid, square and exactly what we drew on a napkin."),
     sample(5, "They walked us through wood versus composite without any pressure."),
   ]),
-  demo("remodeling", "Hearthstone Remodeling", "Peachtree City", "30269", "(678) 555-0108", 4.9, 47, "Remodeler", ["Fayetteville", "Newnan", "Tyrone"], [
+  demo("remodeling", "Hearthstone Remodeling", "Boston", "02116", "(617) 555-0108", 4.9, 47, "Remodeler", ["Cambridge", "Brookline", "Newton"], [
     sample(5, "Our kitchen remodel stayed on the schedule they gave us, and we always knew what was next."),
     sample(5, "Clean job site, great communication, beautiful tile work."),
     sample(4, "Small hiccup with a delivery, but they handled it quickly."),
-  ]),
-  demo("landscaping", "Fernway Landscapes", "Suwanee", "30024", "(678) 555-0131", 4.8, 112, "Landscaper", ["Buford", "Sugar Hill", "Duluth"], [
+  ], "8:00 AM – 1:00 PM", "MA"),
+  demo("landscaping", "Fernway Landscapes", "Franklin", "37064", "(615) 555-0131", 4.8, 112, "Landscaper", ["Brentwood", "Nolensville", "Spring Hill"], [
     sample(5, "The yard has never looked this good. New beds, fresh mulch and a weekly mow."),
     sample(5, "Reliable crew that shows up when they say they will."),
-  ]),
+  ], "8:00 AM – 1:00 PM", "TN"),
   demo("garage-doors", "Liftline Garage Doors", "Kennesaw", "30144", "(770) 555-0156", 4.9, 203, "Garage door supplier", ["Marietta", "Acworth", "Powder Springs"], [
     sample(5, "Spring snapped on a Saturday morning and they had us back in business by lunch."),
     sample(5, "Explained the options for a new door and installed it in a day."),
     sample(4, "Fair, clear pricing before they started."),
   ], "8:00 AM – 4:00 PM"),
-  demo("flooring", "Plank & Grain Flooring", "Cumming", "30040", "(770) 555-0184", 4.7, 69, "Flooring contractor", ["Alpharetta", "Dawsonville", "Suwanee"], [
+  demo("flooring", "Plank & Grain Flooring", "Seattle", "98103", "(206) 555-0184", 4.7, 69, "Flooring contractor", ["Bellevue", "Shoreline", "Redmond"], [
     sample(5, "Our new hardwood floors are gorgeous and the transitions between rooms are seamless."),
     sample(4, "Helped us choose a vinyl that stands up to two dogs."),
-  ]),
+  ], "8:00 AM – 1:00 PM", "WA"),
   demo("handyman", "Fix-It Fred's Home Repair", "Smyrna", "30080", "(770) 555-0127", 4.9, 141, "Handyman", ["Vinings", "Mableton", "Marietta"], [
     sample(5, "Knocked out eight things on our list in one afternoon."),
     sample(5, "Mounted the TV, fixed a sticky door and patched drywall. Will call again."),
@@ -254,10 +255,10 @@ const NEW_TRADE_DEMOS: Site[] = [
     sample(5, "Got out stains in the living room I'd given up on."),
     sample(5, "Our rug looks the way it did the day we bought it."),
   ]),
-  demo("junk-removal", "Haul Monkeys Junk Removal", "Marietta", "30062", "(770) 555-0171", 4.9, 158, "Junk removal service", ["Kennesaw", "Roswell", "East Cobb"], [
+  demo("junk-removal", "Haul Monkeys Junk Removal", "Houston", "77007", "(713) 555-0171", 4.9, 158, "Junk removal service", ["Katy", "Sugar Land", "Pearland"], [
     sample(5, "Cleared out our whole garage in two hours. We could park in it the same night."),
     sample(5, "Took an old sofa and fridge down two flights of stairs without a scratch on the walls."),
-  ]),
+  ], "8:00 AM – 1:00 PM", "TX"),
   demo("tree-service", "Tall Oak Tree Care", "Roswell", "30075", "(770) 555-0122", 4.8, 77, "Tree service", ["Alpharetta", "Milton", "Sandy Springs"], [
     sample(5, "Took down a leaning pine right next to the house without touching the roof."),
     sample(5, "Stump grinding was quick and they raked everything up."),
