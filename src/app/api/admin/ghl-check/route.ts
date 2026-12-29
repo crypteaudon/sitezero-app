@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdmin } from "@/lib/admin";
-import { agencyPlans, ghl, saasSubscription, syncLocationDetails, upcomingAppointments } from "@/lib/ghl-api";
+import { agencyPlans, bookingCalendar, ghl, saasSubscription, syncLocationDetails, upcomingAppointments } from "@/lib/ghl-api";
 import { siteUrl } from "@/lib/urls";
 import { siteSubscription } from "@/lib/billing";
 import { getSiteBySlug } from "@/lib/sites";
@@ -29,5 +29,7 @@ export async function GET(request: NextRequest) {
     saas,
     plans: request.nextUrl.searchParams.get("plans") === "1" ? plans : undefined,
     appointments: appts,
+    booking: await bookingCalendar(site.ghlLocationId),
+    calendars: request.nextUrl.searchParams.get("cals") === "1" ? (await ghl({ kind: "location", locationId: site.ghlLocationId }, `/calendars/?locationId=${site.ghlLocationId}`, { version: "2021-04-15" })).data : undefined,
   });
 }

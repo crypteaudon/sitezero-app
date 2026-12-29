@@ -220,3 +220,38 @@ export async function refreshSaasSubscription(locationId: string, subscriptionId
 export async function agencyPlans(): Promise<GhlResult<unknown>> {
   return ghl({ kind: "agency" }, `/saas/agency-plans/{companyId}`, { version: "2021-04-15" });
 }
+
+// ---------------------------------------------------------------------------
+// Online booking
+// ---------------------------------------------------------------------------
+
+export interface BookingCalendar {
+  id: string;
+  name: string;
+  url: string;
+}
+
+interface RawCalendar {
+  id: string;
+  name?: string;
+  isActive?: boolean;
+  calendarType?: string;
+  widgetSlug?: string;
+}
+
+/** GoHighLevel's public booking page for a calendar (works without the owner's domain). */
+export const bookingPageUrl = (calendarId: string) => `https://api.leadconnectorhq.com/widget/booking/${calendarId}`;
+
+/**
+ * The calendar the website's "Book an estimate" button should open: one named for estimates or
+ * quotes if there is one, then a shared booking calendar, then the owner's personal calendar.
+ */
+export async function bookingCalendar(locationId: string): Promise<BookingCalendar | null> {
+  const res = await ghl<{ calendars?: RawCalendar[] }>({ kind: "location", locationId }, `/calendars/?locationId=${locationId}`, { version: "2021-04-15" });
+  const cals = (res.data?.calendars ?? []).filter((c) => c.isActive !== false);
+  if (!cals.length) return null;
+  const score = (c: RawCalendar) =>
+    (/estimate|quote|consult|inspection|assessment/i.test(c.name ?? "") ? 0 : 10) + (c.calendarType === "personal" ? 5 : 0);
+  const pick = [...cals].sort((a, b) => score(a) - score(b))[0];
+  return { id: pick.id, name: pick.name ?? "Calendar", url: bookingPageUrl(pick.id) };
+}

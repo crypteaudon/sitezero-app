@@ -460,7 +460,17 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
         </div>
         <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
           <p className="display text-2xl">Request service</p>
-          <p className="mb-6 mt-1 text-[var(--c-muted)]">We&apos;ll get back to you to set up a time.</p>
+          <p className="mb-6 mt-1 text-[var(--c-muted)]">
+            {m.bookingUrl ? "Pick a time for an estimate, or send a request and we'll get back to you." : "We'll get back to you to set up a time."}
+          </p>
+          {m.bookingUrl && (
+            <>
+              <a href={m.bookingUrl} target="_blank" rel="noopener" className="btn-primary mb-6 flex w-full justify-center py-4 text-lg">
+                Book an estimate
+              </a>
+              <p className="mb-4 text-sm font-semibold text-[var(--c-muted)]">Or send a request</p>
+            </>
+          )}
           <RequestForm
             siteSlug={m.slug}
             businessName={m.name}

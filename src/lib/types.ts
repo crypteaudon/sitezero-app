@@ -156,6 +156,11 @@ export interface SiteContent {
    * live in the private texting_registrations table, never here.
    */
   texting?: { status: "needs_info" | "in_review" | "approved" | "rejected"; updatedAt: string; note?: string };
+  /**
+   * Online booking: the "Pick a time" button on the website opens this booking page from the
+   * owner's SiteZero app calendar. Only shown on plans with booking, while `enabled`.
+   */
+  booking?: { enabled: boolean; url: string; calendarId: string; calendarName: string; updatedAt: string };
   screener?: { requestedAt: string; hours: string; status: "requested" | "active" };
   winterPause?: { requestedAt: string; start: string; months: number; status: "requested" | "active" };
     /** Service page bodies, keyed by the service's URL slug */

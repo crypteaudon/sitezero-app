@@ -9,6 +9,7 @@ import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { billingPortalUrl } from "@/lib/billing";
 import { changePlan } from "@/lib/plan-change";
+import { bookingCalendar } from "@/lib/ghl-api";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
@@ -518,4 +519,25 @@ export async function switchPlan(plan: string): Promise<ActionState> {
     if (fresh) refresh(fresh);
   }
   return { status: res.ok ? "saved" : "error", message: res.message };
+}
+
+// ---- Online booking ---------------------------------------------------------
+
+/** Turns the website's "Book an estimate" button on (finding the app calendar to use) or off. */
+export async function setBooking(on: boolean): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (site.plan !== "leads" && site.plan !== "ai") return { status: "error", message: "Online booking comes with Site + Leads and Site + AI." };
+  if (!on) {
+    if (!site.content.booking) return { status: "saved", message: "Online booking is off." };
+    const saved = await updateSite(site.id, { content: { booking: { ...site.content.booking, enabled: false, updatedAt: new Date().toISOString() } } });
+    if (saved) refresh(saved);
+    return { status: "saved", message: "The Book an estimate button is off. Your request form still works." };
+  }
+  if (!site.ghlLocationId) return { status: "error", message: "Your SiteZero app account isn't linked yet. Chat with us and we'll finish setting it up." };
+  const cal = await bookingCalendar(site.ghlLocationId);
+  if (!cal) return { status: "error", message: "We couldn't find a calendar in your SiteZero app. Chat with us and we'll set one up for you." };
+  const saved = await updateSite(site.id, { content: { booking: { enabled: true, url: cal.url, calendarId: cal.id, calendarName: cal.name, updatedAt: new Date().toISOString() } } });
+  if (saved) refresh(saved);
+  return { status: "saved", message: "Book an estimate is on. Your website shows it next to the request form." };
 }

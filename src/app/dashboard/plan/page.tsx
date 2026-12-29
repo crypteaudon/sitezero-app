@@ -5,6 +5,7 @@ import { getOwnerEmail, getSiteForDashboard } from "@/lib/sites";
 import { TextingSetup } from "../_components/TextingSetup";
 import { BillingButton } from "../_components/BillingButton";
 import { ChangePlanButton } from "../_components/ChangePlanButton";
+import { BookingSetup } from "../_components/BookingSetup";
 import { ScreenerForm, WinterPauseForm } from "../_components/AddonForms";
 import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
@@ -72,6 +73,18 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
               state: site.business.region && site.business.region.length === 2 ? site.business.region : "",
               zip: site.business.postalCode ?? "",
             }}
+          />
+        </Card>
+      )}
+
+      {textingPlan && (
+        <Card>
+          <BookingSetup
+            enabled={Boolean(site.content.booking?.enabled)}
+            calendarName={site.content.booking?.calendarName}
+            bookingUrl={site.content.booking?.url}
+            connectUrl={site.ghlLocationId ? `https://app.mysitezero.com/v2/location/${site.ghlLocationId}/settings/calendars?section=calendars` : null}
+            embedded={embedded}
           />
         </Card>
       )}

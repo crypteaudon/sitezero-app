@@ -53,6 +53,8 @@ export interface SiteModel {
   about?: string;
   industryLabel: string;
   isPreview: boolean;
+  /** Booking page for "Pick a time" (live sites on plans with booking, when the owner turned it on). */
+  bookingUrl?: string;
   /** Logo from the business's current website. `icon` means show the name beside it. */
   logo?: { src: string; icon: boolean; light: boolean };
 }
@@ -109,6 +111,7 @@ export function buildModel(site: Site): SiteModel {
     about: site.content.about,
     industryLabel: profile.label,
     isPreview: site.status === "preview",
+    bookingUrl: site.status === "active" && (site.plan === "leads" || site.plan === "ai") && site.content.booking?.enabled ? site.content.booking.url : undefined,
     logo: site.content.logo?.url
       ? { src: site.content.logo.url, icon: false, light: Boolean(site.content.logo.light) }
       : b.logo?.url
