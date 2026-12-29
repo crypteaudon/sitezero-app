@@ -7,7 +7,7 @@ import type { PlanId } from "./types";
  * Stripe, for the checkout form embedded on our claim page.
  *
  * STRIPE_SECRET_KEY is a restricted key (Checkout Sessions, Customers, Coupons, Promotion codes and
- * Customer portal write; Prices, Products, Payment Links, Subscriptions read). The prices are the ones GoHighLevel's SaaS Configurator
+ * Customer portal and Subscriptions write; Prices, Products, Payment Links read). The prices are the ones GoHighLevel's SaaS Configurator
  * created: buying one makes GoHighLevel create the customer's account, exactly as its own
  * sale link does.
  */
