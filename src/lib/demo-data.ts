@@ -1,5 +1,9 @@
 import { TRADE_STYLES } from "@/templates/styles/trades";
-import type { Industry, Review, Site } from "./types";
+import type { Industry, Review, ServicePageContent, Site } from "./types";
+import demoServicePages from "./demo-service-pages.json";
+
+/** Full service pages for each trade's sample, written once with the same writer real sites use. */
+const DEMO_SERVICE_PAGES = demoServicePages as Partial<Record<Industry, Record<string, ServicePageContent>>>;
 
 // Fictional sample businesses, used for local development and as showcase sites.
 // They are always labeled as samples on the page (see PreviewBar and Reviews).
@@ -283,7 +287,7 @@ export const demoSlug = (industry: Industry, style: number) => (style === 0 ? `d
 export const DEMO_SITES: Site[] = [0, 1, 2, 3, 4, 5].flatMap((style) =>
   BASE_DEMOS.filter((s) => style < TRADE_STYLES[s.industry].styles.length).map((s) => {
     const slug = demoSlug(s.industry, style);
-    return { ...s, id: slug, slug, content: { ...s.content, style } };
+    return { ...s, id: slug, slug, content: { ...s.content, style, servicePages: DEMO_SERVICE_PAGES[s.industry] } };
   }),
 );
 
