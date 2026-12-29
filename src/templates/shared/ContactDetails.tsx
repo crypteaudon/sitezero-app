@@ -73,8 +73,8 @@ export function Faqs({ m, itemClass, questionClass, answerClass }: {
 }) {
   return (
     <div>
-      {m.faqs.map((f) => (
-        <details key={f.q} className={itemClass} data-reveal="fade">
+      {m.faqs.map((f, i) => (
+        <details key={`${i}-${f.q}`} className={itemClass} data-reveal="fade">
           <summary className={`cursor-pointer list-none ${questionClass}`}>{f.q}</summary>
           <p className={answerClass}>{f.a}</p>
         </details>

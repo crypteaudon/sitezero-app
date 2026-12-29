@@ -1,5 +1,5 @@
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS } from "../kit";
-import { buildModel } from "../shared/model";
+import { buildModel, shows } from "../shared/model";
 import { RequestBuilder } from "../shared/RequestBuilder";
 import { d, headline, type LayoutProps, ServiceTitle, sub } from "./layouts";
 
@@ -114,23 +114,27 @@ export function PlannerLayout({ site, theme, copy }: LayoutProps) {
         </ul>
       </section>
 
-      <section className="px-3 md:px-5" aria-labelledby="how-title">
+      {((copy.signature && shows(m, "feature")) || shows(m, "steps")) && (
+      <section className="px-3 md:px-5" aria-labelledby={shows(m, "steps") ? "how-title" : undefined}>
         <div className="overflow-hidden rounded-[calc(var(--radius)*2+8px)] bg-[var(--c-dark)] text-[var(--c-on-dark)]">
-          {copy.signature && (
-            <div className="mx-auto max-w-7xl px-5 pt-20 md:px-8 md:pt-28">
+          {copy.signature && shows(m, "feature") && (
+            <div className={`mx-auto max-w-7xl px-5 pt-20 md:px-8 md:pt-28 ${shows(m, "steps") ? "" : "pb-20 md:pb-28"}`}>
               <copy.signature m={m} onDark />
             </div>
           )}
+          {shows(m, "steps") && (
           <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
             <h2 id="how-title" className="display text-4xl leading-[1.02] md:text-6xl" data-reveal>
               How it works
             </h2>
             <div className="mt-12">
-              <Steps steps={copy.steps ?? VISIT_STEPS} onDark />
+              <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} onDark />
             </div>
           </div>
+          )}
         </div>
       </section>
+      )}
 
       <About m={m} />
       <Reviews m={m} />

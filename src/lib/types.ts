@@ -79,6 +79,9 @@ export interface ServicePageContent {
   faqs: { q: string; a: string }[];
 }
 
+/** Sections an owner can hide. `feature` is the trade's own section (e.g. "A yard through the seasons"). */
+export type SectionKey = "facts" | "feature" | "steps" | "about" | "reviews" | "areas" | "faq";
+
 /** Owner-editable content. Anything left empty falls back to the industry defaults. */
 /** One check from the lead engine's website report (outbound "rebuild" leads). */
 export interface SiteAuditCheck {
@@ -126,6 +129,12 @@ export interface SiteContent {
   removedAt?: string;
   /** When the owner dismissed the first-sign-in welcome on the Website page. */
   welcomedAt?: string;
+  /** Owner's own questions and answers; replaces the trade's standard FAQs when set. */
+  faqs?: { q: string; a: string }[];
+  /** Owner's own "How it works" steps; replaces the design's standard steps when set. */
+  steps?: { title: string; body: string }[];
+  /** Sections the owner turned off. */
+  hiddenSections?: SectionKey[];
   /** Turns off the budget question on request forms (higher-ticket trades ask it by default). */
   hideBudget?: boolean;
   /** Owner mobile numbers (E.164) allowed to text photos to the site */

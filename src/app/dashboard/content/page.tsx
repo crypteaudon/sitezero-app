@@ -4,6 +4,9 @@ import { formatUs } from "@/lib/phone";
 import { BUDGETS } from "@/templates/budgets";
 import { loadDashboard } from "../_data";
 import { ContentForm } from "../_components/ContentForm";
+import { LivePreview } from "../_components/LivePreview";
+import { defaultFaqs, defaultSteps, sectionChoices } from "@/templates/sections";
+import { siteUrl } from "@/lib/urls";
 import { PhotoTexting, SpanishToggle } from "../_components/ExtrasCards";
 import { PageHeader, Shell } from "../_components/Shell";
 import { SignIn } from "../_components/SignIn";
@@ -25,8 +28,17 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
 
   return (
     <Shell site={site} embedded={embedded} active="content" owner={session.via === "owner"}>
-      <PageHeader title="Content" intro="Your words, services and photos. Save once and your site updates." />
+      <LivePreview siteUrl={siteUrl(site)}>
+      <PageHeader title="Content" intro="Your words, services, photos and page sections. Preview as you go, then save once and your site updates." />
       <ContentForm
+        sections={{
+          faqs: c.faqs?.length ? c.faqs : defaultFaqs(site.industry),
+          customFaqs: Boolean(c.faqs?.length),
+          steps: c.steps?.length ? c.steps : defaultSteps(site),
+          customSteps: Boolean(c.steps?.length),
+          hidden: c.hiddenSections ?? [],
+          choices: sectionChoices(site),
+        }}
         initial={{
           headline: c.headline ?? "",
           subheadline: c.subheadline ?? "",
@@ -42,6 +54,7 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
       />
       <PhotoTexting phones={(c.photoPhones ?? []).map(formatUs)} connected={Boolean(site.ghlLocationId) && site.status === "active" && c.texting?.status === "approved"} />
       <SpanishToggle on={Boolean(c.spanish)} updatedAt={c.spanish?.updatedAt} />
+      </LivePreview>
     </Shell>
   );
 }

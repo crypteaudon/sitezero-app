@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { sans, serif } from "./fonts";
-import { buildModel } from "./shared/model";
+import { buildModel, shows } from "./shared/model";
 import { SPECIMENS } from "./shared/specimens";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
@@ -61,23 +61,25 @@ export default function PestControlTemplate({ site }: { site: Site }) {
         </div>
       </section>
 
-      <section className="bg-[var(--c-surface)]" aria-labelledby="pests-title">
-        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <SectionTitle id="pests-title" title="Pests we treat" intro="Find what you're seeing below, or call and tell us what you found." />
-          <ul className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3">
-            {SPECIMENS.map((s, i) => (
-              <li key={s.name} className="rounded-[20px] bg-white p-6 md:p-8" data-reveal style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties}>
-                <div className="flex items-start justify-between">
-                  <span className="text-sm font-medium text-[var(--c-muted)]">No. {i + 1}</span>
-                  <span className="text-sm italic text-[var(--c-muted)]">{s.latin}</span>
-                </div>
-                <svg viewBox="0 0 100 84" className="mx-auto my-6 h-24 w-auto text-[#1F5135] md:h-32" aria-hidden="true">{s.svg}</svg>
-                <p className="display text-3xl">{s.name}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {shows(m, "feature") && (
+        <section className="bg-[var(--c-surface)]" aria-labelledby="pests-title">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+            <SectionTitle id="pests-title" title="Pests we treat" intro="Find what you're seeing below, or call and tell us what you found." />
+            <ul className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-3">
+              {SPECIMENS.map((s, i) => (
+                <li key={s.name} className="rounded-[20px] bg-white p-6 md:p-8" data-reveal style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties}>
+                  <div className="flex items-start justify-between">
+                    <span className="text-sm font-medium text-[var(--c-muted)]">No. {i + 1}</span>
+                    <span className="text-sm italic text-[var(--c-muted)]">{s.latin}</span>
+                  </div>
+                  <svg viewBox="0 0 100 84" className="mx-auto my-6 h-24 w-auto text-[#1F5135] md:h-32" aria-hidden="true">{s.svg}</svg>
+                  <p className="display text-3xl">{s.name}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section id="services" className="mx-auto grid max-w-7xl gap-14 px-5 py-20 md:grid-cols-[1fr_1.3fr] md:px-8 md:py-28" aria-labelledby="services-title">
         <div>
@@ -96,14 +98,16 @@ export default function PestControlTemplate({ site }: { site: Site }) {
         </dl>
       </section>
 
-      <section className="bg-[var(--c-dark)] text-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <SectionTitle title="How it works" onDark />
-          <div className="mt-12">
-            <Steps steps={VISIT_STEPS} onDark />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-dark)] text-white">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+            <SectionTitle title="How it works" onDark />
+            <div className="mt-12">
+              <Steps steps={m.steps ?? VISIT_STEPS} onDark />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
 

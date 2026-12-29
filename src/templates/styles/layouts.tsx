@@ -18,7 +18,7 @@ import {
   VISIT_STEPS,
   type Theme,
 } from "../kit";
-import { buildModel, type SiteModel } from "../shared/model";
+import { buildModel, shows, type SiteModel } from "../shared/model";
 import { RequestForm } from "../shared/RequestForm";
 import type { SignatureProps } from "./signatures";
 
@@ -107,7 +107,7 @@ export function HeroQuote({ m, copy, title, className = "" }: { m: SiteModel; co
 
 export function Signature({ m, copy, onDark = false, className = "" }: { m: SiteModel; copy: TradeCopy; onDark?: boolean; className?: string }) {
   const Sig = copy.signature;
-  if (!Sig) return null;
+  if (!Sig || !shows(m, "feature")) return null;
   return (
     <section className={className}>
       <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
@@ -173,15 +173,17 @@ export function SplitLayout({ site, theme, copy }: LayoutProps) {
 
       <Signature m={m} copy={copy} className="bg-[var(--c-surface)]" />
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1fr]">
-        <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[calc(var(--radius)*1.4)]" />
-        <div>
-          <SectionTitle title="How it works" />
-          <div className="mt-10">
-            <Steps steps={copy.steps ?? VISIT_STEPS} stacked />
+      {shows(m, "steps") && (
+        <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1fr]">
+          <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[calc(var(--radius)*1.4)]" />
+          <div>
+            <SectionTitle title="How it works" />
+            <div className="mt-10">
+              <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} stacked />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
       <Reviews m={m} />
@@ -263,14 +265,16 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
 
       <Signature m={m} copy={copy} />
 
-      <section className="bg-[var(--c-surface)]">
-        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <SectionTitle title="How it works" />
-          <div className="mt-12">
-            <Steps steps={copy.steps ?? VISIT_STEPS} />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-surface)]">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+            <SectionTitle title="How it works" />
+            <div className="mt-12">
+              <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-1">
         <Img photo={m.gallery[1]} className="aspect-[4/3] md:aspect-[16/9]" />
@@ -339,19 +343,21 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
 
       <Signature m={m} copy={copy} onDark className="bg-[var(--c-dark)] text-white" />
 
-      <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1fr]">
-        <div>
-          <SectionTitle title="How it works" />
-          <div className="mt-10">
-            <Steps steps={copy.steps ?? VISIT_STEPS} stacked />
+      {shows(m, "steps") && (
+        <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1fr]">
+          <div>
+            <SectionTitle title="How it works" />
+            <div className="mt-10">
+              <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} stacked />
+            </div>
           </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 self-start">
-          <Img photo={m.gallery[1]} className="col-span-2 aspect-[16/10] rounded-[var(--radius)]" />
-          <Img photo={m.gallery[0]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
-          <Img photo={m.gallery[2]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
-        </div>
-      </section>
+          <div className="grid grid-cols-2 gap-4 self-start">
+            <Img photo={m.gallery[1]} className="col-span-2 aspect-[16/10] rounded-[var(--radius)]" />
+            <Img photo={m.gallery[0]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
+            <Img photo={m.gallery[2]} className="aspect-square rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
+          </div>
+        </section>
+      )}
 
       <About m={m} />
       <Reviews m={m} />

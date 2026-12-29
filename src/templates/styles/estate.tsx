@@ -1,5 +1,5 @@
 import { Areas, Contact, Faq, Footer, Header, Img, Reviews, Shell, Steps, TrustStrip, VISIT_STEPS } from "../kit";
-import { buildModel, type SiteModel } from "../shared/model";
+import { buildModel, shows, type SiteModel } from "../shared/model";
 import { d, headline, type LayoutProps, Signature, sub } from "./layouts";
 
 // Estate: quiet luxury for big-ticket work (landscaping, remodeling, decks, flooring).
@@ -113,20 +113,22 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
 
       <Signature m={m} copy={copy} className="bg-[var(--c-surface)]" />
 
-      <section className="mx-auto grid max-w-7xl gap-16 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.2fr]">
-        <div>
-          <h2 className="display text-4xl md:text-5xl">How we work</h2>
-          <div className="mt-12">
-            <Steps steps={copy.steps ?? VISIT_STEPS} stacked />
+      {shows(m, "steps") && (
+        <section className="mx-auto grid max-w-7xl gap-16 px-5 py-24 md:px-8 md:py-32 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <h2 className="display text-4xl md:text-5xl">How we work</h2>
+            <div className="mt-12">
+              <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} stacked />
+            </div>
+            <div className="mt-12">
+              <OutlineButton href="#contact">
+                {copy.cta}
+              </OutlineButton>
+            </div>
           </div>
-          <div className="mt-12">
-            <OutlineButton href="#contact">
-              {copy.cta}
-            </OutlineButton>
-          </div>
-        </div>
-        <Img photo={m.gallery[1] ?? m.hero} className="aspect-[4/5] lg:aspect-auto lg:min-h-[560px]" />
-      </section>
+          <Img photo={m.gallery[1] ?? m.hero} className="aspect-[4/5] lg:aspect-auto lg:min-h-[560px]" />
+        </section>
+      )}
 
       {/* The about text already opens the page, so no separate About section here */}
       <Reviews m={m} title="In their words" />

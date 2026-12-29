@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { sans } from "./fonts";
-import { buildModel } from "./shared/model";
+import { buildModel, shows } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
 import {
   About,
@@ -134,19 +134,21 @@ export default function HvacTemplate({ site }: { site: Site }) {
         </div>
       </section>
 
-      <section className="bg-[var(--c-surface)]">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
-          <div data-reveal="scale">
-            <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[22px]" />
-          </div>
-          <div>
-            <SectionTitle title="Getting help is simple" />
-            <div className="mt-10">
-              <Steps steps={VISIT_STEPS} stacked />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-surface)]">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
+            <div data-reveal="scale">
+              <Img photo={m.gallery[0]} className="aspect-[4/3] rounded-[22px]" />
+            </div>
+            <div>
+              <SectionTitle title="Getting help is simple" />
+              <div className="mt-10">
+                <Steps steps={m.steps ?? VISIT_STEPS} stacked />
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
 

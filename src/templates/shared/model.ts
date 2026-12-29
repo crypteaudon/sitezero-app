@@ -1,7 +1,7 @@
 import { BUDGETS } from "../budgets";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { STOCK, stockUrl } from "@/lib/stock";
-import type { Review, ServiceItem, Site } from "@/lib/types";
+import type { Review, SectionKey, ServiceItem, Site } from "@/lib/types";
 import { hasServicePages } from "@/lib/features";
 import { slugify } from "@/lib/slug";
 import { photoUrl, siteUrl } from "@/lib/urls";
@@ -43,6 +43,10 @@ export interface SiteModel {
   /** Absolute address of the site's home page */
   url: string;
   faqs: { q: string; a: string }[];
+  /** Owner's own "How it works" steps (each design has its own default). */
+  steps?: { title: string; body: string }[];
+  /** Sections the owner turned off. */
+  hidden: SectionKey[];
   areas: string[];
   /** Hero photo: the business's own first photo, or a labeled stock photo */
   hero: Photo;
@@ -102,7 +106,9 @@ export function buildModel(site: Site): SiteModel {
     url: siteUrl(site),
     trustFacts: site.content.trustFacts ?? [],
     openDays: site.content.hideOpenDays ? undefined : openDaysLine(hours),
-    faqs: profile.faqs,
+    faqs: site.content.faqs?.length ? site.content.faqs : profile.faqs,
+    steps: site.content.steps?.length ? site.content.steps : undefined,
+    hidden: site.content.hiddenSections ?? [],
     areas,
     hero: photos[0],
     gallery: photos.slice(1, 4),
@@ -134,3 +140,6 @@ export function shortName(full: string): string {
   if (parts.length < 2) return full.trim();
   return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
 }
+
+/** Whether a section the owner can turn off is showing. */
+export const shows = (m: Pick<SiteModel, "hidden">, key: SectionKey) => !m.hidden.includes(key);

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { sans } from "./fonts";
-import { buildModel } from "./shared/model";
+import { buildModel, shows } from "./shared/model";
 import { HeroQuote } from "./styles/layouts";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
@@ -100,14 +100,16 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
         </div>
       </section>
 
-      <section className="bg-[var(--c-dark)] text-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <SectionTitle title="How it works" onDark />
-          <div className="mt-12">
-            <Steps steps={VISIT_STEPS} onDark />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-dark)] text-white">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+            <SectionTitle title="How it works" onDark />
+            <div className="mt-12">
+              <Steps steps={m.steps ?? VISIT_STEPS} onDark />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
 

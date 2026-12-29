@@ -9,6 +9,7 @@ import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { billingPortalUrl } from "@/lib/billing";
 import { changePlan } from "@/lib/plan-change";
+import { cleanDraft, cleanFaqs, cleanHidden, cleanSteps, MIN_STEPS, saveDraft } from "@/lib/page-sections";
 import { bookingCalendar } from "@/lib/ghl-api";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { notifyTeam } from "@/lib/admin";
@@ -122,9 +123,25 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
   // The logo we found on their old site: keep it, but let the owner fix its background.
   else if (site.business.logo && form.get("removeLogo") !== "on" && light !== Boolean(site.business.logo.light)) logo = { url: site.business.logo.url, light };
 
+  // Sections on the page: FAQs, "How it works" steps and which sections show.
+  const parse = (k: string) => {
+    try {
+      return JSON.parse(String(form.get(k) ?? "null"));
+    } catch {
+      return null;
+    }
+  };
+  const faqs = cleanFaqs(parse("faqs"));
+  const steps = cleanSteps(parse("steps"));
+  if (form.get("customSteps") === "on" && steps.length < MIN_STEPS) return { status: "error", message: `How it works needs at least ${MIN_STEPS} steps, each with a title.` };
+  const hidden = cleanHidden(parse("hidden"));
+
   const before = site.content.services?.length ? site.content.services : INDUSTRY_PROFILES[site.industry].defaultServices;
   const saved = await updateSite(site.id, {
     content: {
+      faqs: form.get("customFaqs") === "on" && faqs.length ? faqs : undefined,
+      steps: form.get("customSteps") === "on" ? steps : undefined,
+      hiddenSections: hidden.length ? hidden : undefined,
       headline: text(form.get("headline"), 120),
       subheadline: text(form.get("subheadline"), 220),
       about: longText(form.get("about"), 1500),
@@ -540,4 +557,14 @@ export async function setBooking(on: boolean): Promise<ActionState> {
   const saved = await updateSite(site.id, { content: { booking: { enabled: true, url: cal.url, calendarId: cal.id, calendarName: cal.name, updatedAt: new Date().toISOString() } } });
   if (saved) refresh(saved);
   return { status: "saved", message: "Book an estimate is on. Your website shows it next to the request form." };
+}
+
+// ---- Page sections and live preview ------------------------------------------
+
+/** Stores unsaved edits for the live preview (never shown on the real site). */
+export async function previewDraft(draft: unknown): Promise<{ ok: boolean }> {
+  const site = await ownSite();
+  if (!site) return { ok: false };
+  await saveDraft(site.id, cleanDraft(draft));
+  return { ok: true };
 }

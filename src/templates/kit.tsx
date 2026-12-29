@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { RevealObserver } from "@/components/motion/RevealObserver";
 import { readableOn, textOn } from "@/lib/color";
 import type { Site } from "@/lib/types";
-import type { Photo, SiteModel } from "./shared/model";
+import { shows, type Photo, type SiteModel } from "./shared/model";
 import { ContactDetails, Faqs } from "./shared/ContactDetails";
 import { PhoneIcon, StarRow } from "./shared/icons";
 import { RequestForm } from "./shared/RequestForm";
@@ -99,8 +99,8 @@ export function Header({ m, tone = "light", cta = "Book service", subpage = fals
         </a>
         <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Main">
           <a href={`${home}#services`} className="opacity-80 hover:opacity-100">Services</a>
-          {m.reviews.length > 0 && <a href={`${home}#reviews`} className="opacity-80 hover:opacity-100">Reviews</a>}
-          <a href={`${home}#areas`} className="opacity-80 hover:opacity-100">Service area</a>
+          {m.reviews.length > 0 && shows(m, "reviews") && <a href={`${home}#reviews`} className="opacity-80 hover:opacity-100">Reviews</a>}
+          {m.areas.length > 0 && shows(m, "areas") && <a href={`${home}#areas`} className="opacity-80 hover:opacity-100">Service area</a>}
           <a href="#contact" className="opacity-80 hover:opacity-100">Contact</a>
         </nav>
         <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export function Brand({ m, overlay = false, small = false }: { m: SiteModel; ove
 
 /** What the business says about itself, written from its current website. */
 export function About({ m, title }: { m: SiteModel; title?: string }) {
-  if (!m.about) return null;
+  if (!m.about || !shows(m, "about")) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-24" aria-labelledby="about-title">
       <div className="grid gap-8 border-t border-[var(--c-line)] pt-12 md:grid-cols-[1fr_1.6fr] md:gap-12" data-reveal>
@@ -303,7 +303,7 @@ export function FactsBar({ m }: { m: SiteModel }) {
     m.cityLine ? `Based in ${m.cityLine}` : null,
     m.areas.length > 1 ? `Serving ${m.areas.length} communities` : null,
   ].filter(Boolean) as string[];
-  if (facts.length === 0) return null;
+  if (facts.length === 0 || !shows(m, "facts")) return null;
   return (
     <div className="border-y border-[var(--c-line)] bg-[var(--c-surface)]">
       <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-5 py-5 text-[15px] font-semibold md:px-8">
@@ -331,7 +331,7 @@ function GoogleMark({ className = "" }: { className?: string }) {
 }
 
 export function Reviews({ m, title = "What customers say" }: { m: SiteModel; title?: string }) {
-  if (m.reviews.length === 0) return null;
+  if (m.reviews.length === 0 || !shows(m, "reviews")) return null;
   const fromGoogle = !m.reviewsAreSamples;
   return (
     <section id="reviews" className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="reviews-title">
@@ -390,7 +390,7 @@ export function Reviews({ m, title = "What customers say" }: { m: SiteModel; tit
 }
 
 export function Areas({ m }: { m: SiteModel }) {
-  if (m.areas.length === 0) return null;
+  if (m.areas.length === 0 || !shows(m, "areas")) return null;
   return (
     <section id="areas" className="mx-auto max-w-7xl px-5 pb-20 md:px-8" aria-labelledby="areas-title">
       <div className="grid gap-6 rounded-[var(--radius)] border border-[var(--c-line)] p-8 md:grid-cols-[1fr_2fr] md:p-10" data-reveal>
@@ -494,6 +494,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
 }
 
 export function Faq({ m, title = "Common questions" }: { m: SiteModel; title?: string }) {
+  if (!m.faqs.length || !shows(m, "faq")) return null;
   return (
     <section className="mx-auto grid max-w-7xl gap-10 px-5 py-20 md:grid-cols-[1fr_1.6fr] md:px-8 md:py-28" aria-labelledby="faq-title">
       <h2 id="faq-title" className="display text-4xl leading-[1.02] md:text-5xl">{title}</h2>
@@ -557,7 +558,7 @@ export function Footer({ m }: { m: SiteModel }) {
 /** How a visit works. A real sequence, so the steps are numbered. */
 export function Steps({ steps, onDark = false, stacked = false }: { steps: { title: string; body: string }[]; onDark?: boolean; stacked?: boolean }) {
   return (
-    <ol className={`grid gap-8 ${stacked ? "" : "md:grid-cols-3"}`}>
+    <ol id="how-it-works" className={`scroll-mt-32 grid gap-8 ${stacked ? "" : "md:grid-cols-3"}`}>
       {steps.map((s, i) => (
         <li key={s.title} className={`border-t-2 pt-5 ${onDark ? "border-white/25" : "border-[var(--c-ink)]"}`} data-reveal style={{ "--d": `${i * 120}ms` } as CSSProperties}>
           <span className="display text-5xl text-[var(--c-accent-ink)]">{i + 1}</span>

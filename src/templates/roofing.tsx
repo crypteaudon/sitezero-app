@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Site } from "@/lib/types";
 import { condensed, sans } from "./fonts";
-import { buildModel } from "./shared/model";
+import { buildModel, shows } from "./shared/model";
 import { About, Areas, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, ServiceName, Shell, Steps, TrustStrip, VISIT_STEPS, type Theme } from "./kit";
 
 // "Gable": bold uppercase type over a full-bleed photo, a gable peak where the hero meets the
@@ -90,24 +90,26 @@ export default function RoofingTemplate({ site }: { site: Site }) {
         </p>
       </section>
 
-      <section className="bg-[var(--c-surface)]" aria-labelledby="inspect-title">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-[1.2fr_1fr] md:px-8 md:py-28">
-          <div className="rounded-[10px] bg-white p-6 md:p-10" data-reveal="scale">
-            <RoofDiagram />
+      {shows(m, "feature") && (
+        <section className="bg-[var(--c-surface)]" aria-labelledby="inspect-title">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-[1.2fr_1fr] md:px-8 md:py-28">
+            <div className="rounded-[10px] bg-white p-6 md:p-10" data-reveal="scale">
+              <RoofDiagram />
+            </div>
+            <div>
+              <SectionTitle id="inspect-title" title="What an inspection covers" intro="Most roof problems start small. A close look tells you what needs attention now and what can wait." />
+              <dl className="mt-8 grid gap-5 sm:grid-cols-2">
+                {CHECKS.map((c) => (
+                  <div key={c.label} className="border-l-4 border-[#F2600C] pl-4">
+                    <dt className="font-bold">{c.label}</dt>
+                    <dd className="text-[var(--c-muted)]">{c.body}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
-          <div>
-            <SectionTitle id="inspect-title" title="What an inspection covers" intro="Most roof problems start small. A close look tells you what needs attention now and what can wait." />
-            <dl className="mt-8 grid gap-5 sm:grid-cols-2">
-              {CHECKS.map((c) => (
-                <div key={c.label} className="border-l-4 border-[#F2600C] pl-4">
-                  <dt className="font-bold">{c.label}</dt>
-                  <dd className="text-[var(--c-muted)]">{c.body}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section id="services" className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28" aria-labelledby="services-title">
         <SectionTitle id="services-title" title="Roofing services" />
@@ -127,14 +129,16 @@ export default function RoofingTemplate({ site }: { site: Site }) {
         </ul>
       </section>
 
-      <section className="bg-[var(--c-dark)] text-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
-          <SectionTitle title="How it works" onDark />
-          <div className="mt-12">
-            <Steps steps={VISIT_STEPS} onDark />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-dark)] text-white">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-8 md:py-28">
+            <SectionTitle title="How it works" onDark />
+            <div className="mt-12">
+              <Steps steps={m.steps ?? VISIT_STEPS} onDark />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
 

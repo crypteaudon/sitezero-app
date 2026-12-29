@@ -165,3 +165,11 @@ alter table public.site_leads enable row level security;
 
 -- Website requests sent on to the owner's GoHighLevel account (contact + inbox message).
 alter table site_leads add column if not exists ghl_contact_id text, add column if not exists ghl_synced boolean not null default false;
+
+-- Unsaved Content-page edits for the dashboard's live preview (one row per site).
+create table if not exists site_drafts (
+  site_id uuid primary key references sites(id) on delete cascade,
+  content jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table site_drafts enable row level security;

@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { saveContent, type ActionState } from "../actions";
 import type { ServiceItem } from "@/lib/types";
 import { btn } from "./ui";
+import { useDraft } from "./LivePreview";
+import { SectionsFields, type SectionsValues } from "./SectionsFields";
 
 export interface ContentValues {
   headline: string;
@@ -24,13 +26,24 @@ const field = "w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-ba
 const label = "mb-1.5 block font-bold";
 const section = "rounded-[20px] border border-line bg-white p-6 shadow-[0_1px_2px_rgba(11,27,63,.06),0_8px_24px_rgba(11,27,63,.08)] md:p-8";
 
-export function ContentForm({ initial }: { initial: ContentValues }) {
+export function ContentForm({ initial, sections }: { initial: ContentValues; sections: SectionsValues }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveContent, { status: "idle" });
   const [services, setServices] = useState(initial.services);
   const [areas, setAreas] = useState(initial.areas);
   const [area, setArea] = useState("");
   const [photos, setPhotos] = useState(initial.photos);
   const [newPhotos, setNewPhotos] = useState<string[]>([]);
+  const draft = useDraft();
+
+  // Services and areas live in state: send them to the preview when they change (not on first render).
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    draft({ services, serviceAreas: areas }, "services");
+  }, [services, areas, draft]);
 
   const setService = (i: number, patch: Partial<ServiceItem>) => setServices((list) => list.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const move = (i: number, by: number) =>
@@ -47,7 +60,16 @@ export function ContentForm({ initial }: { initial: ContentValues }) {
   };
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form
+      action={action}
+      className="flex flex-col gap-6"
+      onInput={(e) => {
+        // Words typed at the top of the page and in About go to the live preview.
+        const t = e.target as HTMLInputElement;
+        if (t.name === "headline" || t.name === "subheadline") draft({ [t.name]: t.value }, "top");
+        else if (t.name === "about") draft({ about: t.value }, "about-title");
+      }}
+    >
       <input type="hidden" name="services" value={JSON.stringify(services)} />
       <input type="hidden" name="areas" value={JSON.stringify(areas)} />
       <input type="hidden" name="keepPhotos" value={JSON.stringify(photos)} />
@@ -205,6 +227,8 @@ export function ContentForm({ initial }: { initial: ContentValues }) {
           My logo is light (white or pale) and needs a dark background
         </label>
       </section>
+
+      <SectionsFields initial={sections} />
 
       <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur md:-mx-10 md:px-10">
         <button type="submit" disabled={pending} className={btn.primary}>

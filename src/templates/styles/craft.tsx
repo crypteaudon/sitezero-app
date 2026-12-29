@@ -1,5 +1,5 @@
 import { Areas, About, CallButton, Contact, Faq, Footer, Header, Img, Reviews, SectionTitle, Shell, Steps, TrustStrip, VISIT_STEPS } from "../kit";
-import { buildModel } from "../shared/model";
+import { buildModel, shows } from "../shared/model";
 import { d, headline, HeroQuote, type LayoutProps, SecondaryCta, ServiceTitle, Signature, sub } from "./layouts";
 import { SHAPES } from "./shapes";
 
@@ -76,20 +76,22 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
 
       <Signature m={m} copy={copy} />
 
-      <section className="bg-[var(--c-surface)]">
-        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <div>
-            <SectionTitle title="How it works" />
-            <div className="mt-10">
-              <Steps steps={copy.steps ?? VISIT_STEPS} stacked />
+      {shows(m, "steps") && (
+        <section className="bg-[var(--c-surface)]">
+          <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+            <div>
+              <SectionTitle title="How it works" />
+              <div className="mt-10">
+                <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} stacked />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
+              <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Img photo={m.gallery[0]} className="aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
-            <Img photo={m.gallery[1]} className="mt-10 aspect-[3/4] rounded-[var(--radius)]" sizes="(min-width: 768px) 25vw, 50vw" />
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <About m={m} />
       <Reviews m={m} />

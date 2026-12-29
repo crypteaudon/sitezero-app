@@ -150,7 +150,8 @@ export function LocalBusinessJsonLd({ m, site }: { m: SiteModel; site: Site }) {
     "@type": "FAQPage",
     mainEntity: m.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
-  return <JsonLd data={[business, faq]} />;
+  // FAQ markup only describes questions the page actually shows.
+  return <JsonLd data={m.faqs.length && !m.hidden.includes("faq") ? [business, faq] : [business]} />;
 }
 
 export function JsonLd({ data }: { data: unknown }) {
