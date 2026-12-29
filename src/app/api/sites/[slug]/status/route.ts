@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/sites/[slug]/st
   if (!site || site.source === "demo") return NextResponse.json({ live: false }, { status: 404 });
   const live = site.status === "active";
   return NextResponse.json(
-    { live, url: live ? siteUrl(site) : null },
+    { live, url: live ? siteUrl(site) : null, plan: live ? (site.plan ?? null) : null },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

@@ -41,7 +41,7 @@ async function Welcome({ params, searchParams }: PageProps<"/claim/[slug]/welcom
     );
   }
 
-  return <GoingLive slug={slug} name={site.business.name} initialUrl={live ? siteUrl(site) : null} />;
+  return <GoingLive slug={slug} name={site.business.name} initialUrl={live ? siteUrl(site) : null} initialPlan={live ? (site.plan ?? null) : null} sessionId={typeof sid === "string" ? sid : null} />;
 }
 
 export default function WelcomePage(props: PageProps<"/claim/[slug]/welcome">) {

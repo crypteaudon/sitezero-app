@@ -100,29 +100,40 @@ export const steps = (items: string[]) =>
     .join("")}</table>`;
 export { esc };
 
-/** Sent when a purchase puts a site live: link to the site and the owner's private dashboard link. */
-export function liveEmail(o: { to: string; business: string; siteUrl: string; manageUrl: string | null }): Email {
-  const name = esc(o.business);
+/** Sent when a purchase puts a site live: the dashboard first, the app only on plans that include it. */
+export function liveEmail(o: { to: string; business: string; siteUrl: string; manageUrl: string | null; plan?: string | null }): Email {
+  const appTools = o.plan === "leads" || o.plan === "ai";
+  const dash = o.manageUrl ?? "https://mysitezero.com/dashboard";
+  const stepsList = [
+    `<strong>Add your logo and job photos</strong> in your dashboard. Real photos of your work make the biggest difference.`,
+    `<strong>Connect your domain</strong> from the Domain tab: use one you own, or get a new one at cost.`,
+    ...(appTools
+      ? [
+          `<strong>Set up texting and booking.</strong> Look for <strong>&ldquo;Your SiteZero account is ready&rdquo;</strong> in your inbox and set your password. Then get the LeadConnector app on your phone, sign in with that email and password, and you&rsquo;ll hear about every call and text.`,
+        ]
+      : []),
+  ];
   const body =
     h1(`${o.business} is live`) +
     p(`Thanks for choosing SiteZero. Your website is published at <a href="${esc(o.siteUrl)}" style="color:#2563FF;">${esc(o.siteUrl.replace(/^https?:\/\//, ""))}</a>.`) +
-    button("View your website", o.siteUrl) +
-    `<p style="margin:8px 0 6px;font-size:16px;color:#0B1B3F;"><strong>Your next three steps</strong></p>` +
-    steps([
-      `Check your inbox for <strong>&ldquo;Your SiteZero account is ready&rdquo;</strong> and set your password.`,
-      `Sign in at <a href="https://app.mysitezero.com" style="color:#2563FF;">app.mysitezero.com</a> and open <strong>Website</strong> to add your logo and job photos.`,
-      `Open the <strong>Domain</strong> tab to connect a domain you own, or get a new one at cost.`,
-    ]) +
-    (o.manageUrl
-      ? p(`<span style="font-size:14px;color:#5B6478;">You can also manage ${name}'s website any time with your private link: <a href="${esc(o.manageUrl)}" style="color:#2563FF;">open your dashboard</a>. Keep it to yourself, it signs you in.</span>`)
-      : "");
+    p(`Everything for your website lives in your SiteZero dashboard: your words and photos, design, domain, requests from your website form, and billing.`) +
+    button("Open your dashboard", dash) +
+    `<p style="margin:8px 0 6px;font-size:16px;color:#0B1B3F;"><strong>Your next ${stepsList.length} steps</strong></p>` +
+    steps(stepsList) +
+    p(`<a href="${esc(o.siteUrl)}" style="color:#2563FF;">View your website</a>`) +
+    (o.manageUrl ? p(`<span style="font-size:14px;color:#5B6478;">The dashboard button is your private link and signs you in. Keep this email so you can come back any time.</span>`) : "");
+  const textSteps = [
+    "Add your logo and job photos in your dashboard.",
+    "Connect your domain from the Domain tab.",
+    ...(appTools ? ['Look for "Your SiteZero account is ready" and set your password, then get the LeadConnector app on your phone and sign in with that email and password.'] : []),
+  ];
   return {
     to: o.to,
     name: o.business,
     tags: ["sitezero-customer"],
     subject: `${o.business} is live on SiteZero`,
-    html: layout({ preheader: "Your website is published. Here's what to do next.", body }),
-    text: `${o.business} is live: ${o.siteUrl}\n\nNext steps:\n1. Check your inbox for "Your SiteZero account is ready" and set your password.\n2. Sign in at https://app.mysitezero.com and open Website to add your logo and photos.\n3. Open the Domain tab to connect a domain you own, or get a new one at cost.\n${o.manageUrl ? `\nYour private dashboard link (keep it to yourself): ${o.manageUrl}\n` : ""}\nQuestions? Just reply to this email.`,
+    html: layout({ preheader: "Your website is published. Open your dashboard to make it yours.", body }),
+    text: `${o.business} is live: ${o.siteUrl}\n\nOpen your dashboard${o.manageUrl ? " (private link, keep it to yourself)" : ""}: ${dash}\n\nNext steps:\n${textSteps.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n\nQuestions? Just reply to this email.`,
   };
 }
 

@@ -174,7 +174,7 @@ export async function linkAccount(_prev: AdminActionState | null, form: FormData
   const fresh = await getSiteForDashboard(site.id);
   if (fresh && form.get("welcome") === "on") {
     const token = await ensureManageToken(site.slug);
-    await sendEmail(liveEmail({ to: email, business: fresh.business.name, siteUrl: siteUrl(fresh), manageUrl: token ? `${APP_ORIGIN}/manage/${site.slug}?t=${encodeURIComponent(token)}` : null }));
+    await sendEmail(liveEmail({ to: email, business: fresh.business.name, siteUrl: siteUrl(fresh), manageUrl: token ? `${APP_ORIGIN}/manage/${site.slug}?t=${encodeURIComponent(token)}` : null, plan: fresh.plan }));
   }
   if (fresh && TEXTING_PLANS.includes(plan)) await startTextingOnboarding(fresh).catch(() => {});
   refresh();

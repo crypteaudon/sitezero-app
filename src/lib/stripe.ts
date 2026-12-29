@@ -155,6 +155,17 @@ export async function checkoutStatus(sessionId: string): Promise<"complete" | "o
   }
 }
 
+/** True when this checkout paid for this site's plan within the last day (signs the buyer in once). */
+export async function isFreshClaimCheckout(sessionId: string, slug: string): Promise<boolean> {
+  try {
+    const s = await stripe().checkout.sessions.retrieve(sessionId);
+    const fresh = Date.now() / 1000 - s.created < 24 * 60 * 60;
+    return s.status === "complete" && s.mode === "subscription" && s.metadata?.site === slug && fresh;
+  } catch {
+    return false;
+  }
+}
+
 /** One-time payment for a new domain, at cost. Returns the embedded form's client secret. */
 export async function createDomainCheckout(opts: { domain: string; price: number; email: string | null; siteId: string; slug: string; returnUrl: string; contact: string }): Promise<{ id: string; clientSecret: string }> {
   const session = await stripe().checkout.sessions.create({

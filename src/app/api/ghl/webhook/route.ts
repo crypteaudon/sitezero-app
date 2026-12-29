@@ -74,6 +74,7 @@ async function goLive(event: LocationEvent): Promise<Response> {
         business: site.business.name,
         siteUrl: siteUrl(site),
         manageUrl: token ? `${APP_ORIGIN}/manage/${slug}?t=${encodeURIComponent(token)}` : null,
+        plan: site.plan ?? claim.plan,
       }),
     );
     // Plans that text need the business registered with carriers first (A2P 10DLC).
