@@ -135,6 +135,8 @@ export interface SiteContent {
   steps?: { title: string; body: string }[];
   /** Sections the owner turned off. */
   hiddenSections?: SectionKey[];
+  /** Google reviews the owner picked to show, in order (keys from reviewKey()). Unset: the first three. */
+  featuredReviews?: string[];
   /** Turns off the budget question on request forms (higher-ticket trades ask it by default). */
   hideBudget?: boolean;
   /** Owner mobile numbers (E.164) allowed to text photos to the site */

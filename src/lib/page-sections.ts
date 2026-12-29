@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./sites";
-import type { SectionKey, ServiceItem, SiteContent } from "./types";
+import type { SectionKey, ServiceItem, ServicePageContent, SiteContent } from "./types";
 
 /**
  * Owner-editable page sections (FAQs, "How it works" steps, sections switched off) and the
@@ -40,8 +40,38 @@ export function cleanHidden(v: unknown): SectionKey[] {
   return [...new Set(v.filter((k): k is SectionKey => SECTION_KEYS.includes(k as SectionKey)))];
 }
 
+export const MAX_PAGE_SECTIONS = 6;
+export const MAX_PAGE_FAQS = 6;
+
+/** Service page bodies, keyed by service slug. Pages with no intro and no sections are dropped. */
+export function cleanServicePages(v: unknown, slugs: string[]): Record<string, ServicePageContent> {
+  const out: Record<string, ServicePageContent> = {};
+  if (!v || typeof v !== "object") return out;
+  for (const slug of slugs) {
+    const p = (v as Record<string, unknown>)[slug] as Partial<ServicePageContent> | undefined;
+    if (!p) continue;
+    const intro = clean(p.intro, 600, true);
+    const sections = (Array.isArray(p.sections) ? p.sections : [])
+      .map((x) => ({ heading: clean(x?.heading, 90), body: clean(x?.body, 2000, true) }))
+      .filter((x) => x.heading && x.body)
+      .slice(0, MAX_PAGE_SECTIONS);
+    const faqs = cleanFaqs(p.faqs).slice(0, MAX_PAGE_FAQS);
+    if (intro || sections.length) out[slug] = { intro, sections, faqs };
+  }
+  return out;
+}
+
+/** Picked review keys, in order, at most three. */
+export function cleanReviewPicks(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter((k): k is string => typeof k === "string" && k.length <= 200))].slice(0, 3);
+}
+
 /** The parts of the content the live preview can show before they're saved. */
-export type DraftContent = Pick<SiteContent, "headline" | "subheadline" | "about" | "services" | "serviceAreas" | "faqs" | "steps" | "hiddenSections">;
+export type DraftContent = Pick<
+  SiteContent,
+  "headline" | "subheadline" | "about" | "services" | "serviceAreas" | "faqs" | "steps" | "hiddenSections" | "servicePages" | "featuredReviews"
+>;
 
 export function cleanDraft(v: unknown): DraftContent {
   const d = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -66,6 +96,13 @@ export function cleanDraft(v: unknown): DraftContent {
     out.steps = steps.length >= MIN_STEPS ? steps : undefined;
   }
   if ("hiddenSections" in d) out.hiddenSections = cleanHidden(d.hiddenSections);
+  if ("featuredReviews" in d) {
+    const picks = cleanReviewPicks(d.featuredReviews);
+    out.featuredReviews = picks.length ? picks : undefined;
+  }
+  if (d.servicePages && typeof d.servicePages === "object") {
+    out.servicePages = cleanServicePages(d.servicePages, Object.keys(d.servicePages as object).slice(0, 12));
+  }
   return out;
 }
 

@@ -20,7 +20,8 @@ function scrollPreview(frame: HTMLIFrameElement, anchor: string) {
 /** Where on the page an edit shows, so the preview opens there: "top", "services", "faq-title"… */
 type Anchor = string;
 
-const DraftContext = createContext<(patch: Draft, anchor?: Anchor) => void>(() => {});
+/** `path`: which preview page shows the edit (the home page unless a service page is being edited). */
+const DraftContext = createContext<(patch: Draft, anchor?: Anchor, path?: string) => void>(() => {});
 
 /** Lets any form on the Content page send its unsaved values to the live preview. */
 export const useDraft = () => useContext(DraftContext);
@@ -37,11 +38,13 @@ export function LivePreview({ children, siteUrl }: { children: ReactNode; siteUr
   const [saving, setSaving] = useState(false);
   const draft = useRef<Draft>({});
   const [anchor, setAnchor] = useState<Anchor>("");
+  const [path, setPath] = useState("/edit-preview");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const update = useCallback((patch: Draft, at?: Anchor) => {
+  const update = useCallback((patch: Draft, at?: Anchor, page = "/edit-preview") => {
     draft.current = { ...draft.current, ...patch };
     if (at) setAnchor(at);
+    setPath(page);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       setSaving(true);
@@ -100,13 +103,13 @@ export function LivePreview({ children, siteUrl }: { children: ReactNode; siteUr
                   <iframe
                     key={`d-${version}`}
                     title="Your site on a computer"
-                    src={`/edit-preview?v=${version}`}
+                    src={`${path}?v=${version}`}
                     onLoad={(e) => scrollPreview(e.currentTarget, anchor)}
                     className="absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 border-0"
                   />
                 </div>
               ) : (
-                <iframe key={`p-${version}`} title="Your site on a phone" src={`/edit-preview?v=${version}`} onLoad={(e) => scrollPreview(e.currentTarget, anchor)} className="h-full w-full rounded-[22px] border-4 border-navy bg-white" />
+                <iframe key={`p-${version}`} title="Your site on a phone" src={`${path}?v=${version}`} onLoad={(e) => scrollPreview(e.currentTarget, anchor)} className="h-full w-full rounded-[22px] border-4 border-navy bg-white" />
               )}
             </div>
           </div>

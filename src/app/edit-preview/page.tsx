@@ -18,7 +18,7 @@ async function Preview({ searchParams }: PageProps<"/edit-preview">) {
   if (!site) return <p className="p-8 text-lg">We couldn&apos;t find your site.</p>;
   const useDraft = typeof sp.v === "string" && sp.v !== "0";
   const draft = useDraft ? await getDraft(site.id) : null;
-  return <SiteTemplate site={draft ? { ...site, content: { ...site.content, ...draft } } : site} />;
+  return <SiteTemplate site={draft ? { ...site, content: { ...site.content, ...draft, servicePages: { ...site.content.servicePages, ...draft.servicePages } } } : site} />;
 }
 
 export default function Page(props: PageProps<"/edit-preview">) {

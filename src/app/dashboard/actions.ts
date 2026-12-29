@@ -4,12 +4,13 @@ import { after } from "next/server";
 import { revalidateTag, updateTag } from "next/cache";
 import { normalizeHex } from "@/lib/color";
 import { hasServicePages } from "@/lib/features";
+import { slugify } from "@/lib/slug";
 import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { billingPortalUrl } from "@/lib/billing";
 import { changePlan } from "@/lib/plan-change";
-import { cleanDraft, cleanFaqs, cleanHidden, cleanSteps, MIN_STEPS, saveDraft } from "@/lib/page-sections";
+import { cleanDraft, cleanFaqs, cleanHidden, cleanReviewPicks, cleanServicePages, cleanSteps, MIN_STEPS, saveDraft } from "@/lib/page-sections";
 import { bookingCalendar } from "@/lib/ghl-api";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { notifyTeam } from "@/lib/admin";
@@ -135,6 +136,9 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
   const steps = cleanSteps(parse("steps"));
   if (form.get("customSteps") === "on" && steps.length < MIN_STEPS) return { status: "error", message: `How it works needs at least ${MIN_STEPS} steps, each with a title.` };
   const hidden = cleanHidden(parse("hidden"));
+  const picks = cleanReviewPicks(parse("featuredReviews"));
+  // Service page text the owner edited (only for services that have pages on this plan).
+  const pageEdits = hasServicePages(site) ? cleanServicePages(parse("servicePages"), services.map((s) => slugify(s.title))) : {};
 
   const before = site.content.services?.length ? site.content.services : INDUSTRY_PROFILES[site.industry].defaultServices;
   const saved = await updateSite(site.id, {
@@ -142,6 +146,8 @@ export async function saveContent(_prev: ActionState, form: FormData): Promise<A
       faqs: form.get("customFaqs") === "on" && faqs.length ? faqs : undefined,
       steps: form.get("customSteps") === "on" ? steps : undefined,
       hiddenSections: hidden.length ? hidden : undefined,
+      featuredReviews: picks.length ? picks : undefined,
+      servicePages: Object.keys(pageEdits).length ? { ...site.content.servicePages, ...pageEdits } : site.content.servicePages,
       headline: text(form.get("headline"), 120),
       subheadline: text(form.get("subheadline"), 220),
       about: longText(form.get("about"), 1500),
@@ -567,4 +573,13 @@ export async function previewDraft(draft: unknown): Promise<{ ok: boolean }> {
   if (!site) return { ok: false };
   await saveDraft(site.id, cleanDraft(draft));
   return { ok: true };
+}
+
+/** Writes pages for services that don't have one yet (one AI call, after the reply). */
+export async function writeMissingPages(): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (!hasServicePages(site)) return { status: "error", message: "Service pages come with Site + Leads and Site + AI." };
+  after(() => fillServicePages(site.slug));
+  return { status: "saved", message: "Writing your service pages. Refresh this page in about a minute to edit them." };
 }

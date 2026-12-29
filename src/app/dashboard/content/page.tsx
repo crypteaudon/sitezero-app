@@ -7,6 +7,8 @@ import { ContentForm } from "../_components/ContentForm";
 import { LivePreview } from "../_components/LivePreview";
 import { defaultFaqs, defaultSteps, sectionChoices } from "@/templates/sections";
 import { siteUrl } from "@/lib/urls";
+import { hasServicePages } from "@/lib/features";
+import { buildModel, reviewKey, shortName } from "@/templates/shared/model";
 import { PhotoTexting, SpanishToggle } from "../_components/ExtrasCards";
 import { PageHeader, Shell } from "../_components/Shell";
 import { SignIn } from "../_components/SignIn";
@@ -24,6 +26,9 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
   if (!dash) return <SignIn />;
   const { site, embedded, session } = dash;
   const c = site.content;
+  const m = buildModel(site);
+  const reviewOptions = (site.business.reviews ?? []).map((r) => ({ key: reviewKey(r), author: shortName(r.author), rating: r.rating, text: r.text, when: r.when }));
+  const pages = hasServicePages(site) ? m.services.map((s) => ({ slug: s.slug, title: s.title, page: c.servicePages?.[s.slug] })) : null;
   const logo = c.logo ?? (site.business.logo ? { url: site.business.logo.url, light: site.business.logo.light } : undefined);
 
   return (
@@ -39,6 +44,8 @@ async function Content({ searchParams }: PageProps<"/dashboard/content">) {
           hidden: c.hiddenSections ?? [],
           choices: sectionChoices(site),
         }}
+        reviews={{ options: site.source === "demo" ? [] : reviewOptions, picks: c.featuredReviews ?? [] }}
+        pages={pages}
         initial={{
           headline: c.headline ?? "",
           subheadline: c.subheadline ?? "",

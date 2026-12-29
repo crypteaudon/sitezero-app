@@ -93,7 +93,7 @@ export function buildModel(site: Site): SiteModel {
     rating: b.rating,
     reviewCount: b.reviewCount,
     // Reviewers shown as "Maria G." rather than full names.
-    reviews: (b.reviews ?? []).map((r) => ({ ...r, author: shortName(r.author) })),
+    reviews: pickReviews(b.reviews ?? [], site.content.featuredReviews).map((r) => ({ ...r, author: shortName(r.author) })),
     reviewsAreSamples: site.source === "demo",
     budgets: site.content.hideBudget ? undefined : BUDGETS[site.industry],
     spanish: site.content.spanish,
@@ -143,3 +143,15 @@ export function shortName(full: string): string {
 
 /** Whether a section the owner can turn off is showing. */
 export const shows = (m: Pick<SiteModel, "hidden">, key: SectionKey) => !m.hidden.includes(key);
+
+/** A stable name for a Google review, so the owner's picks survive Google refreshing the list. */
+export const reviewKey = (r: Pick<Review, "author" | "text">) => `${r.author.trim()}|${r.text.trim().slice(0, 60)}`;
+
+/** The owner's picked reviews in their order; reviews they didn't pick are left out. */
+function pickReviews(all: Review[], picks?: string[]): Review[] {
+  if (!picks?.length) return all;
+  const byKey = new Map(all.map((r) => [reviewKey(r), r]));
+  const chosen = picks.map((k) => byKey.get(k)).filter((r): r is Review => Boolean(r));
+  // If Google dropped every picked review, fall back to what Google shows now.
+  return chosen.length ? chosen : all;
+}

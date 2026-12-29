@@ -6,6 +6,8 @@ import type { ServiceItem } from "@/lib/types";
 import { btn } from "./ui";
 import { useDraft } from "./LivePreview";
 import { SectionsFields, type SectionsValues } from "./SectionsFields";
+import { ReviewsPicker, type ReviewOption } from "./ReviewsPicker";
+import { ServicePagesFields, type ServicePageItem } from "./ServicePagesFields";
 
 export interface ContentValues {
   headline: string;
@@ -26,7 +28,18 @@ const field = "w-full rounded-xl border-2 border-line bg-white px-4 py-3 text-ba
 const label = "mb-1.5 block font-bold";
 const section = "rounded-[20px] border border-line bg-white p-6 shadow-[0_1px_2px_rgba(11,27,63,.06),0_8px_24px_rgba(11,27,63,.08)] md:p-8";
 
-export function ContentForm({ initial, sections }: { initial: ContentValues; sections: SectionsValues }) {
+export function ContentForm({
+  initial,
+  sections,
+  reviews,
+  pages,
+}: {
+  initial: ContentValues;
+  sections: SectionsValues;
+  reviews: { options: ReviewOption[]; picks: string[] };
+  /** Service pages, on plans that have them */
+  pages: ServicePageItem[] | null;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveContent, { status: "idle" });
   const [services, setServices] = useState(initial.services);
   const [areas, setAreas] = useState(initial.areas);
@@ -229,6 +242,8 @@ export function ContentForm({ initial, sections }: { initial: ContentValues; sec
       </section>
 
       <SectionsFields initial={sections} />
+      <ReviewsPicker options={reviews.options} initial={reviews.picks} />
+      {pages && <ServicePagesFields items={pages} />}
 
       <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur md:-mx-10 md:px-10">
         <button type="submit" disabled={pending} className={btn.primary}>

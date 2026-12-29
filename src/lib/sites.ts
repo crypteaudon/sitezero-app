@@ -288,11 +288,16 @@ export async function fillServicePages(slug: string): Promise<void> {
   if (!row) return;
   const site = toSite(row);
   const services = site.content.services?.length ? site.content.services : INDUSTRY_PROFILES[site.industry].defaultServices;
-  const pages = await writeServicePages(site, services);
+  // Only services without a page yet: pages the owner edited (or we wrote before) are kept.
+  const have = site.content.servicePages ?? {};
+  const missing = services.filter((s) => !have[slugify(s.title)]);
+  if (!missing.length) return;
+  const pages = await writeServicePages(site, missing);
   if (!pages) return;
   // Read again so edits made while Claude was writing aren't lost.
   const fresh = (await findRow("slug", slug)) ?? row;
-  await saveRow({ ...fresh, content: { ...(fresh.content ?? {}), servicePages: pages } });
+  const current = toSite(fresh).content.servicePages ?? {};
+  await saveRow({ ...fresh, content: { ...(fresh.content ?? {}), servicePages: { ...pages, ...current } } });
   revalidateTag(siteTag(slug), { expire: 0 });
 }
 
