@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdmin } from "@/lib/admin";
-import { agencyPlans, saasSubscription, upcomingAppointments } from "@/lib/ghl-api";
+import { agencyPlans, ghl, saasSubscription, syncLocationDetails, upcomingAppointments } from "@/lib/ghl-api";
+import { siteUrl } from "@/lib/urls";
 import { siteSubscription } from "@/lib/billing";
 import { getSiteBySlug } from "@/lib/sites";
 
@@ -10,6 +11,10 @@ export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("slug") ?? "";
   const site = await getSiteBySlug(slug);
   if (!site?.ghlLocationId) return NextResponse.json({ error: "site or account not found" }, { status: 404 });
+  // ?fill=1 fills the account's business details from the site (same as at go-live).
+  const fill = request.nextUrl.searchParams.get("fill") === "1" ? await syncLocationDetails(site, siteUrl(site)) : null;
+  const location = await ghl<{ location?: Record<string, unknown> }>({ kind: "agency" }, `/locations/${site.ghlLocationId}`);
+  const loc = location.data?.location;
   const [saas, plans, appts, sub] = await Promise.all([
     saasSubscription(site.ghlLocationId),
     agencyPlans(),
@@ -19,8 +24,10 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     site: { slug: site.slug, plan: site.plan, location: site.ghlLocationId },
     stripe: sub ? { id: sub.id, status: sub.status, price: sub.items.data[0]?.price?.id, interval: sub.items.data[0]?.price?.recurring?.interval } : null,
+    fill,
+    location: loc ? { name: loc.name, phone: loc.phone, address: loc.address, city: loc.city, state: loc.state, postalCode: loc.postalCode, timezone: loc.timezone, website: loc.website } : location,
     saas,
-    plans,
+    plans: request.nextUrl.searchParams.get("plans") === "1" ? plans : undefined,
     appointments: appts,
   });
 }

@@ -10,6 +10,7 @@ import { stopOutreach } from "@/lib/outreach";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { startTextingOnboarding } from "@/lib/texting";
+import { syncLocationDetails } from "@/lib/ghl-api";
 import { APP_ORIGIN, siteUrl } from "@/lib/urls";
 import type { Site } from "@/lib/types";
 
@@ -172,6 +173,7 @@ export async function linkAccount(_prev: AdminActionState | null, form: FormData
   await logEvent({ site, kind: "link", summary: `Linked GoHighLevel account ${locationId} and went live on ${PLANS.find((x) => x.id === plan)?.name}`, actor: admin });
 
   const fresh = await getSiteForDashboard(site.id);
+  if (fresh) await syncLocationDetails(fresh, siteUrl(fresh)).catch(() => null);
   if (fresh && form.get("welcome") === "on") {
     const token = await ensureManageToken(site.slug);
     await sendEmail(liveEmail({ to: email, business: fresh.business.name, siteUrl: siteUrl(fresh), manageUrl: token ? `${APP_ORIGIN}/manage/${site.slug}?t=${encodeURIComponent(token)}` : null, plan: fresh.plan }));

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Appointment } from "@/lib/ghl-api";
 import type { SiteLead } from "@/lib/site-leads";
 import type { Site } from "@/lib/types";
 import { Badge, Card, btn } from "./Shell";
@@ -20,6 +21,16 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
+/** "Today, 2:30 PM", "Tomorrow, 9:00 AM" or "Fri, Jan 2, 9:00 AM", in the business's time zone. */
+function dayTime(iso: string, timeZone: string): string {
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone });
+  const time = d.toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
+  if (day(d) === day(new Date())) return `Today, ${time}`;
+  if (day(d) === day(new Date(Date.now() + 86400_000))) return `Tomorrow, ${time}`;
+  return `${d.toLocaleDateString("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" })}, ${time}`;
+}
+
 function Stars({ rating }: { rating: number }) {
   const full = Math.round(rating);
   return (
@@ -39,11 +50,16 @@ export function Overview({
   embedded,
   leads,
   unread,
+  appointments,
+  timezone,
 }: {
   site: Site;
   embedded: boolean;
   leads: SiteLead[];
   unread: number;
+  /** Upcoming bookings from the app's calendars; null when they couldn't be read. */
+  appointments: Appointment[] | null;
+  timezone: string;
 }) {
   const b = site.business;
   const appTools = Boolean(
@@ -147,6 +163,23 @@ export function Overview({
             Missed-call texts, replies and appointments live in the SiteZero
             app.
           </p>
+          {appointments && (
+            <div className="mt-4">
+              <p className="font-bold">Coming up</p>
+              {appointments.length ? (
+                <ul className="mt-2 flex flex-col gap-2">
+                  {appointments.slice(0, 3).map((a) => (
+                    <li key={a.id} className="rounded-xl bg-white/10 px-4 py-2.5">
+                      <p className="font-semibold">{a.title}</p>
+                      <p className="text-sm text-[#C9D6F5]">{dayTime(a.start, timezone)}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-sm text-[#C9D6F5]">No appointments in the next 7 days.</p>
+              )}
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <a
               {...appLink("/conversations/conversations")}

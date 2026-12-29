@@ -33,7 +33,7 @@ const priceCache = new Map<string, string>();
  * The Stripe price behind a plan's GoHighLevel sale link. Read from the payment link itself, so
  * it always matches what GoHighLevel sells. Override with STRIPE_PRICE_<PLAN>_<PERIOD>.
  */
-async function planPrice(plan: PlanId, period: BillingPeriod): Promise<string> {
+export async function planPrice(plan: PlanId, period: BillingPeriod): Promise<string> {
   const key = `${plan}:${period}`;
   const override = process.env[`STRIPE_PRICE_${plan.toUpperCase()}_${period.toUpperCase()}`];
   if (override) return override;

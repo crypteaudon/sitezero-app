@@ -162,3 +162,6 @@ create table if not exists public.site_leads (
 );
 create index if not exists site_leads_site_created on public.site_leads (site_id, created_at desc);
 alter table public.site_leads enable row level security;
+
+-- Website requests sent on to the owner's GoHighLevel account (contact + inbox message).
+alter table site_leads add column if not exists ghl_contact_id text, add column if not exists ghl_synced boolean not null default false;

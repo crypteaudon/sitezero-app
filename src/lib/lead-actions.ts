@@ -2,7 +2,9 @@
 
 import { after } from "next/server";
 import { leadEmail, sendEmail } from "./email";
-import { markLeadEmailed, saveSiteLead } from "./site-leads";
+import { pushLeadToGhl } from "./ghl-api";
+import { toE164 } from "./phone";
+import { markLeadEmailed, markLeadInGhl, saveSiteLead } from "./site-leads";
 import { ensureManageToken, getOwnerEmail, getSiteBySlug } from "./sites";
 import { checkSpam } from "./spam";
 import { APP_ORIGIN } from "./urls";
@@ -37,6 +39,16 @@ export async function submitLead(form: FormData): Promise<LeadResult> {
 
   const id = await saveSiteLead(site.id, { name, phone, service, budget, message, page });
   if (!id) return { ok: false, message: "Something went wrong sending your request. Please call instead." };
+
+  // Into the owner's app inbox (phone notification, reply by text), when their account is linked.
+  if (site.ghlLocationId) {
+    const locationId = site.ghlLocationId;
+    after(async () => {
+      const res = await pushLeadToGhl(locationId, { name, phone: toE164(phone) ?? phone, service, budget, message, page });
+      if (res.error) console.error("lead to GoHighLevel:", res.error);
+      await markLeadInGhl(id, res.contactId, res.messaged);
+    });
+  }
 
   after(async () => {
     const to = await getOwnerEmail(site.id);

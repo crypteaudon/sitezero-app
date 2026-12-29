@@ -4,6 +4,7 @@ import { syncSiteBilling } from "@/lib/billing";
 import { getOwnerEmail, getSiteForDashboard } from "@/lib/sites";
 import { TextingSetup } from "../_components/TextingSetup";
 import { BillingButton } from "../_components/BillingButton";
+import { ChangePlanButton } from "../_components/ChangePlanButton";
 import { ScreenerForm, WinterPauseForm } from "../_components/AddonForms";
 import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
@@ -40,7 +41,7 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
             {site.status === "active" ? <Badge tone="live">Active</Badge> : <Badge tone="warn">Ended</Badge>}
           </div>
           <p className="mt-2 text-muted">${current.monthly} a month. {current.summary}</p>
-          <p className="mt-4">Change your card, download invoices, switch plans or cancel. It opens Stripe, our secure payment provider, in a new tab.</p>
+          <p className="mt-4">Change your card, download invoices or cancel. It opens Stripe, our secure payment provider, in a new tab. To change plans, use the plan cards below.</p>
           <BillingButton />
         </Card>
       )}
@@ -118,6 +119,9 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
                   </li>
                 ))}
               </ul>
+              {current && site.status === "active" && !isCurrent && (
+                <ChangePlanButton plan={p.id} name={p.name} monthly={p.monthly} currentMonthly={current.monthly} primary={p.monthly > current.monthly} />
+              )}
               {!current && (
                 <a href={claimUrl(site.slug)} target={embedded ? "_top" : undefined} className={`${p.popular ? btn.primary : btn.secondary} mt-6`}>
                   Choose {p.name}

@@ -13,6 +13,8 @@ export interface SiteLead {
   page: string | null;
   createdAt: string;
   readAt: string | null;
+  /** The contact in the owner's GoHighLevel account, once the request was sent there. */
+  ghlContactId: string | null;
 }
 
 interface Row {
@@ -25,6 +27,7 @@ interface Row {
   page: string | null;
   created_at: string;
   read_at: string | null;
+  ghl_contact_id: string | null;
 }
 
 const toLead = (r: Row): SiteLead => ({
@@ -37,9 +40,10 @@ const toLead = (r: Row): SiteLead => ({
   page: r.page,
   createdAt: r.created_at,
   readAt: r.read_at,
+  ghlContactId: r.ghl_contact_id ?? null,
 });
 
-export async function saveSiteLead(siteId: string, l: Omit<SiteLead, "id" | "createdAt" | "readAt">): Promise<string | null> {
+export async function saveSiteLead(siteId: string, l: Omit<SiteLead, "id" | "createdAt" | "readAt" | "ghlContactId">): Promise<string | null> {
   if (!hasSupabase()) return null;
   const { data, error } = await db()
     .from("site_leads")
@@ -62,7 +66,7 @@ export async function listSiteLeads(siteId: string, limit = 200): Promise<SiteLe
   if (!hasSupabase()) return [];
   const { data } = await db()
     .from("site_leads")
-    .select("id,name,phone,service,budget,message,page,created_at,read_at")
+    .select("id,name,phone,service,budget,message,page,created_at,read_at,ghl_contact_id")
     .eq("site_id", siteId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -79,4 +83,9 @@ export async function unreadSiteLeads(siteId: string): Promise<number> {
   if (!hasSupabase()) return 0;
   const { count } = await db().from("site_leads").select("id", { count: "exact", head: true }).eq("site_id", siteId).is("read_at", null);
   return count ?? 0;
+}
+
+export async function markLeadInGhl(id: string, contactId: string | null, messaged: boolean): Promise<void> {
+  const { error } = await db().from("site_leads").update({ ghl_contact_id: contactId, ghl_synced: messaged }).eq("id", id);
+  if (error) console.error("markLeadInGhl:", error.message);
 }

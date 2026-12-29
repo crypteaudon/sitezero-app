@@ -136,12 +136,12 @@ interface RawEvent {
   deleted?: boolean;
 }
 
-/** Appointments from now through the next `days` days, across the account's calendars. */
+/** Appointments from about now through the next `days` days, across the account's calendars. */
 export async function upcomingAppointments(locationId: string, days = 7): Promise<Appointment[] | null> {
   const cals = await ghl<{ calendars?: { id: string; isActive?: boolean }[] }>({ kind: "location", locationId }, `/calendars/?locationId=${locationId}`, { version: "2021-04-15" });
   if (!cals.ok) return null;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  // From an hour ago, so a job that's underway still shows.
+  const start = new Date(Date.now() - 3600_000);
   const end = new Date(Date.now() + days * 86400_000);
   const out: Appointment[] = [];
   for (const cal of (cals.data?.calendars ?? []).filter((c) => c.isActive !== false).slice(0, 10)) {
@@ -175,6 +175,9 @@ const TIMEZONES: Record<string, string> = {
   CA: "America/Los_Angeles", NV: "America/Los_Angeles", OR: "America/Los_Angeles", WA: "America/Los_Angeles",
   AK: "America/Anchorage", HI: "Pacific/Honolulu",
 };
+
+/** The IANA time zone for a US state code (Eastern when unknown). */
+export const timezoneFor = (state?: string | null) => (state && TIMEZONES[state.trim().toUpperCase()]) || "America/New_York";
 
 /** Fills the account's business name, phone, address, time zone and website from the site. */
 export async function syncLocationDetails(site: Site, websiteUrl: string): Promise<GhlResult<unknown>> {

@@ -20,7 +20,7 @@ const when = (iso: string) =>
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 const sms = (phone: string) => `sms:${phone.replace(/[^\d+]/g, "")}`;
 
-function LeadCard({ lead }: { lead: SiteLead }) {
+function LeadCard({ lead, locationId, embedded }: { lead: SiteLead; locationId: string | null; embedded: boolean }) {
   return (
     <li className="flex flex-col gap-3 border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0">
@@ -52,6 +52,16 @@ function LeadCard({ lead }: { lead: SiteLead }) {
         <a href={sms(lead.phone)} className={`${btn.secondary} ${btn.small}`}>
           Text
         </a>
+        {locationId && lead.ghlContactId && (
+          <a
+            href={`https://app.mysitezero.com/v2/location/${locationId}/contacts/detail/${lead.ghlContactId}`}
+            target={embedded ? "_top" : "_blank"}
+            rel="noreferrer"
+            className={`${btn.secondary} ${btn.small}`}
+          >
+            Open in app
+          </a>
+        )}
       </div>
     </li>
   );
@@ -70,13 +80,13 @@ async function Leads({ searchParams }: PageProps<"/dashboard/leads">) {
     <Shell site={site} embedded={embedded} active="leads" owner={session.via === "owner"}>
       <PageHeader
         title="Leads"
-        intro={`Requests people send through your website's form. Each one is also emailed to you${site.plan && site.plan !== "site" ? ", and calls and texts come into the SiteZero app" : ""}.`}
+        intro={`Requests people send through your website's form. Each one is also emailed to you${site.ghlLocationId ? " and added to your contacts in the SiteZero app" : ""}.`}
       />
       <Card>
         {leads.length > 0 ? (
           <ul>
             {leads.map((l) => (
-              <LeadCard key={l.id} lead={l} />
+              <LeadCard key={l.id} lead={l} locationId={site.ghlLocationId ?? null} embedded={embedded} />
             ))}
           </ul>
         ) : (

@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { verifyGhlWebhook } from "@/lib/ghl-webhook";
 import { sendSms } from "@/lib/ghl-oauth";
+import { syncLocationDetails } from "@/lib/ghl-api";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { toE164 } from "@/lib/phone";
 import { notifyTeam } from "@/lib/admin";
@@ -67,6 +68,9 @@ async function goLive(event: LocationEvent): Promise<Response> {
   // Tell the owner they're live, with their private dashboard link.
   const site = await getSiteBySlug(slug);
   if (site) {
+    // Name the account after the business and fill in its phone, address and time zone.
+    const details = await syncLocationDetails({ ...site, ghlLocationId: locationId }, siteUrl(site));
+    if (!details.ok) console.error("account details:", details.status, details.error);
     const token = await ensureManageToken(slug);
     await sendEmail(
       liveEmail({

@@ -8,12 +8,13 @@ import { saveContactMessage } from "@/lib/inbox";
 import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { getSession } from "@/lib/session";
 import { billingPortalUrl } from "@/lib/billing";
+import { changePlan } from "@/lib/plan-change";
 import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { toE164 } from "@/lib/phone";
-import { pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
+import { isPlanId, pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
 import type { ServiceItem, Site, SiteContent } from "@/lib/types";
 import { checkAndNotify } from "@/lib/domain-notify";
@@ -502,4 +503,19 @@ export async function openBilling(): Promise<{ url: string } | { error: string }
     console.error("billing portal:", err);
     return { error: "Billing didn't open. Try again in a minute, or chat with us." };
   }
+}
+
+// ---- Plan ----------------------------------------------------------------
+
+/** Switches the owner's plan (Stripe, GoHighLevel and the site together). */
+export async function switchPlan(plan: string): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return NOT_SIGNED_IN;
+  if (!isPlanId(plan)) return { status: "error", message: "That plan isn't available." };
+  const res = await changePlan(site, plan);
+  if (res.ok) {
+    const fresh = await getSiteForDashboard(site.id);
+    if (fresh) refresh(fresh);
+  }
+  return { status: res.ok ? "saved" : "error", message: res.message };
 }
