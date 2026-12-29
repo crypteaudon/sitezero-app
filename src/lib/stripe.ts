@@ -81,6 +81,8 @@ export async function createEmbeddedCheckout(opts: {
   returnUrl: string;
   /** A Stripe promotion code id to apply up front (from a ?code= link). Otherwise buyers can type one. */
   promotionCodeId?: string | null;
+  /** The code makes every payment $0 (comp or test account): don't ask for a card. */
+  freeForever?: boolean;
 }): Promise<{ id: string; clientSecret: string }> {
   const price = await planPrice(opts.plan, opts.period);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price, quantity: 1 }];
@@ -104,6 +106,7 @@ export async function createEmbeddedCheckout(opts: {
     metadata: { site: opts.slug, claim: opts.claimId, plan: opts.plan },
     subscription_data: { metadata: { site: opts.slug, claim: opts.claimId }, description: `SiteZero website for ${opts.businessName}` },
     ...(opts.promotionCodeId ? { discounts: [{ promotion_code: opts.promotionCodeId }] } : { allow_promotion_codes: true }),
+    ...(opts.freeForever && opts.setupFee === 0 ? { payment_method_collection: "if_required" as const } : {}),
   });
   if (!session.client_secret) throw new Error("Stripe returned no client secret");
   return { id: session.id, clientSecret: session.client_secret };

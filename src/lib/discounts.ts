@@ -86,7 +86,8 @@ export async function listCodes(): Promise<StripeResult<DiscountCode[]>> {
 }
 
 /** An active, unexpired code by its text, or null. Never throws. */
-export async function findActiveCode(code: string): Promise<{ id: string; code: string; label: string } | null> {
+/** `free`: 100% off every payment (comp and test codes), so checkout needs no card. */
+export async function findActiveCode(code: string): Promise<{ id: string; code: string; label: string; free: boolean } | null> {
   try {
     const res = await stripeClient().promotionCodes.list({ code, active: true, limit: 1, expand: ["data.promotion.coupon"] });
     const p = res.data[0];
@@ -95,7 +96,8 @@ export async function findActiveCode(code: string): Promise<{ id: string; code: 
     if (p.max_redemptions != null && p.times_redeemed >= p.max_redemptions) return null;
     const coupon = typeof p.promotion.coupon === "object" ? p.promotion.coupon : null;
     if (coupon && !coupon.valid) return null;
-    return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount" };
+    const free = Boolean(coupon && coupon.percent_off === 100 && coupon.duration === "forever" && !coupon.applies_to?.products?.length);
+    return { id: p.id, code: p.code, label: coupon ? describeCoupon(coupon) : "Discount", free };
   } catch (err) {
     console.error("findActiveCode:", err);
     return null;

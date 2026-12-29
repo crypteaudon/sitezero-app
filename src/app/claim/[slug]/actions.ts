@@ -67,6 +67,7 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
         setupFee,
         returnUrl: `${APP_ORIGIN}/claim/${slug}/welcome?session_id={CHECKOUT_SESSION_ID}`,
         promotionCodeId: promo?.id ?? null,
+        freeForever: promo?.free ?? false,
       });
       await saveClaimSession(id, sessionId);
       const price = period === "yearly" ? `$${(chosen.monthly * 10).toLocaleString("en-US")}/year` : `$${chosen.monthly}/month`;
