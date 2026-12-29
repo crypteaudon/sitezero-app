@@ -114,3 +114,29 @@
   .hl_login .card-body { padding: 32px 22px 28px !important; }
   .hl_login .heading2::after { font-size: 27px; }
 }
+
+/* ---- Inside the app ---- */
+
+/* Sidebar logo: the white version, no white tile (the uploaded logo has a white background baked in) */
+img[alt="agency logo"] {
+  content: url("https://mysitezero.com/brand/sitezero-logo-white.png") !important;
+  width: 150px !important;
+  height: auto !important;
+  max-height: 44px !important;
+  object-fit: contain !important;
+}
+
+/* Customer accounts only (every account except SiteZero's own, 1ubwaUsyMIeuZ9u7tHgg):
+   hide tools SiteZero customers don't use (Automation holds the texting and review workflows we set up). Per-plan tools (calendar, reviews, payments, AI)
+   are switched on and off by each plan's features in the SaaS Configurator. */
+html:has(#sb_contacts):not(:has(#sb_contacts[href*="/location/1ubwaUsyMIeuZ9u7tHgg/"])) :is(#sb_launchpad, #sb_opportunities, #sb_email-marketing, #sb_reporting, #sb_app-marketplace, #sb_automation) {
+  display: none !important;
+}
+/* Website (our editor, a custom menu link; GHL's own items all have sb_ ids) first in the menu */
+html:has(#sb_contacts):not(:has(#sb_contacts[href*="/location/1ubwaUsyMIeuZ9u7tHgg/"])) nav:has(> #sb_dashboard) {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html:has(#sb_contacts):not(:has(#sb_contacts[href*="/location/1ubwaUsyMIeuZ9u7tHgg/"])) nav:has(> #sb_dashboard) > a:not([id^="sb_"]) {
+  order: -1 !important;
+}
