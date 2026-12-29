@@ -14,7 +14,7 @@
     linear-gradient(180deg, var(--sz-navy) 0, #13306e 260px, var(--sz-sky) 260px) !important;
 }
 
-/* Header: white logo bar on the navy band */
+/* Header: white logo on the navy band */
 .hl_login .hl_login--header {
   background: transparent !important;
   border: 0 !important;
@@ -22,13 +22,11 @@
   padding-top: 28px !important;
 }
 .hl_login .hl_login--header img {
-  height: 38px !important;
+  /* White version of the logo for the navy band (served from mysitezero.com) */
+  content: url("https://mysitezero.com/brand/sitezero-logo-white.png") !important;
+  height: 44px !important;
   width: auto !important;
   max-height: none !important;
-  background: #fff;
-  padding: 9px 16px;
-  border-radius: 12px;
-  box-sizing: content-box;
 }
 .hl_login .language-label { color: rgba(255, 255, 255, 0.8) !important; font-weight: 500; }
 .hl_login #login-language-select {
