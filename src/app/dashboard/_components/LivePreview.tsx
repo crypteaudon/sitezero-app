@@ -11,7 +11,7 @@ function scrollPreview(frame: HTMLIFrameElement, anchor: string) {
   if (!anchor) return;
   const go = (tries: number) => {
     const el = frame.contentDocument?.getElementById(anchor);
-    if (el) el.scrollIntoView({ block: "start" });
+    if (el) el.scrollIntoView({ block: "center" });
     else if (tries > 0) setTimeout(() => go(tries - 1), 150);
   };
   go(10);
