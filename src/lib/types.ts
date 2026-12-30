@@ -123,6 +123,8 @@ export interface SiteContent {
   serviceAreas?: string[];
   /** Which of the trade's designs to use (0-based). Unset: picked from the slug so neighbors differ. */
   style?: number;
+  /** Show labeled stock photos instead of the business's Google photos (set when those don't show the work). */
+  useStockPhotos?: boolean;
   /**
    * Short trust facts the business's own website states plainly, e.g. "Since 2005",
    * "Family-owned", "Licensed & insured". Never written by us.

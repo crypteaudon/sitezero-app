@@ -74,7 +74,8 @@ export function buildModel(site: Site): SiteModel {
   const areas = site.content.serviceAreas?.length ? site.content.serviceAreas : b.city ? [b.city] : [];
 
   const uploaded: Photo[] = (site.content.photos ?? []).map((src) => ({ src, alt: `${b.name}`, stock: false }));
-  const own: Photo[] = [...uploaded, ...(b.photos ?? []).map((p) => ({ src: photoUrl(p, 1600), alt: `${b.name}`, stock: false }))];
+  const google = site.content.useStockPhotos ? [] : (b.photos ?? []);
+  const own: Photo[] = [...uploaded, ...google.map((p) => ({ src: photoUrl(p, 1600), alt: `${b.name}`, stock: false }))];
   const stock = STOCK[site.industry];
   const stockPhotos: Photo[] = [stock.hero, ...stock.more].map((s) => ({ src: stockUrl(s.id), alt: s.alt, stock: true }));
   const photos = [...own, ...stockPhotos];
