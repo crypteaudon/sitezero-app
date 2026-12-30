@@ -30,7 +30,7 @@ function tips(site: Site) {
     { done: Boolean(c.about && c.about.length > 200), label: "Write a full About section", detail: "Say how long you've worked and where. Search and AI tools quote it." },
     { done: (c.serviceAreas?.length ?? 0) >= 3, label: "List the towns you serve", detail: "Add each city or neighborhood you'd drive to." },
     { done: (c.photos?.length ?? 0) >= 3, label: "Add photos of your own work", detail: "Real jobs build more trust than stock pictures." },
-    { done: Boolean(site.customDomain), label: "Use your own domain", detail: "Your name in the address helps people remember and trust you." },
+    { done: Boolean(site.customDomain), label: "Use your own domain", detail: "Google and AI search list your site once it's on your own domain. Your name in the address also helps people remember and trust you." },
   ];
 }
 
@@ -44,6 +44,17 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
   return (
     <Shell site={site} embedded={embedded} active="visibility" owner={session.via === "owner"}>
       <PageHeader title="Visibility" intro="How people find you on Google and in AI search, and what you can do to help." />
+      {site.status === "active" && !site.customDomain && (
+        <Card>
+          <h2 className="text-xl font-extrabold">Connect your domain to show up in search</h2>
+          <p className="mt-2 max-w-2xl text-muted">
+            Your site is live at its SiteZero address, which works for sharing but stays out of Google and AI search. Once it&apos;s on your own domain, search engines can find and list it.
+          </p>
+          <Link href={dashHref("/dashboard/domain", embedded)} className={`${btn.primary} mt-5`}>
+            Connect a domain
+          </Link>
+        </Card>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
         <Card>
@@ -90,7 +101,7 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
       <Card>
         <h2 className="text-xl font-extrabold">Built into your site</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {BUILT_IN.map((item) => (
+          {BUILT_IN.map((item) => (site.customDomain || !item.startsWith("Open to AI search") ? item : `${item}, once your domain is connected`)).map((item) => (
             <li key={item} className="flex gap-3">
               <span aria-hidden="true" className="font-bold text-success">✓</span>
               {item}

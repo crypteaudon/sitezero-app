@@ -80,7 +80,7 @@ export const FAQ_GENERAL: FaqItem[] = [
   },
   {
     q: "Will my business show up on Google and in AI answers like ChatGPT?",
-    a: "Every plan is built so search engines and AI search can find and understand your business: clear page titles, a sitemap, and your services, hours, service area and reviews marked up in a format they read. Site + Leads adds a page for each service. No one can promise a ranking, and AI tools lean heavily on your Google reviews and profile, so the review requests in Site + Leads help too. Site + AI includes a monthly report showing how ChatGPT, Gemini and Perplexity answer for your trade and town.",
+    a: "Every plan is built so search engines and AI search can find and understand your business: clear page titles, a sitemap, and your services, hours, service area and reviews marked up in a format they read. Search engines list your site once it's on your own domain; until then, its SiteZero address stays out of search. Site + Leads adds a page for each service. No one can promise a ranking, and AI tools lean heavily on your Google reviews and profile, so the review requests in Site + Leads help too. Site + AI includes a monthly report showing how ChatGPT, Gemini and Perplexity answer for your trade and town.",
   },
   {
     q: "Can I change things on my site?",

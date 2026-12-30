@@ -6,5 +6,9 @@ import type { Site } from "./types";
 /** A page per service, linked from the home page and listed in the sitemap. */
 export const hasServicePages = (site: Site) => site.status === "preview" || site.plan === "leads" || site.plan === "ai";
 
-/** Search engines and AI search may index the site. Previews and samples stay out. */
-export const isIndexable = (site: Site) => site.status === "active";
+/**
+ * Search engines and AI search may index the site: live sites on their own domain only. Live
+ * sites still on a mysitezero.com address, previews and samples stay out of search (noindex,
+ * and mysitezero.com's robots.txt keeps crawlers out of /s/).
+ */
+export const isIndexable = (site: Pick<Site, "status" | "customDomain">) => site.status === "active" && Boolean(site.customDomain);
