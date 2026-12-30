@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/ai-reports",
       "schedule": "41 14 * * *"
+    },
+    {
+      "path": "/api/cron/report-emails",
+      "schedule": "23 15 1-3 * *"
     }
   ]
 }

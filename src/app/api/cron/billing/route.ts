@@ -1,6 +1,7 @@
 import { connection, NextResponse } from "next/server";
 import { syncSiteBilling } from "@/lib/billing";
 import { claimedSites } from "@/lib/sites";
+import { syncAddons } from "@/lib/addons";
 
 /**
  * Vercel Cron (daily, see vercel.json): keeps each claimed site's plan and live/ended state in
@@ -15,6 +16,9 @@ export async function GET(req: Request) {
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const sites = await claimedSites().catch(() => []);
   let failed = 0;
-  for (const site of sites) await syncSiteBilling(site).catch((err) => (failed++, console.error(`billing sync ${site.slug}:`, err)));
+  for (const site of sites) {
+    await syncSiteBilling(site).catch((err) => (failed++, console.error(`billing sync ${site.slug}:`, err)));
+    await syncAddons(site).catch((err) => console.error(`add-on sync ${site.slug}:`, err));
+  }
   return NextResponse.json({ checked: sites.length, failed });
 }

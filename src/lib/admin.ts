@@ -65,7 +65,8 @@ export type TaskKind =
   | "domain_failed"
   | "domain_mismatch"
   | "texting_start"
-  | "texting_submit";
+  | "texting_submit"
+  | "addon";
 
 export const TASK_LABEL: Record<TaskKind | "message", string> = {
   link_account: "Link account",
@@ -75,6 +76,7 @@ export const TASK_LABEL: Record<TaskKind | "message", string> = {
   domain_mismatch: "Domain payment",
   texting_start: "Add phone number",
   texting_submit: "Submit texting",
+  addon: "Add-on",
   message: "Message",
 };
 

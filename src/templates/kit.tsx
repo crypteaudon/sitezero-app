@@ -10,6 +10,7 @@ import { StickyCall } from "./shared/StickyCall";
 import { MobileMenu } from "./shared/MobileMenu";
 import { SiteFooter } from "./shared/Footers";
 import { SiteTracker } from "./shared/SiteTracker";
+import { EstimateWidget } from "./shared/EstimateWidget";
 import { LocalBusinessJsonLd, PoweredBy, PreviewBar, PreviewTerms, ReviewSource } from "./shared/SiteChrome";
 
 /**
@@ -474,6 +475,7 @@ export function Contact({ m, title, intro, cta }: { m: SiteModel; title: string;
           <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{sectionTitle}</h2>
           <p className="mt-4 max-w-md text-lg leading-relaxed opacity-75">{intro}</p>
           <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent-ink)]" />
+          <EstimateWidget items={m.estimates} />
         </div>
         <div id="request" className="scroll-mt-24 rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
           <h3 className="display text-2xl">{formTitle}</h3>

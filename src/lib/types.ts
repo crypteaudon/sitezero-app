@@ -125,6 +125,12 @@ export interface SiteContent {
   style?: number;
   /** Show labeled stock photos instead of the business's Google photos (set when those don't show the work). */
   useStockPhotos?: boolean;
+  /** Add-ons bought from the dashboard (lib/addons.ts). */
+  addons?: Partial<Record<"logo" | "brand_kit" | "gbp_care" | "estimate", { since: string; sessionId: string; subscriptionId: string | null; price: number }>>;
+  /** Price ranges for the Instant price estimate add-on, one per service title. */
+  estimates?: { service: string; low: number; high: number; note?: string }[];
+  /** Monthly results email: the last month sent (YYYY-MM), and whether the owner turned it off. */
+  reportEmail?: { lastSent?: string; off?: boolean };
   /**
    * Short trust facts the business's own website states plainly, e.g. "Since 2005",
    * "Family-owned", "Licensed & insured". Never written by us.

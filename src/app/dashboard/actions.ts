@@ -17,6 +17,7 @@ import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
+import { addonById, hasAddon, startAddonCheckout } from "@/lib/addons";
 import { toE164 } from "@/lib/phone";
 import { isPlanId, pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
@@ -598,4 +599,44 @@ export async function saveDashboardPassword(_prev: ActionState, form: FormData):
   }
   revalidateTag(siteTag(site.slug), { expire: 0 });
   return { status: "saved", message: `Password saved. Sign in at mysitezero.com/login with ${email} and this password.` };
+}
+
+// ---- Add-ons -------------------------------------------------------------------
+
+/** Opens an embedded checkout for an add-on. Live sites only (add-ons need a plan). */
+export async function startAddon(id: string): Promise<{ clientSecret?: string; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  if (site.status !== "active") return { error: "Add-ons are for live sites. Choose a plan first." };
+  const addon = addonById(id);
+  if (!addon) return { error: "That add-on isn't available." };
+  if (hasAddon(site, addon.id)) return { error: "You already have this one." };
+  try {
+    const { clientSecret } = await startAddonCheckout(site, addon.id, `${APP_ORIGIN}/dashboard/addons`);
+    return { clientSecret };
+  } catch (err) {
+    console.error("startAddon:", err);
+    return { error: "We couldn't open checkout just now. Try again in a minute." };
+  }
+}
+
+/** Saves the price ranges for the Instant price estimate. */
+export async function saveEstimates(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return { status: "error", message: "Your session ended. Sign in again." };
+  if (!hasAddon(site, "estimate")) return { status: "error", message: "Add Instant price estimate first." };
+  const services = form.getAll("service").map(String);
+  const items: { service: string; low: number; high: number; note?: string }[] = [];
+  for (let i = 0; i < services.length; i++) {
+    const low = Number(String(form.getAll("low")[i] ?? "").replace(/[$,\s]/g, ""));
+    const high = Number(String(form.getAll("high")[i] ?? "").replace(/[$,\s]/g, ""));
+    const note = String(form.getAll("note")[i] ?? "").trim().slice(0, 120);
+    if (!low && !high) continue;
+    if (!Number.isFinite(low) || !Number.isFinite(high) || low <= 0 || high < low || high > 1_000_000)
+      return { status: "error", message: `Check the prices for ${services[i]}: the low price must be above 0 and no more than the high price.` };
+    items.push({ service: services[i]!.slice(0, 80), low: Math.round(low), high: Math.round(high), ...(note ? { note } : {}) });
+  }
+  const updated = await updateSite(site.id, { content: { estimates: items } });
+  if (updated) refresh(updated);
+  return { status: "saved", message: items.length ? `Saved. ${items.length} price range${items.length === 1 ? "" : "s"} now show on your site.` : "Saved. No price ranges are set, so nothing shows on your site." };
 }

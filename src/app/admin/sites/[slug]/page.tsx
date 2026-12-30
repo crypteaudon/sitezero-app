@@ -129,6 +129,7 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
               <Fact label="Trade" value={site.industry} />
               <Fact label="Source" value={site.source === "outbound" ? "Outreach preview" : "Signed up on site"} />
               <Fact label="Domain" value={site.customDomain ? `${site.customDomain}${c.domainConnectedAt ? " (connected)" : " (not connected yet)"}` : null} />
+              <Fact label="Add-ons" value={Object.keys(c.addons ?? {}).length ? Object.entries(c.addons ?? {}).map(([k, v]) => `${k.replace("_", " ")} (since ${day(v!.since)})`).join(", ") : null} />
               <Fact label="GoHighLevel" value={site.ghlLocationId} mono />
               <Fact label="Slug" value={site.slug} mono />
               <Fact label="Created" value={day(site.createdAt)} />

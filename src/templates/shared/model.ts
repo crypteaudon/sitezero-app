@@ -61,6 +61,8 @@ export interface SiteModel {
   isPreview: boolean;
   /** Which footer design this site uses (set by its design, so sites end differently). */
   footer: FooterStyle;
+  /** Instant price estimate ranges (only when the add-on is active or the plan includes it). */
+  estimates: { service: string; low: number; high: number; note?: string }[];
   /** Booking page for "Pick a time" (live sites on plans with booking, when the owner turned it on). */
   bookingUrl?: string;
   /** Logo from the business's current website. `icon` means show the name beside it. */
@@ -123,6 +125,7 @@ export function buildModel(site: Site): SiteModel {
     industryLabel: profile.label,
     isPreview: site.status === "preview",
     footer: footerFor(site),
+    estimates: site.plan === "ai" || site.content.addons?.estimate?.since ? (site.content.estimates ?? []) : [],
     bookingUrl: site.status === "active" && (site.plan === "leads" || site.plan === "ai") && site.content.booking?.enabled ? site.content.booking.url : undefined,
     logo: site.content.logo?.url
       ? { src: site.content.logo.url, icon: false, light: Boolean(site.content.logo.light) }
