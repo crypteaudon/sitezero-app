@@ -103,7 +103,7 @@ export function ServicePageView({ site, slug }: { site: Site; slug: string }) {
       )}
 
       <Reviews m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={`Tell us what you need with ${s.title.toLowerCase()} and we'll get back to you.`} />
+      <Contact m={m} title={copy.contactTitle} cta={copy.cta} intro={`Tell us what you need with ${s.title.toLowerCase()} and we'll get back to you.`} />
       <Faq m={{ ...m, faqs, hidden: m.hidden.filter((k) => k !== "faq") }} title={`${s.title}: common questions`} />
 
       {others.length > 0 && (

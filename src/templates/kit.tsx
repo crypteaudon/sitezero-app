@@ -7,6 +7,7 @@ import { ContactDetails, Faqs } from "./shared/ContactDetails";
 import { PhoneIcon, StarRow } from "./shared/icons";
 import { RequestForm } from "./shared/RequestForm";
 import { StickyCall } from "./shared/StickyCall";
+import { MobileMenu } from "./shared/MobileMenu";
 import { LocalBusinessJsonLd, PoweredBy, PreviewBar, PreviewTerms, ReviewSource } from "./shared/SiteChrome";
 
 /**
@@ -91,6 +92,12 @@ export function Header({ m, tone = "light", cta = "Book service", subpage = fals
   const overlay = tone === "overlay";
   // On a service page the section links point back to the home page.
   const home = subpage ? m.url : "";
+  const links = [
+    { href: `${home}#services`, label: "Services" },
+    ...(m.reviews.length > 0 && shows(m, "reviews") ? [{ href: `${home}#reviews`, label: "Reviews" }] : []),
+    ...(m.areas.length > 0 && shows(m, "areas") ? [{ href: `${home}#areas`, label: "Service area" }] : []),
+    { href: "#contact", label: "Contact" },
+  ];
   return (
     <header className={overlay ? "absolute inset-x-0 top-0 z-30 text-white" : "sticky top-[var(--sz-top,0px)] z-30 border-b border-[var(--c-line)] bg-[var(--c-bg)]/90 backdrop-blur"}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-4 md:px-8">
@@ -98,10 +105,9 @@ export function Header({ m, tone = "light", cta = "Book service", subpage = fals
           <Brand m={m} overlay={overlay} />
         </a>
         <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Main">
-          <a href={`${home}#services`} className="opacity-80 hover:opacity-100">Services</a>
-          {m.reviews.length > 0 && shows(m, "reviews") && <a href={`${home}#reviews`} className="opacity-80 hover:opacity-100">Reviews</a>}
-          {m.areas.length > 0 && shows(m, "areas") && <a href={`${home}#areas`} className="opacity-80 hover:opacity-100">Service area</a>}
-          <a href="#contact" className="opacity-80 hover:opacity-100">Contact</a>
+          {links.map((l) => (
+            <a key={l.href} href={l.href} className="opacity-80 hover:opacity-100">{l.label}</a>
+          ))}
         </nav>
         <div className="flex items-center gap-3">
           {m.telHref && (
@@ -109,7 +115,8 @@ export function Header({ m, tone = "light", cta = "Book service", subpage = fals
               <PhoneIcon width={18} height={18} /> {m.phone}
             </a>
           )}
-          <a href="#contact" className="btn-primary hidden px-5 py-2.5 text-[15px] sm:inline-flex">{cta}</a>
+          <a href="#request" className="btn-primary hidden px-5 py-2.5 text-[15px] sm:inline-flex">{cta}</a>
+          <MobileMenu links={links} cta={{ href: "#request", label: cta }} phone={m.phone} telHref={m.telHref} overlay={overlay} />
         </div>
       </div>
     </header>
@@ -427,7 +434,7 @@ function SpanishSection({ m }: { m: SiteModel }) {
                   <PhoneIcon /> Llámenos
                 </a>
               )}
-              <a href="#contact" className="inline-flex items-center rounded-[calc(var(--radius)*.6)] px-6 py-3.5 text-lg font-bold ring-2 ring-[var(--c-line)] hover:ring-[var(--c-ink)]">
+              <a href="#request" className="inline-flex items-center rounded-[calc(var(--radius)*.6)] px-6 py-3.5 text-lg font-bold ring-2 ring-[var(--c-line)] hover:ring-[var(--c-ink)]">
                 Pida una cotización
               </a>
             </div>
@@ -447,19 +454,26 @@ function SpanishSection({ m }: { m: SiteModel }) {
   );
 }
 
-export function Contact({ m, title, intro }: { m: SiteModel; title: string; intro: string }) {
+/**
+ * The contact section. `cta` is the label on the buttons that lead here; the form card carries the
+ * same name so the button and the form match, and those buttons land on the form itself (#request).
+ */
+export function Contact({ m, title, intro, cta }: { m: SiteModel; title: string; intro: string; cta?: string }) {
+  const formTitle = cta ?? title;
+  // Don't say the same thing twice when the section heading and the form name match.
+  const sectionTitle = formTitle === title ? "Get in touch" : title;
   return (
     <>
     <SpanishSection m={m} />
     <section id="contact" className="bg-[var(--c-dark)] text-[var(--c-on-dark)]" aria-labelledby="contact-title">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:grid-cols-[1fr_1.05fr] md:px-8 md:py-28">
         <div data-reveal>
-          <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{title}</h2>
+          <h2 id="contact-title" className="display text-4xl leading-[1.02] md:text-6xl">{sectionTitle}</h2>
           <p className="mt-4 max-w-md text-lg leading-relaxed opacity-75">{intro}</p>
           <ContactDetails m={m} className="mt-10 space-y-6 text-[17px]" termClass="font-semibold" iconClass="mt-0.5 shrink-0 text-[var(--c-accent-ink)]" />
         </div>
-        <div className="rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
-          <p className="display text-2xl">Request service</p>
+        <div id="request" className="scroll-mt-24 rounded-[var(--radius)] bg-[var(--c-bg)] p-6 text-[var(--c-ink)] md:p-9" data-reveal style={{ "--d": "120ms" } as CSSProperties}>
+          <h3 className="display text-2xl">{formTitle}</h3>
           <p className="mb-6 mt-1 text-[var(--c-muted)]">
             {m.bookingUrl ? "Pick a time for an estimate, or send a request and we'll get back to you." : "We'll get back to you to set up a time."}
           </p>
@@ -478,6 +492,7 @@ export function Contact({ m, title, intro }: { m: SiteModel; title: string; intr
             isPreview={m.isPreview}
             services={m.services.map((s) => s.title)}
             budgets={m.budgets}
+            submitLabel={formTitle}
             classes={{
               label: "grid gap-1.5 text-sm font-semibold",
               field:

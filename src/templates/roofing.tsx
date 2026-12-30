@@ -144,7 +144,7 @@ export default function RoofingTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="Homeowner reviews" />
       <Areas m={m} />
-      <Contact m={m} title="Get an inspection" intro="Tell us about your roof and we'll set up a time to take a look." />
+      <Contact m={m} cta="Get an inspection" title="Get an inspection" intro="Tell us about your roof and we'll set up a time to take a look." />
       <Faq m={m} title="Roofing questions" />
       <Footer m={m} />
     </Shell>

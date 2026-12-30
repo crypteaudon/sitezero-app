@@ -96,7 +96,7 @@ export function CraftLayout({ site, theme, copy }: LayoutProps) {
       <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
+      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} cta={copy.cta} />
       <Faq m={m} title={copy.faqTitle} />
       <Footer m={m} />
     </Shell>

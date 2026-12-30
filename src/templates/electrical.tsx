@@ -107,7 +107,7 @@ export default function ElectricalTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="Reviews" />
       <Areas m={m} />
-      <Contact m={m} title="Schedule an electrician" intro="Describe the problem and we'll get back to you with next steps." />
+      <Contact m={m} cta="Book an electrician" title="Schedule an electrician" intro="Describe the problem and we'll get back to you with next steps." />
       <Faq m={m} title="Questions" />
       <Footer m={m} />
     </Shell>

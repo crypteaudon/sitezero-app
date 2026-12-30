@@ -57,7 +57,7 @@ export const sub = (m: SiteModel, copy: TradeCopy) => m.subheadline ?? copy.sub;
 export function SecondaryCta({ label, onDark = false }: { label: string; onDark?: boolean }) {
   return (
     <a
-      href="#contact"
+      href="#request"
       className={`inline-flex items-center rounded-[calc(var(--radius)*.6)] px-6 py-4 text-lg font-bold ${
         onDark ? "bg-white/10 text-white ring-1 ring-white/30 backdrop-blur hover:bg-white/20" : "ring-2 ring-[var(--c-ink)] hover:bg-[var(--c-surface)]"
       }`}
@@ -188,7 +188,7 @@ export function SplitLayout({ site, theme, copy }: LayoutProps) {
       <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
+      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} cta={copy.cta} />
       <Faq m={m} title={copy.faqTitle} />
       <Footer m={m} />
     </Shell>
@@ -284,7 +284,7 @@ export function PhotoLayout({ site, theme, copy }: LayoutProps) {
       <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
+      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} cta={copy.cta} />
       <Faq m={m} title={copy.faqTitle} />
       <Footer m={m} />
     </Shell>
@@ -362,7 +362,7 @@ export function EditorialLayout({ site, theme, copy }: LayoutProps) {
       <About m={m} />
       <Reviews m={m} />
       <Areas m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
+      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} cta={copy.cta} />
       <Faq m={m} title={copy.faqTitle} />
       <Footer m={m} />
     </Shell>

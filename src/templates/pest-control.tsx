@@ -43,7 +43,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
           </p>
           <div className="cta-row mt-9 flex flex-wrap items-center gap-4">
             <CallButton m={m} />
-            <a href="#contact" className="rounded-[12px] px-6 py-4 text-lg font-bold text-[var(--c-primary-ink)] ring-2 ring-[var(--c-primary)] hover:bg-[var(--c-surface)]">
+            <a href="#request" className="rounded-[12px] px-6 py-4 text-lg font-bold text-[var(--c-primary-ink)] ring-2 ring-[var(--c-primary)] hover:bg-[var(--c-surface)]">
               Book an inspection
             </a>
           </div>
@@ -113,7 +113,7 @@ export default function PestControlTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="From our customers" />
       <Areas m={m} />
-      <Contact m={m} title="Book an inspection" intro="Tell us what you're seeing and where, and we'll set up a visit." />
+      <Contact m={m} cta="Book an inspection" title="Book an inspection" intro="Tell us what you're seeing and where, and we'll set up a visit." />
       <Faq m={m} title="Good to know" />
       <Footer m={m} />
     </Shell>

@@ -47,7 +47,7 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
           <h1 className="display max-w-4xl break-words text-[clamp(2.75rem,6.4vw,6rem)] leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,.35)]" style={{ fontWeight: 600 }}>{headline(m, copy)}</h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85 md:text-xl">{sub(m, copy)}</p>
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <OutlineButton href="#contact" onDark>
+            <OutlineButton href="#request" onDark>
               {copy.cta}
             </OutlineButton>
             {m.phone && (
@@ -121,7 +121,7 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
               <Steps steps={m.steps ?? copy.steps ?? VISIT_STEPS} stacked />
             </div>
             <div className="mt-12">
-              <OutlineButton href="#contact">
+              <OutlineButton href="#request">
                 {copy.cta}
               </OutlineButton>
             </div>
@@ -133,7 +133,7 @@ export function EstateLayout({ site, theme, copy }: LayoutProps) {
       {/* The about text already opens the page, so no separate About section here */}
       <Reviews m={m} title="In their words" />
       <Areas m={m} />
-      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} />
+      <Contact m={m} title={copy.contactTitle} intro={copy.contactIntro} cta={copy.cta} />
       <Faq m={m} title={copy.faqTitle} />
       <Footer m={m} />
     </Shell>

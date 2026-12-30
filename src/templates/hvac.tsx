@@ -154,7 +154,7 @@ export default function HvacTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="What neighbors say" />
       <Areas m={m} />
-      <Contact m={m} title="Book a visit" intro="Tell us what's going on with your heating or cooling and we'll find a time to come out." />
+      <Contact m={m} cta="Book service" title="Book a visit" intro="Tell us what's going on with your heating or cooling and we'll find a time to come out." />
       <Faq m={m} />
       <Footer m={m} />
     </Shell>

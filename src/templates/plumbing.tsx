@@ -115,7 +115,7 @@ export default function PlumbingTemplate({ site }: { site: Site }) {
 
       <Reviews m={m} title="Customer reviews" />
       <Areas m={m} />
-      <Contact m={m} title="Request a plumber" intro="Tell us what's leaking, clogged or broken and we'll get back to you." />
+      <Contact m={m} cta="Request a plumber" title="Request a plumber" intro="Tell us what's leaking, clogged or broken and we'll get back to you." />
       <Faq m={m} title="Questions people ask" />
       <Footer m={m} />
     </Shell>
