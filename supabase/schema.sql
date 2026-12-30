@@ -173,3 +173,27 @@ create table if not exists site_drafts (
   updated_at timestamptz not null default now()
 );
 alter table site_drafts enable row level security;
+
+-- Messages from SiteZero to paying customers (dashboard inbox), one row per recipient for read tracking.
+create table if not exists public.customer_messages (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  link_url text,
+  link_label text,
+  audience jsonb not null default '{}'::jsonb,
+  recipients int not null default 0,
+  sent_by text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.customer_messages enable row level security;
+
+create table if not exists public.customer_message_recipients (
+  message_id uuid not null references public.customer_messages(id) on delete cascade,
+  site_id uuid not null references public.sites(id) on delete cascade,
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (message_id, site_id)
+);
+create index if not exists customer_message_recipients_site_idx on public.customer_message_recipients (site_id, created_at desc);
+alter table public.customer_message_recipients enable row level security;

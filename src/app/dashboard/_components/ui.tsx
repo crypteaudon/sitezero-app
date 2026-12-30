@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 
 /** A dashboard link that keeps embed mode. */
-export const dashHref = (path: string, embedded: boolean) => (embedded ? `${path}?embed=1` : path);
+export function dashHref(path: string, embedded: boolean): string {
+  if (!embedded) return path;
+  const [base, hash] = path.split("#");
+  return `${base}${base.includes("?") ? "&" : "?"}embed=1${hash ? `#${hash}` : ""}`;
+}
 
 export function Badge({ tone, children }: { tone: "live" | "warn" | "info"; children: ReactNode }) {
   const c = tone === "live" ? "bg-[#E6F6EF] text-success" : tone === "warn" ? "bg-[#FDF1E3] text-warning" : "bg-sky text-electric-deep";

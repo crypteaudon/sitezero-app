@@ -17,6 +17,8 @@ import { Welcome } from "./_components/Welcome";
 import { Overview } from "./_components/Overview";
 import { listSiteLeads } from "@/lib/site-leads";
 import { timezoneFor, upcomingAppointments } from "@/lib/ghl-api";
+import { TEXTING_PLANS } from "@/lib/plans";
+import { inbox } from "@/lib/messages";
 
 export default function WebsitePage(props: PageProps<"/dashboard">) {
   return (
@@ -26,16 +28,29 @@ export default function WebsitePage(props: PageProps<"/dashboard">) {
   );
 }
 
-/** What's left before the site is finished, from what the owner has filled in. */
+/** The "Get your site ready" steps, from what the owner has done so far. Texting and booking only on plans that have them. */
 function checklist(site: Site) {
   const c = site.content;
-  return [
-    { done: Boolean(c.logo || site.business.logo), label: "Add your logo", href: "/dashboard/content" },
-    { done: Boolean(c.photos?.length), label: "Add photos of your work", href: "/dashboard/content" },
-    { done: Boolean(c.about), label: "Write a few lines about your business", href: "/dashboard/content" },
-    { done: Boolean(c.services?.length), label: "Check your services", href: "/dashboard/content" },
-    { done: Boolean(site.customDomain), label: "Connect your domain", href: "/dashboard/domain" },
+  const texting = site.status === "active" && Boolean(site.plan && TEXTING_PLANS.includes(site.plan));
+  const steps = [
+    { done: Boolean(c.logo || site.business.logo), label: "Add your logo", hint: "It goes at the top of every page.", href: "/dashboard/content" },
+    { done: Boolean(c.photos?.length), label: "Add photos of your work", hint: "Photos of real jobs win more calls than stock pictures.", href: "/dashboard/content" },
+    { done: Boolean(c.about), label: "Tell customers about your business", hint: "A few lines on who you are and how you work.", href: "/dashboard/content#about" },
+    { done: Boolean(c.services?.length), label: "Check your services", hint: "Make sure they match the jobs you want.", href: "/dashboard/content" },
   ];
+  if (site.business.reviews?.length)
+    steps.push({ done: Boolean(c.featuredReviews?.length), label: "Pick your best reviews", hint: "Choose the Google reviews your site shows first.", href: "/dashboard/content#reviews-edit-title" });
+  if (texting) {
+    steps.push({
+      done: c.texting?.status === "in_review" || c.texting?.status === "approved",
+      label: "Finish texting setup",
+      hint: "Needed before missed-call text back and review requests can send.",
+      href: "/dashboard/plan#texting",
+    });
+    steps.push({ done: Boolean(c.booking?.enabled), label: "Turn on online booking", hint: "Let visitors pick a time for an estimate.", href: "/dashboard/plan#booking" });
+  }
+  steps.push({ done: Boolean(site.customDomain), label: "Connect your domain", hint: "Search engines list your site once it's on your own domain.", href: "/dashboard/domain" });
+  return steps;
 }
 
 async function Website({ searchParams }: PageProps<"/dashboard">) {
@@ -53,10 +68,14 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const live = site.status === "active";
   const design = siteTheme(site).colors;
   const booking = live && site.plan && site.plan !== "site" && site.ghlLocationId ? site.ghlLocationId : null;
-  const [leads, appointments] = await Promise.all([
+  const [leads, appointments, messages] = await Promise.all([
     live ? listSiteLeads(site.id, 50) : Promise.resolve([]),
     booking ? upcomingAppointments(booking, 7).catch(() => null) : Promise.resolve(null),
+    inbox(site.id, 20).catch(() => []),
   ]);
+  const unread = messages.filter((m) => !m.readAt);
+  const newest = unread[0];
+  const unreadCount = unread.length;
 
   return (
     <Shell site={site} embedded={embedded} active="website" owner={session.via === "owner"}>
@@ -70,43 +89,69 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
 
       {live && <Overview site={site} embedded={embedded} leads={leads} unread={leads.filter((l) => !l.readAt).length} appointments={appointments} timezone={timezoneFor(site.business.region)} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <div className="flex flex-wrap items-center gap-3">
-            {live ? <Badge tone="live">Live</Badge> : site.status === "cancelled" ? <Badge tone="warn">Paused</Badge> : <Badge tone="info">Preview</Badge>}
-            <span className="break-all font-semibold">{url.replace(/^https?:\/\//, "")}</span>
-          </div>
-          <p className="mt-3 text-muted">
-            {live
-              ? "Your site is public. Edit your words and photos in Content, or change the design below."
-              : site.status === "cancelled"
-                ? "Your plan has ended, so your site is offline. Choose a plan to bring it back."
-                : "This is your private preview. Choose a plan to put it live on your own domain."}
-          </p>
-          {!live && (
-            <Link href={dashHref("/dashboard/plan", embedded)} className={`${btn.secondary} mt-5`}>
-              See plans
+      {newest && (
+        <Card className="border-l-4 border-l-electric">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-electric">New message from SiteZero</p>
+              <h2 className="mt-1 text-xl font-extrabold">{newest.title}</h2>
+              <p className="mt-1 line-clamp-2 max-w-2xl text-muted">{newest.body}</p>
+            </div>
+            <Link href={dashHref("/dashboard/messages", embedded)} className={btn.secondary}>
+              {unreadCount > 1 ? `Read ${unreadCount} messages` : "Read message"}
             </Link>
-          )}
+          </div>
         </Card>
+      )}
 
-        <Card>
-          <h2 className="text-xl font-extrabold">{left ? `${left} ${left === 1 ? "step" : "steps"} to finish` : "Your site is all set"}</h2>
-          <ul className="mt-4 flex flex-col gap-1">
-            {steps.map((s) => (
-              <li key={s.label}>
-                <Link href={dashHref(s.href, embedded)} className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-surface">
-                  <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-success text-white" : "border-2 border-line"}`}>
-                    {s.done ? "✓" : ""}
-                  </span>
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          {live ? <Badge tone="live">Live</Badge> : site.status === "cancelled" ? <Badge tone="warn">Paused</Badge> : <Badge tone="info">Preview</Badge>}
+          <span className="break-all font-semibold">{url.replace(/^https?:\/\//, "")}</span>
+        </div>
+        <p className="mt-3 text-muted">
+          {live
+            ? "Your site is public. Edit your words and photos in Content, or change the design below."
+            : site.status === "cancelled"
+              ? "Your plan has ended, so your site is offline. Choose a plan to bring it back."
+              : "This is your private preview. Choose a plan to put it live on your own domain."}
+        </p>
+        {!live && (
+          <Link href={dashHref("/dashboard/plan", embedded)} className={`${btn.secondary} mt-5`}>
+            See plans
+          </Link>
+        )}
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold">{left ? "Get your site ready" : "Your site is all set"}</h2>
+            <p className="mt-1 text-muted">
+              {left ? `${steps.length - left} of ${steps.length} done. Tap a step to finish it.` : "Every step is done. Nice work."}
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={steps.length - left}>
+          <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${((steps.length - left) / steps.length) * 100}%` }} />
+        </div>
+        <ul className="mt-5 grid gap-1 md:grid-cols-2 md:gap-x-6">
+          {[...steps.filter((s) => !s.done), ...steps.filter((s) => s.done)].map((s) => (
+            <li key={s.label}>
+              <Link href={dashHref(s.href, embedded)} className="flex min-h-12 items-start gap-3 rounded-lg px-2 py-2 hover:bg-surface">
+                <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-success text-white" : "border-2 border-line"}`}>
+                  {s.done ? "✓" : ""}
+                </span>
+                <span className="flex flex-col">
                   <span className={s.done ? "text-muted line-through" : "font-semibold"}>{s.label}</span>
-                  <span className="sr-only">{s.done ? "(done)" : "(to do)"}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+                  {!s.done && <span className="text-sm text-muted">{s.hint}</span>}
+                </span>
+                <span className="sr-only">{s.done ? "(done)" : "(to do)"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <Card>
         <h2 className="text-xl font-extrabold">Design</h2>

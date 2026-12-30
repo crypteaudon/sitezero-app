@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { dashHref } from "./ui";
 import type { Site } from "@/lib/types";
 import { PLANS } from "@/lib/plans";
+import { unreadMessages } from "@/lib/messages";
 
-export type DashPage = "website" | "leads" | "content" | "domain" | "visibility" | "plan";
+export type DashPage = "website" | "leads" | "content" | "domain" | "visibility" | "plan" | "messages";
 
 const NAV: { id: DashPage; label: string; path: string; icon: ReactNode }[] = [
   { id: "website", label: "Website", path: "/dashboard", icon: <path d="M3 5h18v14H3zM3 9h18" /> },
@@ -13,7 +14,29 @@ const NAV: { id: DashPage; label: string; path: string; icon: ReactNode }[] = [
   { id: "domain", label: "Domain", path: "/dashboard/domain", icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /> },
   { id: "visibility", label: "Visibility", path: "/dashboard/visibility", icon: <path d="M3 3v18h18M7 15l4-4 3 3 5-6" /> },
   { id: "plan", label: "Plan & billing", path: "/dashboard/plan", icon: <path d="M2 5h20v14H2zM2 10h20" /> },
+  { id: "messages", label: "Messages", path: "/dashboard/messages", icon: <path d="M3 6h18v12H3zM3 6l9 7 9-7" /> },
 ];
+
+/** Red count beside Messages while SiteZero has sent something the owner hasn't opened. */
+async function UnreadCount({ siteId }: { siteId: string }) {
+  const n = await unreadMessages(siteId).catch(() => 0);
+  if (!n) return null;
+  return (
+    <span className="ml-auto rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+      {n}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
+
+function Unread({ id, siteId }: { id: DashPage; siteId: string }) {
+  if (id !== "messages") return null;
+  return (
+    <Suspense>
+      <UnreadCount siteId={siteId} />
+    </Suspense>
+  );
+}
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -54,6 +77,7 @@ export function Shell({ site, embedded, active, owner, children }: { site: Site;
                 >
                   <Icon>{n.icon}</Icon>
                   {n.label}
+                  <Unread id={n.id} siteId={site.id} />
                 </Link>
               </li>
             ))}
@@ -83,6 +107,9 @@ export function Shell({ site, embedded, active, owner, children }: { site: Site;
                     className={`flex min-h-11 items-center whitespace-nowrap border-b-[3px] px-3 text-[15px] ${n.id === active ? "border-electric font-bold text-navy" : "border-transparent text-muted hover:text-navy"}`}
                   >
                     {n.label}
+                    <span className="ml-2">
+                      <Unread id={n.id} siteId={site.id} />
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -109,9 +136,10 @@ export function PageHeader({ title, intro, children }: { title: string; intro: s
   );
 }
 
-export function Card({ children, className = "", dark = false }: { children: ReactNode; className?: string; dark?: boolean }) {
+export function Card({ children, className = "", dark = false, id }: { children: ReactNode; className?: string; dark?: boolean; id?: string }) {
   return (
     <section
+      id={id}
       className={`rounded-[20px] border p-6 shadow-[0_1px_2px_rgba(11,27,63,.06),0_8px_24px_rgba(11,27,63,.08)] md:p-8 ${dark ? "border-transparent bg-navy text-white" : "border-line bg-white"} ${className}`}
     >
       {children}

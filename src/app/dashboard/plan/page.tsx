@@ -60,7 +60,7 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
       )}
 
       {texting && (
-        <Card>
+        <Card id="texting" className="scroll-mt-6">
           <TextingSetup
             status={texting.status}
             note={"note" in texting ? texting.note : undefined}
@@ -78,7 +78,7 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
       )}
 
       {textingPlan && (
-        <Card>
+        <Card id="booking" className="scroll-mt-6">
           <BookingSetup
             enabled={Boolean(site.content.booking?.enabled)}
             calendarName={site.content.booking?.calendarName}

@@ -7,6 +7,7 @@ import { button, h1, layout, liveEmail, p, sendEmail } from "@/lib/email";
 import { finishDomainPurchase } from "@/lib/domain-purchase";
 import { createCode, deleteCode, normalizeCode, plansLabel, replaceCode, setCodeActive, type NewCode } from "@/lib/discounts";
 import { stopOutreach } from "@/lib/outreach";
+import { cleanLink, parseAudience, sendCustomerMessage } from "@/lib/messages";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { startTextingOnboarding } from "@/lib/texting";
@@ -288,4 +289,29 @@ export async function toggleDiscountCode(_prev: AdminActionState | null, form: F
   await logEvent({ kind: "discount", summary: `${active ? "Turned on" : "Turned off"} discount code ${code}`, actor: admin });
   refresh();
   return { ok: true, message: active ? `${code} works again.` : `${code} is turned off. Checkouts already paid keep their discount.` };
+}
+
+// ---- Messages to customers ---------------------------------------------------------
+
+export async function sendMessageToCustomers(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const title = str(form.get("title"), 120);
+  const body = str(form.get("body"), 4000);
+  const linkRaw = str(form.get("linkUrl"), 500);
+  const linkLabel = str(form.get("linkLabel"), 40);
+  if (!title || !body) return { ok: false, message: "Add a title and a message." };
+  const linkUrl = linkRaw ? cleanLink(linkRaw) : null;
+  if (linkRaw && !linkUrl) return { ok: false, message: "The button link must be a dashboard page like /dashboard/plan or a full https:// address." };
+  if (linkUrl && !linkLabel) return { ok: false, message: "Add the words for the button." };
+  if (form.get("confirm") !== "on") return { ok: false, message: "Tick the box to confirm who gets this message." };
+  const audience = parseAudience((k) => form.getAll(k).map(String));
+  try {
+    const sent = await sendCustomerMessage({ title, body, linkUrl, linkLabel: linkUrl ? linkLabel : null, audience, sentBy: admin });
+    if (!sent) return { ok: false, message: "No customers match these filters, so nothing was sent." };
+    await logEvent({ kind: "customer_message", summary: `Message "${title}" sent to ${sent} ${sent === 1 ? "customer" : "customers"}`, actor: admin });
+    refresh();
+    return { ok: true, message: `Sent to ${sent} ${sent === 1 ? "customer" : "customers"}. It's in their dashboard inbox now.` };
+  } catch (e) {
+    return { ok: false, message: `Couldn't send: ${e instanceof Error ? e.message : "unknown error"}` };
+  }
 }

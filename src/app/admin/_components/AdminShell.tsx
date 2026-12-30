@@ -4,9 +4,9 @@ import { openTaskCount } from "@/lib/admin";
 import { adminSignOut } from "../actions";
 import { MobileNav, SearchBox } from "./ShellClient";
 
-export type AdminPage = "overview" | "todo" | "sites" | "claims" | "leads" | "outreach" | "discounts" | "activity" | "settings" | "search";
+export type AdminPage = "overview" | "todo" | "sites" | "claims" | "messages" | "leads" | "outreach" | "discounts" | "activity" | "settings" | "search";
 
-type Href = "/admin" | "/admin/todo" | "/admin/sites" | "/admin/claims" | "/admin/leads" | "/admin/outreach" | "/admin/discounts" | "/admin/activity" | "/admin/settings";
+type Href = "/admin" | "/admin/todo" | "/admin/sites" | "/admin/claims" | "/admin/messages" | "/admin/leads" | "/admin/outreach" | "/admin/discounts" | "/admin/activity" | "/admin/settings";
 
 const GROUPS: { label?: string; items: { id: AdminPage; href: Href; label: string; icon: ReactNode }[] }[] = [
   {
@@ -20,6 +20,7 @@ const GROUPS: { label?: string; items: { id: AdminPage; href: Href; label: strin
     items: [
       { id: "sites", href: "/admin/sites", label: "Sites", icon: <Icon d="M3 5h18v14H3zM3 9h18M7 7h.01" /> },
       { id: "claims", href: "/admin/claims", label: "Checkouts", icon: <Icon d="M3 7h18l-2 11H5L3 7zM8 7V5a4 4 0 018 0v2" /> },
+      { id: "messages", href: "/admin/messages", label: "Messages", icon: <Icon d="M4 4h16v12H8l-4 4zM8 9h8M8 12h5" /> },
     ],
   },
   {
