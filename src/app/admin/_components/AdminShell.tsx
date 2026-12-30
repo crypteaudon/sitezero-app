@@ -4,9 +4,9 @@ import { openTaskCount } from "@/lib/admin";
 import { adminSignOut } from "../actions";
 import { MobileNav, SearchBox } from "./ShellClient";
 
-export type AdminPage = "overview" | "todo" | "sites" | "claims" | "messages" | "leads" | "outreach" | "discounts" | "activity" | "settings" | "search";
+export type AdminPage = "overview" | "todo" | "sites" | "claims" | "messages" | "leads" | "outreach" | "discounts" | "templates" | "activity" | "settings" | "search";
 
-type Href = "/admin" | "/admin/todo" | "/admin/sites" | "/admin/claims" | "/admin/messages" | "/admin/leads" | "/admin/outreach" | "/admin/discounts" | "/admin/activity" | "/admin/settings";
+type Href = "/admin" | "/admin/todo" | "/admin/sites" | "/admin/claims" | "/admin/messages" | "/admin/leads" | "/admin/outreach" | "/admin/discounts" | "/admin/templates" | "/admin/activity" | "/admin/settings";
 
 const GROUPS: { label?: string; items: { id: AdminPage; href: Href; label: string; icon: ReactNode }[] }[] = [
   {
@@ -29,6 +29,7 @@ const GROUPS: { label?: string; items: { id: AdminPage; href: Href; label: strin
       { id: "leads", href: "/admin/leads", label: "Leads", icon: <Icon d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" /> },
       { id: "outreach", href: "/admin/outreach", label: "Outreach", icon: <Icon d="M3 6l9 7 9-7M3 6h18v12H3z" /> },
       { id: "discounts", href: "/admin/discounts", label: "Discounts", icon: <Icon d="M20 12l-8 8-9-9V3h8l9 9zM7.5 7.5h.01" /> },
+      { id: "templates", href: "/admin/templates", label: "Templates", icon: <Icon d="M3 4h18v6H3zM3 14h8v6H3zM15 14h6v6h-6z" /> },
     ],
   },
   {
