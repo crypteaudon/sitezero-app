@@ -8,6 +8,7 @@ import { finishDomainPurchase } from "@/lib/domain-purchase";
 import { createCode, deleteCode, normalizeCode, plansLabel, replaceCode, setCodeActive, type NewCode } from "@/lib/discounts";
 import { stopOutreach } from "@/lib/outreach";
 import { cleanLink, parseAudience, sendCustomerMessage } from "@/lib/messages";
+import { runReport } from "@/lib/ai-report";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
 import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { startTextingOnboarding } from "@/lib/texting";
@@ -356,4 +357,23 @@ export async function setAiSetup(_prev: AdminActionState | null, form: FormData)
   await logEvent({ site, kind: "ai_setup", summary: `AI setup: receptionist ${next.receptionistLiveAt ? "live" : "not live"}, first report ${next.firstReportAt ? "sent" : "not sent"}`, actor: admin });
   refresh();
   return { ok: true, message: `Saved.${told ? ` The owner has ${told === 1 ? "a message" : "2 messages"} in their inbox.` : ""}` };
+}
+
+// ---- AI visibility report ---------------------------------------------------------------
+
+export async function runAiReport(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const site = await siteBySlug(str(form.get("slug"), 100));
+  if (!site) return { ok: false, message: "Site not found." };
+  const kind = form.get("kind") === "teaser" ? "teaser" : "full";
+  try {
+    const r = await runReport(site.id, kind, { notify: form.get("notify") === "on", by: admin });
+    await logEvent({ site, kind: "ai_report", summary: `AI ${kind === "full" ? "report" : "teaser"} ${r.status}${r.summary ? `: named in ${r.summary.mentioned} of ${r.summary.total} answers` : ""}`, actor: admin });
+    refresh();
+    if (r.status === "failed") return { ok: false, message: "Every question failed. See the report below for the errors." };
+    const failed = r.answers.filter((a) => !a.ok).length;
+    return { ok: true, message: `Done: named in ${r.summary?.mentioned} of ${r.summary?.total} answers.${failed ? ` ${failed} questions failed.` : ""}` };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Couldn't run the report." };
+  }
 }

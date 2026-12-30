@@ -11,6 +11,13 @@ export const config = {
   /** Claude rewrites copy from a business's current website. Optional. */
   anthropicKey: env("ANTHROPIC_API_KEY"),
   anthropicModel: env("ANTHROPIC_MODEL") || "claude-haiku-5-5",
+  // AI visibility report: each assistant is checked only when its key is set.
+  openaiKey: env("OPENAI_API_KEY"),
+  openaiSearchModel: env("OPENAI_SEARCH_MODEL") || "gpt-5-search-api",
+  geminiKey: env("GEMINI_API_KEY"),
+  geminiModel: env("GEMINI_MODEL") || "gemini-3.5-flash",
+  perplexityKey: env("PERPLEXITY_API_KEY"),
+  perplexityModel: env("PERPLEXITY_MODEL") || "sonar",
   /** Signs dashboard sessions. Optional: falls back to a key derived from the Supabase service key. */
   sessionSecret: env("SESSION_SECRET"),
   /** GoHighLevel Marketplace app: Shared Secret that decrypts the signed-in user's details */

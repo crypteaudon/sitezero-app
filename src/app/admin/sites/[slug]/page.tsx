@@ -5,10 +5,14 @@ import { getAdmin, getAdminSite, siteTimeline, TASK_LABEL, type TaskKind } from 
 import { BUSINESS_TYPES } from "@/lib/texting";
 import { db } from "@/lib/sites";
 import { claimUrl, previewUrl, siteUrl } from "@/lib/urls";
-import { addNote, backToPreview, linkAccount, markItem, retryDomain, setAiSetup, setTexting } from "../../actions";
+import { ENGINE_NAMES, enginesReady, reportsFor } from "@/lib/ai-report";
+import { addNote, backToPreview, linkAccount, markItem, retryDomain, runAiReport, setAiSetup, setTexting } from "../../actions";
 import { ActionForm, Submit } from "../../_components/ActionForm";
 import { AdminShell } from "../../_components/AdminShell";
 import { ago, btn, day, field, Panel, PLAN_LABEL, Pill, STATUS_TONE, TEXTING_LABEL, TEXTING_TONE, when } from "../../_components/ui";
+
+// Running an AI visibility report from this page can take a minute or two.
+export const maxDuration = 300;
 
 export default function SitePage(props: PageProps<"/admin/sites/[slug]">) {
   return (
@@ -27,11 +31,14 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
   const site = await getAdminSite(slug);
   if (!site || site.source === "demo") notFound();
 
-  const [timeline, tasksRes, textingRes] = await Promise.all([
+  const [timeline, tasksRes, textingRes, reports] = await Promise.all([
     siteTimeline(site),
     db().from("admin_tasks").select("id,kind,title,created_at").eq("site_id", site.id).eq("status", "open").order("created_at"),
     db().from("texting_registrations").select("*").eq("site_id", site.id).maybeSingle(),
+    reportsFor(site.id, 6).catch(() => []),
   ]);
+  const engines = enginesReady();
+  const report = reports[0];
   const tasks = (tasksRes.data ?? []) as { id: string; kind: TaskKind; title: string; created_at: string }[];
   const reg = textingRes.data as Record<string, string | null> | null;
   const c = site.content;
@@ -224,6 +231,64 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
             </div>
           </Panel>
         </div>
+
+        {live && (
+          <Panel title="AI visibility report">
+            {report ? (
+              <div className="flex flex-col gap-3 text-sm">
+                <p>
+                  <span className="font-bold">{report.kind === "full" ? "Monthly report" : "Teaser"}</span>, {when(report.createdAt)}:{" "}
+                  {report.status === "running" ? "still running" : report.summary ? `named in ${report.summary.mentioned} of ${report.summary.total} answers` : "failed"}
+                </p>
+                {report.summary && (
+                  <p className="text-muted">
+                    {report.summary.byEngine.map((e) => `${ENGINE_NAMES[e.engine]} ${e.mentioned}/${e.total}`).join(" · ")}
+                    {report.summary.competitors.length ? ` · Named instead: ${report.summary.competitors.slice(0, 3).map((c) => c.name).join(", ")}` : ""}
+                  </p>
+                )}
+                <details>
+                  <summary className="cursor-pointer font-semibold">Every question</summary>
+                  <ol className="mt-2 flex flex-col gap-2">
+                    {report.prompts.map((q, i) => (
+                      <li key={i}>
+                        <p className="font-semibold">{q}</p>
+                        <p className="text-muted">
+                          {report.answers
+                            .filter((a) => a.prompt === i)
+                            .map((a) => `${ENGINE_NAMES[a.engine]}: ${!a.ok ? `error (${a.error})` : a.mentioned ? `named${a.position ? ` #${a.position}` : ""}` : "not named"}`)
+                            .join(" · ")}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+                {reports.length > 1 && (
+                  <p className="text-muted">
+                    Earlier: {reports.slice(1).map((r) => `${day(r.createdAt)} ${r.summary ? `${r.summary.mentioned}/${r.summary.total}` : r.status}`).join(" · ")}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">No report yet.</p>
+            )}
+            <ActionForm action={runAiReport} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
+              <input type="hidden" name="slug" value={site.slug} />
+              <select name="kind" defaultValue={site.plan === "ai" ? "full" : "teaser"} aria-label="Report type" className={`${field} w-auto`}>
+                <option value="full">Full report (5 questions)</option>
+                <option value="teaser">Teaser (3 questions)</option>
+              </select>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="notify" className="h-4 w-4" /> Tell the owner in their inbox
+              </label>
+              <Submit className={btn.secondary} busy="Asking the assistants… (up to 2 minutes)">
+                Run report now
+              </Submit>
+              <p className="w-full text-xs text-muted">
+                {engines.length ? `Checks ${engines.map((e) => ENGINE_NAMES[e]).join(", ")}.` : "No assistant keys yet: add OPENAI_API_KEY, GEMINI_API_KEY and PERPLEXITY_API_KEY in Vercel."} Monthly reports for Site + AI and one-time teasers for other plans run on their own each day.
+              </p>
+            </ActionForm>
+          </Panel>
+        )}
 
         <Panel title="Timeline">
           <ol className="flex flex-col">

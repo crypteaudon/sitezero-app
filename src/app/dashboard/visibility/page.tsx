@@ -4,6 +4,8 @@ import type { Site } from "@/lib/types";
 import { dashHref, loadDashboard } from "../_data";
 import { Badge, Card, PageHeader, Shell, btn } from "../_components/Shell";
 import { SignIn } from "../_components/SignIn";
+import { AiReportCard } from "../_components/AiReportCard";
+import { reportsFor } from "@/lib/ai-report";
 
 export default function VisibilityPage(props: PageProps<"/dashboard/visibility">) {
   return (
@@ -38,6 +40,7 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
   const dash = await loadDashboard(searchParams);
   if (!dash) return <SignIn />;
   const { site, embedded, session } = dash;
+  const reports = site.status === "active" ? await reportsFor(site.id).catch(() => []) : [];
   const b = site.business;
   const list = tips(site);
 
@@ -110,34 +113,15 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
         </ul>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-extrabold">Google search results</h2>
-            <Badge tone="info">Coming soon</Badge>
-          </div>
-          <p className="mt-2 text-muted">How often your site shows on Google and which searches bring people in.</p>
-        </Card>
-        <Card dark>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-extrabold">AI visibility report</h2>
-            {site.plan === "ai" && !site.content.ai?.firstReportAt && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Coming soon</span>}
-          </div>
-          <p className="mt-2 text-[#C9D6F5]">
-            Each month, see how ChatGPT, Gemini and Perplexity answer when someone asks for your trade in your town.
-            {site.plan === "ai"
-              ? site.content.ai?.firstReportAt
-                ? ` Your first report was sent ${new Date(site.content.ai.firstReportAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}.`
-                : " Your first report arrives once it launches."
-              : " Included with Site + AI."}
-          </p>
-          {site.plan !== "ai" && (
-            <Link href={dashHref("/dashboard/plan", embedded)} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-white px-6 font-bold text-navy hover:bg-sky">
-              See Site + AI
-            </Link>
-          )}
-        </Card>
-      </div>
+      <AiReportCard site={site} reports={reports} embedded={embedded} />
+
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-xl font-extrabold">Google search results</h2>
+          <Badge tone="info">Coming soon</Badge>
+        </div>
+        <p className="mt-2 text-muted">How often your site shows on Google and which searches bring people in.</p>
+      </Card>
     </Shell>
   );
 }

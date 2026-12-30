@@ -197,3 +197,19 @@ create table if not exists public.customer_message_recipients (
 );
 create index if not exists customer_message_recipients_site_idx on public.customer_message_recipients (site_id, created_at desc);
 alter table public.customer_message_recipients enable row level security;
+
+-- AI visibility reports: what ChatGPT, Gemini and Perplexity say when asked for the business's trade and town.
+create table if not exists public.ai_reports (
+  id uuid primary key default gen_random_uuid(),
+  site_id uuid not null references public.sites(id) on delete cascade,
+  kind text not null check (kind in ('full','teaser')),
+  status text not null default 'running' check (status in ('running','done','failed')),
+  prompts jsonb not null default '[]'::jsonb,
+  answers jsonb not null default '[]'::jsonb,
+  summary jsonb,
+  error text,
+  created_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+create index if not exists ai_reports_site_idx on public.ai_reports (site_id, created_at desc);
+alter table public.ai_reports enable row level security;
