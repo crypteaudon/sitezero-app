@@ -8,6 +8,7 @@ import { PhoneIcon, StarRow } from "./shared/icons";
 import { RequestForm } from "./shared/RequestForm";
 import { StickyCall } from "./shared/StickyCall";
 import { MobileMenu } from "./shared/MobileMenu";
+import { SiteFooter } from "./shared/Footers";
 import { LocalBusinessJsonLd, PoweredBy, PreviewBar, PreviewTerms, ReviewSource } from "./shared/SiteChrome";
 
 /**
@@ -542,32 +543,7 @@ export function ServiceName({ s, stretch }: { s: { title: string; href?: string 
 }
 
 export function Footer({ m }: { m: SiteModel }) {
-  const linked = m.services.filter((s) => s.href);
-  return (
-    <footer className="border-t border-[var(--c-line)]">
-      {linked.length > 0 && (
-        <nav aria-label="Services" className="mx-auto max-w-7xl px-5 pt-8 md:px-8">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
-            {linked.map((s) => (
-              <li key={s.slug}>
-                <a href={s.href} className="hover:underline">{s.title}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-[var(--c-muted)] md:px-8">
-        <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <span className="flex items-center gap-2.5">
-            <Brand m={m} small />
-          </span>
-          {m.cityLine && <span>{m.cityLine}</span>}
-          {m.phone && <a href={m.telHref} className="hover:text-[var(--c-ink)]">{m.phone}</a>}
-        </p>
-        <PoweredBy />
-      </div>
-    </footer>
-  );
+  return <SiteFooter m={m} Brand={Brand} />;
 }
 
 /** How a visit works. A real sequence, so the steps are numbered. */

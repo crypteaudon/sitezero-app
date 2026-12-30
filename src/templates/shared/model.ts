@@ -5,6 +5,8 @@ import type { Review, SectionKey, ServiceItem, Site } from "@/lib/types";
 import { hasServicePages } from "@/lib/features";
 import { slugify } from "@/lib/slug";
 import { photoUrl, siteUrl } from "@/lib/urls";
+import { TRADE_STYLES, resolveStyle } from "../styles/trades";
+import type { FooterStyle } from "./Footers";
 
 export interface Photo {
   src: string;
@@ -57,6 +59,8 @@ export interface SiteModel {
   about?: string;
   industryLabel: string;
   isPreview: boolean;
+  /** Which footer design this site uses (set by its design, so sites end differently). */
+  footer: FooterStyle;
   /** Booking page for "Pick a time" (live sites on plans with booking, when the owner turned it on). */
   bookingUrl?: string;
   /** Logo from the business's current website. `icon` means show the name beside it. */
@@ -118,6 +122,7 @@ export function buildModel(site: Site): SiteModel {
     about: site.content.about,
     industryLabel: profile.label,
     isPreview: site.status === "preview",
+    footer: footerFor(site),
     bookingUrl: site.status === "active" && (site.plan === "leads" || site.plan === "ai") && site.content.booking?.enabled ? site.content.booking.url : undefined,
     logo: site.content.logo?.url
       ? { src: site.content.logo.url, icon: false, light: Boolean(site.content.logo.light) }
@@ -155,4 +160,14 @@ function pickReviews(all: Review[], picks?: string[]): Review[] {
   const chosen = picks.map((k) => byKey.get(k)).filter((r): r is Review => Boolean(r));
   // If Google dropped every picked review, fall back to what Google shows now.
   return chosen.length ? chosen : all;
+}
+
+const FOOTER_BY_LAYOUT: Record<string, FooterStyle> = { split: "columns", photo: "band", editorial: "statement", craft: "card", planner: "ledger", estate: "statement" };
+const FOOTER_BY_BESPOKE: Partial<Record<Site["industry"], FooterStyle>> = { hvac: "band", roofing: "columns", plumbing: "card", electrical: "statement", "pest-control": "ledger" };
+
+/** Each design ends with its own footer; the trade-specific designs each get one too. */
+export function footerFor(site: Site): FooterStyle {
+  const styles = TRADE_STYLES[site.industry].styles;
+  const layout = styles[resolveStyle(site.slug, site.content.style, styles.length)]?.layout ?? "split";
+  return layout === "bespoke" ? (FOOTER_BY_BESPOKE[site.industry] ?? "columns") : (FOOTER_BY_LAYOUT[layout] ?? "columns");
 }
