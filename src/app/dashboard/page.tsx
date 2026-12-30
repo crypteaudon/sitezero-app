@@ -13,7 +13,6 @@ import { CustomDesign } from "./_components/CustomDesign";
 import { DesignPicker } from "./_components/DesignPicker";
 import { Badge, Card, PageHeader, Shell, btn } from "./_components/Shell";
 import { SignIn } from "./_components/SignIn";
-import { Welcome } from "./_components/Welcome";
 import { Overview } from "./_components/Overview";
 import { listSiteLeads } from "@/lib/site-leads";
 import { timezoneFor, upcomingAppointments } from "@/lib/ghl-api";
@@ -32,7 +31,7 @@ export default function WebsitePage(props: PageProps<"/dashboard">) {
 function checklist(site: Site) {
   const c = site.content;
   const texting = site.status === "active" && Boolean(site.plan && TEXTING_PLANS.includes(site.plan));
-  const steps = [
+  const steps: { done: boolean; label: string; hint: string; href: string; waiting?: boolean }[] = [
     { done: Boolean(c.logo || site.business.logo), label: "Add your logo", hint: "It goes at the top of every page.", href: "/dashboard/content" },
     { done: Boolean(c.photos?.length), label: "Add photos of your work", hint: "Photos of real jobs win more calls than stock pictures.", href: "/dashboard/content" },
     { done: Boolean(c.about), label: "Tell customers about your business", hint: "A few lines on who you are and how you work.", href: "/dashboard/content#about" },
@@ -48,6 +47,22 @@ function checklist(site: Site) {
       href: "/dashboard/plan#texting",
     });
     steps.push({ done: Boolean(c.booking?.enabled), label: "Turn on online booking", hint: "Let visitors pick a time for an estimate.", href: "/dashboard/plan#booking" });
+  }
+  if (site.status === "active" && site.plan === "ai") {
+    steps.push({
+      done: Boolean(c.ai?.receptionistLiveAt),
+      label: "Your AI receptionist goes live",
+      hint: "We're setting it up for you and will send you a message when it's answering calls.",
+      href: "/dashboard/messages",
+      waiting: true,
+    });
+    steps.push({
+      done: Boolean(c.ai?.firstReportAt),
+      label: "Get your first AI visibility report",
+      hint: "How ChatGPT, Gemini and Perplexity answer for your trade and town. We'll message you when it's ready.",
+      href: "/dashboard/visibility",
+      waiting: true,
+    });
   }
   steps.push({ done: Boolean(site.customDomain), label: "Connect your domain", hint: "Search engines list your site once it's on your own domain.", href: "/dashboard/domain" });
   return steps;
@@ -84,8 +99,6 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
           View your site
         </a>
       </PageHeader>
-
-      {live && !site.content.welcomedAt && <Welcome site={site} embedded={embedded} />}
 
       {live && <Overview site={site} embedded={embedded} leads={leads} unread={leads.filter((l) => !l.readAt).length} appointments={appointments} timezone={timezoneFor(site.business.region)} />}
 
@@ -136,14 +149,17 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
           <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${((steps.length - left) / steps.length) * 100}%` }} />
         </div>
         <ul className="mt-5 grid gap-1 md:grid-cols-2 md:gap-x-6">
-          {[...steps.filter((s) => !s.done), ...steps.filter((s) => s.done)].map((s) => (
+          {[...steps.filter((s) => !s.done && !s.waiting), ...steps.filter((s) => !s.done && s.waiting), ...steps.filter((s) => s.done)].map((s) => (
             <li key={s.label}>
               <Link href={dashHref(s.href, embedded)} className="flex min-h-12 items-start gap-3 rounded-lg px-2 py-2 hover:bg-surface">
                 <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-success text-white" : "border-2 border-line"}`}>
                   {s.done ? "✓" : ""}
                 </span>
                 <span className="flex flex-col">
-                  <span className={s.done ? "text-muted line-through" : "font-semibold"}>{s.label}</span>
+                  <span className={s.done ? "text-muted line-through" : "font-semibold"}>
+                    {s.label}
+                    {!s.done && s.waiting && <span className="ml-2 rounded-full bg-sky px-2 py-0.5 text-xs font-bold text-electric-deep">We&apos;re on it</span>}
+                  </span>
                   {!s.done && <span className="text-sm text-muted">{s.hint}</span>}
                 </span>
                 <span className="sr-only">{s.done ? "(done)" : "(to do)"}</span>

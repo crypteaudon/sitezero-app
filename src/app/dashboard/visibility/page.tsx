@@ -121,11 +121,15 @@ async function Visibility({ searchParams }: PageProps<"/dashboard/visibility">) 
         <Card dark>
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-xl font-extrabold">AI visibility report</h2>
-            {site.plan === "ai" && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Coming soon</span>}
+            {site.plan === "ai" && !site.content.ai?.firstReportAt && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Coming soon</span>}
           </div>
           <p className="mt-2 text-[#C9D6F5]">
             Each month, see how ChatGPT, Gemini and Perplexity answer when someone asks for your trade in your town.
-            {site.plan === "ai" ? " Your first report arrives once it launches." : " Included with Site + AI."}
+            {site.plan === "ai"
+              ? site.content.ai?.firstReportAt
+                ? ` Your first report was sent ${new Date(site.content.ai.firstReportAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}.`
+                : " Your first report arrives once it launches."
+              : " Included with Site + AI."}
           </p>
           {site.plan !== "ai" && (
             <Link href={dashHref("/dashboard/plan", embedded)} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-white px-6 font-bold text-navy hover:bg-sky">

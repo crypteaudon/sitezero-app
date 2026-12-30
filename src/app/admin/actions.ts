@@ -315,3 +315,45 @@ export async function sendMessageToCustomers(_prev: AdminActionState | null, for
     return { ok: false, message: `Couldn't send: ${e instanceof Error ? e.message : "unknown error"}` };
   }
 }
+
+// ---- Site + AI setup -----------------------------------------------------------------
+
+const AI_NEWS = {
+  receptionistLiveAt: {
+    title: "Your AI receptionist is answering calls",
+    body: "Your AI receptionist is set up and answering the calls you can't get to. You'll find those calls in the SiteZero app.\n\nIf anything about how it answers should change, reply through Help & chat and we'll adjust it.",
+  },
+  firstReportAt: {
+    title: "Your first AI visibility report is ready",
+    body: "Your first AI visibility report is in. It shows how ChatGPT, Gemini and Perplexity answer when someone asks for your trade in your town.\n\nWe'll send a new one each month.",
+  },
+} as const;
+
+export async function setAiSetup(_prev: AdminActionState | null, form: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin();
+  const site = await siteBySlug(str(form.get("slug"), 100));
+  if (!site) return { ok: false, message: "Site not found." };
+  const now = new Date().toISOString();
+  const was = site.content.ai ?? {};
+  const next = {
+    receptionistLiveAt: form.get("receptionist") === "on" ? (was.receptionistLiveAt ?? now) : undefined,
+    firstReportAt: form.get("report") === "on" ? (was.firstReportAt ?? now) : undefined,
+  };
+  await updateSite(site.id, { content: { ai: next } });
+  const turnedOn = (Object.keys(AI_NEWS) as (keyof typeof AI_NEWS)[]).filter((k) => next[k] && !was[k]);
+  let told = 0;
+  if (form.get("tell") === "on") {
+    for (const k of turnedOn) {
+      told += await sendCustomerMessage({
+        ...AI_NEWS[k],
+        linkUrl: null,
+        linkLabel: null,
+        audience: { plans: [], trades: [], states: [], site: site.slug },
+        sentBy: admin,
+      }).catch(() => 0);
+    }
+  }
+  await logEvent({ site, kind: "ai_setup", summary: `AI setup: receptionist ${next.receptionistLiveAt ? "live" : "not live"}, first report ${next.firstReportAt ? "sent" : "not sent"}`, actor: admin });
+  refresh();
+  return { ok: true, message: `Saved.${told ? ` The owner has ${told === 1 ? "a message" : "2 messages"} in their inbox.` : ""}` };
+}

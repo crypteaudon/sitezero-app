@@ -172,6 +172,8 @@ export interface SiteContent {
    * owner's SiteZero app calendar. Only shown on plans with booking, while `enabled`.
    */
   booking?: { enabled: boolean; url: string; calendarId: string; calendarName: string; updatedAt: string };
+  /** Site + AI setup our team finishes: when the AI receptionist went live and the first AI visibility report was sent. */
+  ai?: { receptionistLiveAt?: string; firstReportAt?: string };
   screener?: { requestedAt: string; hours: string; status: "requested" | "active" };
   winterPause?: { requestedAt: string; start: string; months: number; status: "requested" | "active" };
     /** Service page bodies, keyed by the service's URL slug */

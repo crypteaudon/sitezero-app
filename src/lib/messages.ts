@@ -18,6 +18,8 @@ export interface Audience {
   minDays?: number;
   /** Customer for fewer than this many days */
   maxDays?: number;
+  /** Sent to one customer from their admin page (by slug) */
+  site?: string;
 }
 
 export interface Customer {
@@ -97,6 +99,7 @@ export async function payingCustomers(): Promise<Customer[]> {
 }
 
 export function matches(c: Customer, a: Audience, now = Date.now()): boolean {
+  if (a.site && c.slug !== a.site) return false;
   if (a.plans.length && !a.plans.includes(c.plan)) return false;
   if (a.trades.length && !a.trades.includes(c.industry)) return false;
   if (a.states.length && !a.states.includes(c.state)) return false;
@@ -196,6 +199,7 @@ export async function markMessagesRead(siteId: string): Promise<void> {
 
 /** One line describing who a message went to, for the admin's history. */
 export function audienceLabel(a: Audience, planName: (p: PlanId) => string, tradeName: (t: Industry) => string): string {
+  if (a.site) return `One customer (${a.site})`;
   const parts: string[] = [];
   parts.push(a.plans.length ? a.plans.map(planName).join(", ") : "All plans");
   if (a.trades.length) parts.push(a.trades.map(tradeName).join(", "));

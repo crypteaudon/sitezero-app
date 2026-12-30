@@ -5,7 +5,7 @@ import { getAdmin, getAdminSite, siteTimeline, TASK_LABEL, type TaskKind } from 
 import { BUSINESS_TYPES } from "@/lib/texting";
 import { db } from "@/lib/sites";
 import { claimUrl, previewUrl, siteUrl } from "@/lib/urls";
-import { addNote, backToPreview, linkAccount, markItem, retryDomain, setTexting } from "../../actions";
+import { addNote, backToPreview, linkAccount, markItem, retryDomain, setAiSetup, setTexting } from "../../actions";
 import { ActionForm, Submit } from "../../_components/ActionForm";
 import { AdminShell } from "../../_components/AdminShell";
 import { ago, btn, day, field, Panel, PLAN_LABEL, Pill, STATUS_TONE, TEXTING_LABEL, TEXTING_TONE, when } from "../../_components/ui";
@@ -162,6 +162,24 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
                 <input name="note" placeholder="Note for the owner (needed for Needs changes)" aria-label="Note for the owner" className={field} />
                 <Submit className={`${btn.primary} self-start`}>Save texting status</Submit>
               </ActionForm>
+
+              {site.plan === "ai" && (
+                <ActionForm action={setAiSetup} className="flex flex-col gap-2 py-5">
+                  <h3 className="font-bold">Site + AI setup</h3>
+                  <p className="text-sm text-muted">Ticks these steps off the owner&apos;s checklist.</p>
+                  <input type="hidden" name="slug" value={site.slug} />
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" name="receptionist" defaultChecked={Boolean(c.ai?.receptionistLiveAt)} className="h-4 w-4" /> AI receptionist is answering calls
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" name="report" defaultChecked={Boolean(c.ai?.firstReportAt)} className="h-4 w-4" /> First AI visibility report sent
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="tell" defaultChecked className="h-4 w-4" /> Tell the owner in their inbox when one is newly ticked
+                  </label>
+                  <Submit className={`${btn.primary} self-start`}>Save AI setup</Submit>
+                </ActionForm>
+              )}
 
               {(!live || !site.ghlLocationId) && (
                 <ActionForm action={linkAccount} className="flex flex-col gap-2 py-5">
