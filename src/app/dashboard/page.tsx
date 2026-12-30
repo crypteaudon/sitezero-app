@@ -92,6 +92,41 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const newest = unread[0];
   const unreadCount = unread.length;
 
+  const checklistCard = (
+        <Card>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-extrabold">{left ? "Get your site ready" : "Your site is all set"}</h2>
+              <p className="mt-1 text-muted">
+                {left ? `${steps.length - left} of ${steps.length} done. Tap a step to finish it.` : "Every step is done. Nice work."}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={steps.length - left}>
+            <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${((steps.length - left) / steps.length) * 100}%` }} />
+          </div>
+          <ul className="mt-5 grid gap-1 md:grid-cols-2 md:gap-x-6">
+            {[...steps.filter((s) => !s.done && !s.waiting), ...steps.filter((s) => !s.done && s.waiting), ...steps.filter((s) => s.done)].map((s) => (
+              <li key={s.label}>
+                <Link href={dashHref(s.href, embedded)} className="flex min-h-12 items-start gap-3 rounded-lg px-2 py-2 hover:bg-surface">
+                  <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-success text-white" : "border-2 border-line"}`}>
+                    {s.done ? "✓" : ""}
+                  </span>
+                  <span className="flex flex-col">
+                    <span className={s.done ? "text-muted line-through" : "font-semibold"}>
+                      {s.label}
+                      {!s.done && s.waiting && <span className="ml-2 rounded-full bg-sky px-2 py-0.5 text-xs font-bold text-electric-deep">We&apos;re on it</span>}
+                    </span>
+                    {!s.done && <span className="text-sm text-muted">{s.hint}</span>}
+                  </span>
+                  <span className="sr-only">{s.done ? "(done)" : "(to do)"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+  );
+
   return (
     <Shell site={site} embedded={embedded} active="website" owner={session.via === "owner"}>
       <PageHeader title="Your website" intro={`${INDUSTRY_PROFILES[site.industry].label} website for ${site.business.name}. Changes you make here show on your site straight away.`}>
@@ -99,6 +134,8 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
           View your site
         </a>
       </PageHeader>
+
+      {left > 0 && checklistCard}
 
       {live && <Overview site={site} embedded={embedded} leads={leads} unread={leads.filter((l) => !l.readAt).length} appointments={appointments} timezone={timezoneFor(site.business.region)} />}
 
@@ -136,38 +173,7 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
         )}
       </Card>
 
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-extrabold">{left ? "Get your site ready" : "Your site is all set"}</h2>
-            <p className="mt-1 text-muted">
-              {left ? `${steps.length - left} of ${steps.length} done. Tap a step to finish it.` : "Every step is done. Nice work."}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={steps.length - left}>
-          <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${((steps.length - left) / steps.length) * 100}%` }} />
-        </div>
-        <ul className="mt-5 grid gap-1 md:grid-cols-2 md:gap-x-6">
-          {[...steps.filter((s) => !s.done && !s.waiting), ...steps.filter((s) => !s.done && s.waiting), ...steps.filter((s) => s.done)].map((s) => (
-            <li key={s.label}>
-              <Link href={dashHref(s.href, embedded)} className="flex min-h-12 items-start gap-3 rounded-lg px-2 py-2 hover:bg-surface">
-                <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-success text-white" : "border-2 border-line"}`}>
-                  {s.done ? "✓" : ""}
-                </span>
-                <span className="flex flex-col">
-                  <span className={s.done ? "text-muted line-through" : "font-semibold"}>
-                    {s.label}
-                    {!s.done && s.waiting && <span className="ml-2 rounded-full bg-sky px-2 py-0.5 text-xs font-bold text-electric-deep">We&apos;re on it</span>}
-                  </span>
-                  {!s.done && <span className="text-sm text-muted">{s.hint}</span>}
-                </span>
-                <span className="sr-only">{s.done ? "(done)" : "(to do)"}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {left === 0 && checklistCard}
 
       <Card>
         <h2 className="text-xl font-extrabold">Design</h2>
