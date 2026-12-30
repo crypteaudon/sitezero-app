@@ -3,5 +3,5 @@ import { endSession } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   await endSession();
-  return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+  return NextResponse.redirect(new URL("/login", request.url), 303);
 }
