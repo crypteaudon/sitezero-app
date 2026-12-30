@@ -9,6 +9,7 @@ import { RequestForm } from "./shared/RequestForm";
 import { StickyCall } from "./shared/StickyCall";
 import { MobileMenu } from "./shared/MobileMenu";
 import { SiteFooter } from "./shared/Footers";
+import { SiteTracker } from "./shared/SiteTracker";
 import { LocalBusinessJsonLd, PoweredBy, PreviewBar, PreviewTerms, ReviewSource } from "./shared/SiteChrome";
 
 /**
@@ -80,6 +81,7 @@ export function Shell({ theme, site, m, children, businessJsonLd = true }: { the
       {children}
       <PreviewTerms site={site} name={m.name} />
       <RevealObserver />
+      <SiteTracker slug={site.slug} bookingUrl={m.bookingUrl} mapsUrl={m.mapsUrl} />
       {m.telHref && (
         <StickyCall href={m.telHref}>
           <PhoneIcon /> Call {m.phone}

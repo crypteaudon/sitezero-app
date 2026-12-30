@@ -18,6 +18,8 @@ import { listSiteLeads } from "@/lib/site-leads";
 import { timezoneFor, upcomingAppointments } from "@/lib/ghl-api";
 import { TEXTING_PLANS } from "@/lib/plans";
 import { inbox } from "@/lib/messages";
+import { siteStats } from "@/lib/site-stats";
+import { StatsCard } from "./_components/StatsCard";
 import { getOwnerEmail } from "@/lib/sites";
 import { hasPassword } from "@/lib/owner-password";
 
@@ -85,6 +87,7 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const url = siteUrl(site);
   const ownerEmail = await getOwnerEmail(site.id);
   const steps = checklist(site, ownerEmail ? await hasPassword(ownerEmail) : null);
+  const stats = site.status === "active" ? await siteStats(site.id) : null;
   const left = steps.filter((s) => !s.done).length;
   const live = site.status === "active";
   const design = siteTheme(site).colors;
@@ -144,6 +147,8 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
       {left > 0 && checklistCard}
 
       {live && <Overview site={site} embedded={embedded} leads={leads} unread={leads.filter((l) => !l.readAt).length} appointments={appointments} timezone={timezoneFor(site.business.region)} />}
+
+      {stats && <StatsCard stats={stats} />}
 
       {newest && (
         <Card className="border-l-4 border-l-electric">

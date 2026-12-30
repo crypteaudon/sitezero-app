@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAdmin, getAdminSite, siteTimeline, TASK_LABEL, type TaskKind } from "@/lib/admin";
 import { BUSINESS_TYPES } from "@/lib/texting";
 import { db } from "@/lib/sites";
+import { siteStats } from "@/lib/site-stats";
 import { claimUrl, previewUrl, siteUrl } from "@/lib/urls";
 import { ENGINE_NAMES, enginesReady, reportsFor } from "@/lib/ai-report";
 import { addNote, backToPreview, linkAccount, markItem, retryDomain, runAiReport, setAiSetup, setTexting } from "../../actions";
@@ -44,6 +45,7 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
   const c = site.content;
   const b = site.business;
   const live = site.status === "active";
+  const stats = await siteStats(site.id);
   const publicUrl = live ? siteUrl({ slug: site.slug, status: site.status, customDomain: site.customDomain }) : previewUrl(site.slug);
 
   return (
@@ -101,6 +103,24 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col gap-6">
+          {stats && (
+            <Panel title={live ? "Last 30 days" : "Preview activity, last 30 days"}>
+              <dl className="grid grid-cols-3 gap-4 text-center">
+                {[
+                  [live ? "Visitors" : "Preview views", stats.visits],
+                  ["Call taps", stats.calls],
+                  ["Requests", stats.requests],
+                ].map(([label, n]) => (
+                  <div key={label as string} className="rounded-xl bg-surface p-3">
+                    <dt className="text-xs font-semibold text-muted">{label}</dt>
+                    <dd className="text-2xl font-extrabold">{n}</dd>
+                  </div>
+                ))}
+              </dl>
+              {stats.sources.length > 0 && <p className="mt-3 text-sm text-muted">Top source: {stats.sources[0]!.source}. {stats.phoneShare !== null ? `${stats.phoneShare}% on phones.` : ""}</p>}
+            </Panel>
+          )}
+
           <Panel title="Details">
             <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 text-[15px]">
               <Fact label="Owner email" value={site.ownerEmail ? <a className="text-electric-deep underline" href={`mailto:${site.ownerEmail}`}>{site.ownerEmail}</a> : null} />

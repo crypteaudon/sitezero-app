@@ -227,3 +227,15 @@ alter table public.owner_passwords enable row level security;
 
 -- Design grade of a lead's current website (from screenshots), separate from audit_score.
 alter table public.sitezero_leads add column if not exists design_score int, add column if not exists design_label text, add column if not exists design_json jsonb, add column if not exists design_error text;
+
+-- Cookieless visit and click counts for customer sites (visitor = daily salted hash, no personal data).
+create table if not exists public.site_events (
+  id bigint generated always as identity primary key,
+  site_id uuid not null references public.sites(id) on delete cascade,
+  kind text not null check (kind in ('visit','call','text','email','directions','quote','booking')),
+  path text, source text, device text, visitor text,
+  created_at timestamptz not null default now()
+);
+create index if not exists site_events_site_time on public.site_events (site_id, created_at desc);
+create index if not exists site_events_dedupe on public.site_events (site_id, visitor, kind, created_at desc);
+alter table public.site_events enable row level security;
