@@ -71,7 +71,7 @@ function checklist(site: Site) {
 async function Website({ searchParams }: PageProps<"/dashboard">) {
   const sp = await searchParams;
   const dash = await loadDashboard(searchParams);
-  if (!dash) return <SignIn invalidLink={sp.link === "invalid"} />;
+  if (!dash) return <SignIn notice={sp.link === "invalid" ? "invalid" : undefined} />;
   const { site, embedded, session } = dash;
 
   const styles = TRADE_STYLES[site.industry].styles;

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Wordmark } from "../../Wordmark";
 
 /** Customers sign in to the SiteZero app (white-labeled GoHighLevel). */
-const LOGIN_URL = "https://app.mysitezero.com";
+const LOGIN_URL = "/login";
 
 const LINKS = [
   { href: "/#examples", label: "Examples" },
