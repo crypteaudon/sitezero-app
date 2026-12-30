@@ -21,6 +21,12 @@ export function GoingLive({ slug, name, initialUrl, initialPlan, sessionId }: { 
   const [plan, setPlan] = useState<string | null>(initialPlan);
   const [slow, setSlow] = useState(false);
 
+  // Record the checkout's discount on the claim (once, outside the page render).
+  useEffect(() => {
+    if (!sessionId) return;
+    fetch(`/api/claim/sync-discount`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }) }).catch(() => {});
+  }, [sessionId]);
+
   useEffect(() => {
     if (url) return;
     let tries = 0;

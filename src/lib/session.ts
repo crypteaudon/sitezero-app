@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { config } from "./config";
 
@@ -49,7 +50,10 @@ export function verifySession(token: string | undefined): Session | null {
 }
 
 export async function getSession(): Promise<Session | null> {
-  return verifySession((await cookies()).get(COOKIE)?.value);
+  const token = (await cookies()).get(COOKIE)?.value;
+  // Checking the expiry reads the clock: tell Next.js this happens per request, not in a prerender.
+  await io();
+  return verifySession(token);
 }
 
 /**

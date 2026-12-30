@@ -14,9 +14,41 @@ const Page = z.object({
   service: z.string(),
   intro: z.string().min(20).max(400),
   sections: z.array(z.object({ heading: z.string().min(3).max(80), body: z.string().min(40).max(1400) })).min(2).max(4),
-  faqs: z.array(z.object({ q: z.string().min(8).max(160), a: z.string().min(10).max(500) })).max(4),
+  faqs: z.array(z.object({ q: z.string().min(8).max(160), a: z.string().min(10).max(500) })).max(4).default([]),
 });
-const Output = z.object({ pages: z.array(Page).max(8) });
+
+/**
+ * The model sometimes returns `pages` as a JSON string, leaves out `faqs`, or overruns a length.
+ * Accept what's usable: parse a string, keep each page that checks out on its own, drop FAQs that
+ * don't, and trim the rest to size.
+ */
+function usablePages(input: unknown): z.infer<typeof Page>[] {
+  let pages = (input as { pages?: unknown } | null)?.pages;
+  if (typeof pages === "string") {
+    try {
+      pages = JSON.parse(pages);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(pages)) return [];
+  const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : v);
+  return pages.slice(0, 8).flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const r = raw as Record<string, unknown>;
+    const faqs = Array.isArray(r.faqs)
+      ? r.faqs
+          .map((f) => ({ q: clip((f as Record<string, unknown>)?.q, 160), a: clip((f as Record<string, unknown>)?.a, 500) }))
+          .filter((f) => typeof f.q === "string" && f.q.length >= 8 && typeof f.a === "string" && f.a.length >= 10)
+          .slice(0, 4)
+      : [];
+    const sections = Array.isArray(r.sections)
+      ? r.sections.slice(0, 4).map((x) => ({ heading: clip((x as Record<string, unknown>)?.heading, 80), body: clip((x as Record<string, unknown>)?.body, 1400) }))
+      : r.sections;
+    const page = Page.safeParse({ service: r.service, intro: clip(r.intro, 400), sections, faqs });
+    return page.success ? [page.data] : [];
+  });
+}
 
 const TOOL = {
   name: "service_pages",
@@ -70,15 +102,16 @@ ${site.content.about ? `What the business says about itself: ${site.content.abou
 Services:
 ${services.map((s) => `- ${s.title}: ${s.description}`).join("\n")}`;
 
-  const input = await callTool({ system, user, tool: TOOL, maxTokens: 9000, timeoutMs: 120_000 });
-  const parsed = Output.safeParse(input);
-  if (!parsed.success) {
-    if (input) console.error("service pages: invalid output", parsed.error.issues.slice(0, 3));
-    return null;
+  // One retry when nothing usable comes back.
+  let pages: z.infer<typeof Page>[] = [];
+  for (let attempt = 0; attempt < 2 && pages.length === 0; attempt++) {
+    const input = await callTool({ system, user, tool: TOOL, maxTokens: 9000, timeoutMs: 120_000 });
+    pages = usablePages(input);
+    if (!pages.length && input) console.error(`service pages: no usable pages (attempt ${attempt + 1})`);
   }
   const wanted = new Map(services.map((s) => [slugify(s.title), s.title]));
   const out: Record<string, ServicePageContent> = {};
-  for (const p of parsed.data.pages) {
+  for (const p of pages) {
     const slug = slugify(p.service);
     if (!wanted.has(slug)) continue;
     out[slug] = { intro: p.intro.trim(), sections: p.sections.map((x) => ({ heading: x.heading.trim(), body: x.body.trim() })), faqs: p.faqs };

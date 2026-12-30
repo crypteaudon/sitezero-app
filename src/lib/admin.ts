@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { db } from "./sites";
 import { sendEmail, teamEmail } from "./email";
@@ -31,7 +32,10 @@ export function readAdminLinkToken(token: string | undefined): string | null {
 
 /** Signed-in admin's email, or null. Reads cookies, so only in dynamic code. */
 export async function getAdmin(): Promise<string | null> {
-  const t = verifyToken<{ p: string; exp: number; email: string }>((await cookies()).get(COOKIE)?.value, "admin");
+  const token = (await cookies()).get(COOKIE)?.value;
+  // The expiry check reads the clock, so it must run per request, not in a prerender.
+  await io();
+  const t = verifyToken<{ p: string; exp: number; email: string }>(token, "admin");
   return t && isAdminEmail(t.email) ? t.email : null;
 }
 
