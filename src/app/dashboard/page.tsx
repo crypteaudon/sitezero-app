@@ -18,6 +18,8 @@ import { listSiteLeads } from "@/lib/site-leads";
 import { timezoneFor, upcomingAppointments } from "@/lib/ghl-api";
 import { TEXTING_PLANS } from "@/lib/plans";
 import { inbox } from "@/lib/messages";
+import { getOwnerEmail } from "@/lib/sites";
+import { hasPassword } from "@/lib/owner-password";
 
 export default function WebsitePage(props: PageProps<"/dashboard">) {
   return (
@@ -28,7 +30,8 @@ export default function WebsitePage(props: PageProps<"/dashboard">) {
 }
 
 /** The "Get your site ready" steps, from what the owner has done so far. Texting and booking only on plans that have them. */
-function checklist(site: Site) {
+/** `password`: whether the owner has one, or null when there is no owner email to attach it to. */
+function checklist(site: Site, password: boolean | null) {
   const c = site.content;
   const texting = site.status === "active" && Boolean(site.plan && TEXTING_PLANS.includes(site.plan));
   const steps: { done: boolean; label: string; hint: string; href: string; waiting?: boolean }[] = [
@@ -64,6 +67,8 @@ function checklist(site: Site) {
       waiting: true,
     });
   }
+  if (password !== null)
+    steps.push({ done: password, label: "Create a password", hint: "Sign in any time without waiting for an email link.", href: "/dashboard/plan#password" });
   steps.push({ done: Boolean(site.customDomain), label: "Connect your domain", hint: "Search engines list your site once it's on your own domain.", href: "/dashboard/domain" });
   return steps;
 }
@@ -78,7 +83,8 @@ async function Website({ searchParams }: PageProps<"/dashboard">) {
   const current = resolveStyle(site.slug, site.content.style, styles.length);
   const options = styles.map((s, i) => ({ index: i, name: DESIGN_NAMES[s.layout], thumb: `/samples/${demoSlug(site.industry, i)}.jpg` }));
   const url = siteUrl(site);
-  const steps = checklist(site);
+  const ownerEmail = await getOwnerEmail(site.id);
+  const steps = checklist(site, ownerEmail ? await hasPassword(ownerEmail) : null);
   const left = steps.filter((s) => !s.done).length;
   const live = site.status === "active";
   const design = siteTheme(site).colors;

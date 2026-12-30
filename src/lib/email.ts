@@ -109,7 +109,7 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
     `<strong>Connect your domain</strong> from the Domain tab: use one you own, or get a new one at cost.`,
     ...(appTools
       ? [
-          `<strong>Set up texting and booking.</strong> Look for <strong>&ldquo;Your SiteZero account is ready&rdquo;</strong> in your inbox and set your password. Then get the LeadConnector app on your phone, sign in with that email and password, and you&rsquo;ll hear about every call and text.`,
+          `<strong>Set up texting and booking.</strong> Look for <strong>&ldquo;Your SiteZero account is ready&rdquo;</strong> in your inbox and set a password for the messaging app. Then get the LeadConnector app on your phone, sign in with that email and password, and you&rsquo;ll hear about every call and text.`,
         ]
       : []),
   ];
@@ -121,11 +121,11 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
     `<p style="margin:8px 0 6px;font-size:16px;color:#0B1B3F;"><strong>Your next ${stepsList.length} steps</strong></p>` +
     steps(stepsList) +
     p(`<a href="${esc(o.siteUrl)}" style="color:#2563FF;">View your website</a>`) +
-    (o.manageUrl ? p(`<span style="font-size:14px;color:#5B6478;">The dashboard button is your private link and signs you in. Keep this email so you can come back any time.</span>`) : "");
+    p(`<span style="font-size:14px;color:#5B6478;">${o.manageUrl ? "The dashboard button is your private link and signs you in. " : ""}You can also sign in any time at <a href="https://mysitezero.com/login" style="color:#2563FF;">mysitezero.com/login</a> with a password (create one under Plan &amp; billing) or an emailed link.</span>`);
   const textSteps = [
     "Add your logo and job photos in your dashboard.",
     "Connect your domain from the Domain tab.",
-    ...(appTools ? ['Look for "Your SiteZero account is ready" and set your password, then get the LeadConnector app on your phone and sign in with that email and password.'] : []),
+    ...(appTools ? ['Look for "Your SiteZero account is ready" and set a password for the messaging app, then get the LeadConnector app on your phone and sign in with that email and password.'] : []),
   ];
   return {
     to: o.to,
@@ -133,7 +133,7 @@ export function liveEmail(o: { to: string; business: string; siteUrl: string; ma
     tags: ["sitezero-customer"],
     subject: `${o.business} is live on SiteZero`,
     html: layout({ preheader: "Your website is published. Open your dashboard to make it yours.", body }),
-    text: `${o.business} is live: ${o.siteUrl}\n\nOpen your dashboard${o.manageUrl ? " (private link, keep it to yourself)" : ""}: ${dash}\n\nNext steps:\n${textSteps.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n\nQuestions? Just reply to this email.`,
+    text: `${o.business} is live: ${o.siteUrl}\n\nOpen your dashboard${o.manageUrl ? " (private link, keep it to yourself)" : ""}: ${dash}\n\nSign in any time at https://mysitezero.com/login with a password (create one under Plan & billing) or an emailed link.\n\nNext steps:\n${textSteps.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n\nQuestions? Just reply to this email.`,
   };
 }
 

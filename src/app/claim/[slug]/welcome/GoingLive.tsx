@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { WelcomePassword } from "./WelcomePassword";
 
 const APP_URL = "https://app.mysitezero.com";
 /** Plans that include the SiteZero app's inbox, calendar and review requests. */
@@ -82,6 +83,8 @@ export function GoingLive({ slug, name, initialUrl, initialPlan, sessionId }: { 
         </a>
       </div>
 
+      {sessionId && <WelcomePassword slug={slug} sessionId={sessionId} />}
+
       <h2 className="mt-10 text-xl font-extrabold">What to do next</h2>
       <ol className="mt-4 space-y-4">
         <Step n={1}>
@@ -92,7 +95,7 @@ export function GoingLive({ slug, name, initialUrl, initialPlan, sessionId }: { 
         </Step>
         {appTools && (
           <Step n={3}>
-            <strong>Set up texting and booking.</strong> Check your email for &ldquo;Your SiteZero account is ready&rdquo;, set your password, then get the
+            <strong>Set up texting and booking.</strong> Check your email for &ldquo;Your SiteZero account is ready&rdquo; and set a password for the messaging app (separate from your dashboard), then get the
             LeadConnector app on your phone so you hear about every call and text. You can also sign in at{" "}
             <a href={APP_URL} className="font-semibold text-electric underline underline-offset-4">
               app.mysitezero.com

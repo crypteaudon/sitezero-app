@@ -4,9 +4,10 @@ import { cookies } from "next/headers";
 import { checkoutUrl, type BillingPeriod } from "@/lib/checkout";
 import { CODE_COOKIE, findActiveCode, normalizeCode, plansLabel, saveClaimSession } from "@/lib/discounts";
 import { isPlanId, PLANS } from "@/lib/plans";
-import { createEmbeddedCheckout, hasEmbeddedCheckout } from "@/lib/stripe";
+import { createEmbeddedCheckout, hasEmbeddedCheckout, isFreshClaimCheckout } from "@/lib/stripe";
+import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
 import { APP_ORIGIN } from "@/lib/urls";
-import { checkClaimToken, getSiteBySlug, recordClaimIntent } from "@/lib/sites";
+import { checkClaimToken, getOwnerEmail, getSiteBySlug, recordClaimIntent } from "@/lib/sites";
 
 export interface ClaimState {
   status: "idle" | "redirect" | "checkout" | "error";
@@ -89,4 +90,36 @@ export async function chooseClaimPlan(_prev: ClaimState, form: FormData): Promis
     }
   }
   return { status: "redirect", url: fallback };
+}
+
+// ---- Optional password on the welcome page ------------------------------------
+
+export interface WelcomePasswordState {
+  status: "idle" | "saved" | "error";
+  message?: string;
+}
+
+/**
+ * "Create a password" right after paying. The Stripe checkout id on the welcome page proves the
+ * purchase (paid, for this site, within a day), the same check that signs them in to the dashboard.
+ */
+export async function saveWelcomePassword(_prev: WelcomePasswordState, form: FormData): Promise<WelcomePasswordState> {
+  const slug = String(form.get("slug") ?? "");
+  const sid = String(form.get("sessionId") ?? "");
+  const site = await getSiteBySlug(slug);
+  if (!site || site.status !== "active" || !sid.startsWith("cs_") || !(await isFreshClaimCheckout(sid, slug)))
+    return { status: "error", message: "This page has expired. Set a password from your dashboard instead, under Plan & billing." };
+  const email = await getOwnerEmail(site.id);
+  if (!email) return { status: "error", message: "We couldn't find your email yet. You can set a password from your dashboard later." };
+  const pw = String(form.get("password") ?? "");
+  const problem = passwordProblem(pw, email);
+  if (problem) return { status: "error", message: problem };
+  if (pw !== String(form.get("confirm") ?? "")) return { status: "error", message: "The two passwords don't match." };
+  try {
+    await setOwnerPassword(email, pw, site.business.name);
+  } catch (err) {
+    console.error("saveWelcomePassword:", err);
+    return { status: "error", message: "Couldn't save your password. You can set one later from your dashboard." };
+  }
+  return { status: "saved", message: `Password saved. Next time, sign in at mysitezero.com/login with ${email} and your password.` };
 }

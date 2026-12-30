@@ -16,6 +16,7 @@ import { domainTaken, fillServicePages, getOwnerEmail, getSiteForDashboard, site
 import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
+import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
 import { toE164 } from "@/lib/phone";
 import { isPlanId, pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
@@ -574,4 +575,27 @@ export async function writeMissingPages(): Promise<ActionState> {
   if (!hasServicePages(site)) return { status: "error", message: "Service pages come with Site + Leads and Site + AI." };
   after(() => fillServicePages(site.slug));
   return { status: "saved", message: "Writing your service pages. Refresh this page in about a minute to edit them." };
+}
+
+// ---- Dashboard password ------------------------------------------------------
+
+/** Sets or changes the owner's dashboard password (optional; the email link always works too). */
+export async function saveDashboardPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const site = await ownSite();
+  if (!site) return { status: "error", message: "Your session ended. Sign in again." };
+  const email = await getOwnerEmail(site.id);
+  if (!email) return { status: "error", message: "We don't have an email on file for this site yet. Contact us and we'll add it." };
+  const pw = String(form.get("password") ?? "");
+  const again = String(form.get("confirm") ?? "");
+  const problem = passwordProblem(pw, email);
+  if (problem) return { status: "error", message: problem };
+  if (pw !== again) return { status: "error", message: "The two passwords don't match." };
+  try {
+    await setOwnerPassword(email, pw, site.business.name);
+  } catch (err) {
+    console.error("saveDashboardPassword:", err);
+    return { status: "error", message: "Couldn't save your password. Try again in a minute." };
+  }
+  revalidateTag(siteTag(site.slug), { expire: 0 });
+  return { status: "saved", message: `Password saved. Sign in at mysitezero.com/login with ${email} and this password.` };
 }

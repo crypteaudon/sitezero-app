@@ -14,7 +14,7 @@ export function SignIn({ notice }: { notice?: "invalid" | "expired" }) {
           <h1 className="text-3xl font-extrabold tracking-tight" style={{ fontStretch: "112%" }}>
             Sign in
           </h1>
-          <p className="mt-2 text-muted">Enter the email you signed up with. We&apos;ll send a link that opens your dashboard. No password needed.</p>
+          <p className="mt-2 text-muted">Use your email and password, or we&apos;ll email you a link that signs you in.</p>
           {notice && (
             <p className="mt-4 rounded-xl bg-[#FDF1E3] p-3 text-sm font-semibold text-warning">
               {notice === "expired" ? "That sign-in link expired. Ask for a new one below." : "That link didn't work. It may be old or copied only in part. Ask for a new one below."}

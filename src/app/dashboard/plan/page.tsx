@@ -11,6 +11,8 @@ import { claimUrl } from "@/lib/urls";
 import { loadDashboard } from "../_data";
 import { Badge, Card, PageHeader, Shell, btn } from "../_components/Shell";
 import { SignIn } from "../_components/SignIn";
+import { PasswordForm } from "../_components/PasswordForm";
+import { hasPassword } from "@/lib/owner-password";
 
 export default function PlanPage(props: PageProps<"/dashboard/plan">) {
   return (
@@ -33,7 +35,8 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
   // Texting setup only on plans that text (a downgrade hides it; an upgrade brings it back).
   const textingPlan = Boolean(current && TEXTING_PLANS.includes(current.id) && site.status === "active");
   const texting = textingPlan ? (site.content.texting ?? { status: "needs_info" as const }) : null;
-  const ownerEmail = texting ? await getOwnerEmail(site.id) : null;
+  const ownerEmail = await getOwnerEmail(site.id);
+  const passwordSet = await hasPassword(ownerEmail);
 
   return (
     <Shell site={site} embedded={embedded} active="plan" owner={session.via === "owner"}>
@@ -56,6 +59,12 @@ async function Plan({ searchParams }: PageProps<"/dashboard/plan">) {
           <p className="mt-2 text-muted">${current.monthly} a month. {current.summary}</p>
           <p className="mt-4">Change your card, download invoices or cancel. It opens Stripe, our secure payment provider, in a new tab. To change plans, use the plan cards below.</p>
           <BillingButton />
+        </Card>
+      )}
+
+      {ownerEmail && (
+        <Card id="password" className="scroll-mt-6">
+          <PasswordForm email={ownerEmail} has={passwordSet} />
         </Card>
       )}
 

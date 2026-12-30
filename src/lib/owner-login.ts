@@ -11,14 +11,14 @@ import { APP_ORIGIN } from "./urls";
  */
 const MINUTES = 30;
 
-interface OwnerSite {
+export interface OwnerSite {
   id: string;
   slug: string;
   name: string;
 }
 
 /** Sites this email owns (claimed, not demos or unclaimed previews). */
-async function sitesFor(email: string): Promise<OwnerSite[]> {
+export async function sitesFor(email: string): Promise<OwnerSite[]> {
   // ilike for case-insensitive match; escape its wildcards so the email matches literally.
   const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data, error } = await db()
@@ -62,4 +62,13 @@ export async function sendOwnerLinks(email: string): Promise<number> {
     text: `Sign in to SiteZero (links work for ${MINUTES} minutes):\n\n${links.map((l) => `${l.name}: ${l.url}`).join("\n")}\n\nDidn't ask for this? Ignore this email.`,
   });
   return links.length;
+}
+
+/** Short-lived proof that this browser just signed in with a password, while it picks a site. */
+export const PICK_COOKIE = "sz_pick";
+export function pickToken(email: string): string {
+  return signToken({ p: "owner-pick", email: email.toLowerCase(), exp: Math.floor(Date.now() / 1000) + 10 * 60 });
+}
+export function readPickToken(token: string | undefined): string | null {
+  return verifyToken<{ p: string; exp: number; email: string }>(token, "owner-pick")?.email ?? null;
 }

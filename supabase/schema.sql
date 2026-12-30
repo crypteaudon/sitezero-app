@@ -213,3 +213,14 @@ create table if not exists public.ai_reports (
 );
 create index if not exists ai_reports_site_idx on public.ai_reports (site_id, created_at desc);
 alter table public.ai_reports enable row level security;
+
+-- Optional dashboard passwords for site owners (scrypt hashes). Server-only; no RLS policies.
+create table if not exists public.owner_passwords (
+  email text primary key check (email = lower(email)),
+  hash text not null,
+  failed_count int not null default 0,
+  locked_until timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.owner_passwords enable row level security;
