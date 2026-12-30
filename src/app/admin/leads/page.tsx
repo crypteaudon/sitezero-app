@@ -70,7 +70,8 @@ async function Leads({ searchParams }: PageProps<"/admin/leads">) {
                 {l.error && <p className="truncate text-sm text-danger">{l.error}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {l.auditScore !== null && <Pill tone={scoreTone(l.auditScore)}>Score {l.auditScore}</Pill>}
+                {l.auditScore !== null && <Pill tone={scoreTone(l.auditScore)}>Google/AI {l.auditScore}</Pill>}
+                {l.designScore !== null && <Pill tone={scoreTone(l.designScore)}>Design {l.designScore}</Pill>}
                 <Pill tone="plain">{l.mode === "website" ? "Weak website" : l.mode === "no_website" ? "No website" : (l.mode ?? "—")}</Pill>
                 {l.queued && <Pill tone="info">Queued</Pill>}
                 {l.website && (

@@ -104,6 +104,17 @@ export interface SiteAudit {
   checks: SiteAuditCheck[];
 }
 
+export type SiteDesignCheck = SiteAuditCheck;
+
+/** A separate grade for how the current website looks to a visitor (from screenshots). Shown at /report/[slug]. */
+export interface SiteDesign {
+  url: string;
+  score: number;
+  label: "Strong" | "Fair" | "Needs work";
+  checkedAt: string;
+  checks: SiteDesignCheck[];
+}
+
 export interface SiteContent {
   headline?: string;
   subheadline?: string;
@@ -158,6 +169,8 @@ export interface SiteContent {
   domainHelpAt?: string;
   /** Report on the business's current website (outbound rebuild leads only). */
   audit?: SiteAudit;
+  /** Design grade of the business's current website (separate from the technical audit). */
+  design?: SiteDesign;
   /** "Hablamos español" section, translated by Claude from the English content */
   spanish?: { intro: string; about?: string; services: { title: string; description: string }[]; updatedAt: string };
   /** Add-ons and requests the owner made from the dashboard (fulfilled in GoHighLevel) */

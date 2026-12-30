@@ -408,6 +408,7 @@ export interface LeadRow {
   website: string | null;
   mode: string | null;
   auditScore: number | null;
+  designScore: number | null;
   auditLabel: string | null;
   previewUrl: string | null;
   queued: boolean;
@@ -419,7 +420,7 @@ export interface LeadRow {
 export async function listLeads(f: { q?: string; mode?: string; email?: string }): Promise<LeadRow[]> {
   let query = db()
     .from("sitezero_leads")
-    .select("id,business_name,category,address,phone_number,rating,reviews_count,owner_first_name,owner_email,email_source,website_url,mode,audit_score,audit_label,deployed_url,email_queued,error_message,build_error,place_id,created_at")
+    .select("id,business_name,category,address,phone_number,rating,reviews_count,owner_first_name,owner_email,email_source,website_url,mode,audit_score,audit_label,design_score,deployed_url,email_queued,error_message,build_error,place_id,created_at")
     .order("created_at", { ascending: false })
     .limit(500);
   if (f.mode === "website" || f.mode === "no_website") query = query.eq("mode", f.mode);
@@ -450,6 +451,7 @@ export async function listLeads(f: { q?: string; mode?: string; email?: string }
     website: r.website_url,
     mode: r.mode,
     auditScore: r.audit_score,
+    designScore: r.design_score ?? null,
     auditLabel: r.audit_label,
     previewUrl: r.deployed_url,
     queued: Boolean(r.email_queued),

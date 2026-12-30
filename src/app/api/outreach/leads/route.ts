@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { queueOutreach } from "@/lib/outreach";
+import { outreachAuthorized } from "@/lib/outreach-auth";
 import { getPlaceDetails } from "@/lib/places";
 import { researchBusiness } from "@/lib/research";
 import { researchedContent, withDeadline } from "@/lib/research/content";
@@ -20,9 +20,30 @@ import { previewUrl } from "@/lib/urls";
  *     "testEmail": "you@example.com", // send the sequence to this address instead (real lead untouched)
  *     "audit": { ... }                // the engine's report on their current website: makes this a
  *                                     // "rebuild" lead (own campaign, report page at /report/[slug])
+ *     "design": { ... }               // design grade of their current website (same shape), shown separately
  *   }
  */
 export const maxDuration = 60;
+
+const Report = z.object({
+  url: z.string().url().max(500),
+  score: z.number().int().min(0).max(100),
+  label: z.enum(["Strong", "Fair", "Needs work"]),
+  checkedAt: z.string().max(40),
+  checks: z
+    .array(
+      z.object({
+        id: z.string().max(60),
+        title: z.string().max(120),
+        weight: z.number().min(0).max(100),
+        score: z.number().min(0).max(100),
+        status: z.enum(["pass", "partial", "fail"]),
+        finding: z.string().max(600),
+        recommendation: z.string().max(600),
+      }),
+    )
+    .max(40),
+});
 
 const Body = z.object({
   placeId: z.string().min(3).max(300),
@@ -30,43 +51,16 @@ const Body = z.object({
   firstName: z.string().trim().max(60).optional().nullable(),
   queue: z.boolean().optional(),
   testEmail: z.string().trim().toLowerCase().email().max(200).optional(),
-  audit: z
-    .object({
-      url: z.string().url().max(500),
-      score: z.number().int().min(0).max(100),
-      label: z.enum(["Strong", "Fair", "Needs work"]),
-      checkedAt: z.string().max(40),
-      checks: z
-        .array(
-          z.object({
-            id: z.string().max(60),
-            title: z.string().max(120),
-            weight: z.number().min(0).max(100),
-            score: z.number().min(0).max(100),
-            status: z.enum(["pass", "partial", "fail"]),
-            finding: z.string().max(600),
-            recommendation: z.string().max(600),
-          }),
-        )
-        .max(40),
-    })
-    .optional(),
+  audit: Report.optional(),
+  /** Design grade of their current website (separate score on the report page). */
+  design: Report.optional(),
 });
 
-function authorized(req: Request): boolean {
-  const key = process.env.OUTREACH_API_KEY;
-  const given = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!key || key.length < 24) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(key);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export async function POST(req: Request) {
-  if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!outreachAuthorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "bad request" }, { status: 400 });
-  const { placeId, email, firstName, queue = true, testEmail, audit } = parsed.data;
+  const { placeId, email, firstName, queue = true, testEmail, audit, design } = parsed.data;
 
   const place = await getPlaceDetails(placeId);
   if (!place) return NextResponse.json({ error: "place not found" }, { status: 404 });
@@ -77,7 +71,7 @@ export async function POST(req: Request) {
     ? await withDeadline(researchBusiness({ website: place.website, business, industry: place.industry, key: place.placeId }), 35_000)
     : null;
   const researched: SiteContent | undefined = found ? researchedContent(found, business.city) : undefined;
-  const content: SiteContent | undefined = audit ? { ...researched, audit } : researched;
+  const content: SiteContent | undefined = audit || design ? { ...researched, ...(audit ? { audit } : {}), ...(design ? { design } : {}) } : researched;
   if (found?.logo) business.logo = found.logo;
 
   const slug = await createPreviewSite({ placeId: place.placeId, industry: place.industry, business, content, ownerEmail: email, source: "outbound" });

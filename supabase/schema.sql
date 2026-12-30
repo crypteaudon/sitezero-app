@@ -224,3 +224,6 @@ create table if not exists public.owner_passwords (
   updated_at timestamptz not null default now()
 );
 alter table public.owner_passwords enable row level security;
+
+-- Design grade of a lead's current website (from screenshots), separate from audit_score.
+alter table public.sitezero_leads add column if not exists design_score int, add column if not exists design_label text, add column if not exists design_json jsonb, add column if not exists design_error text;
