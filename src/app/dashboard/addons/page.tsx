@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ADDONS, addonPrice, finishAddonCheckout, hasAddon, syncAddons } from "@/lib/addons";
-import { drawLogo } from "@/lib/logo/draw";
-import { SAMPLE_LOGOS } from "@/lib/logo/sample";
 import { getSiteForDashboard } from "@/lib/sites";
 import { buildModel } from "@/templates/shared/model";
 import { loadDashboard } from "../_data";
@@ -63,19 +61,6 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
         </Card>
       )}
 
-      <Card>
-        <h2 className="text-xl font-extrabold">Sample logos from the logo builder</h2>
-        <p className="mt-1 text-muted">Made-up businesses, to show the kinds of logos you can make. <a href="/brand-kit-sample" target="_blank" rel="noopener" className="font-semibold text-electric underline underline-offset-4">See a sample brand kit</a></p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {SAMPLE_LOGOS.map((s) => (
-            <li key={s.config.name} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-              <span className="flex h-32 items-center justify-center" dangerouslySetInnerHTML={{ __html: drawLogo(s.config).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:120px" ') }} />
-              <span className="text-sm text-muted">Sample · {s.trade}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
       {(() => {
         const logo = ADDONS.find((a) => a.id === "logo")!;
         const kit = ADDONS.find((a) => a.id === "brand_kit")!;
@@ -101,7 +86,9 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
                       <li key={x} className="flex gap-2"><span aria-hidden="true" className="text-success">✓</span>{x}</li>
                     ))}
                   </ul>
-                  {a.id === "brand_kit" && <a href="/brand-kit-sample" target="_blank" rel="noopener" className="mt-3 text-sm font-semibold text-electric underline underline-offset-4">See a sample brand kit</a>}
+                  <a href={a.id === "logo" ? "/logo-samples" : "/brand-kit-sample"} target="_blank" rel="noopener" className="mt-3 text-sm font-semibold text-electric underline underline-offset-4">
+                    {a.id === "logo" ? "See sample logos" : "See a sample brand kit"}
+                  </a>
                 </div>
               ))}
             </div>

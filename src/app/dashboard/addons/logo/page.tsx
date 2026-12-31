@@ -85,11 +85,12 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
   const colors = site.content.brand ? { primary: site.content.brand.primary, accent: site.content.brand.accent ?? siteTheme(site).colors.primary } : null;
   const theme = siteTheme(site).colors;
   const siteColors = { primary: (colors?.primary ?? theme.primary).toUpperCase(), accent: (colors?.accent ?? theme.accent ?? "#F97316").toUpperCase(), ink: "#111827" };
-  const defaults: BuilderInput = d?.input ?? { name: main.slice(0, 40), ...(sub ? { sub: sub.slice(0, 32) } : {}), industry: site.industry, types: [], palette: siteColors, brief: { vibes: [], uses: [] } };
+  const saved = d?.input ? { ...d.input, icon: undefined, sub: undefined } : null;
+  const defaults: BuilderInput = saved ?? { name: [main, sub].filter(Boolean).join(" ").slice(0, 40), industry: site.industry, types: [], palette: siteColors, brief: { vibes: [], uses: [] } };
   const icons = [...new Set([...(TRADE_ICONS[site.industry] ?? []), "house", "check", "shield", "truck", "hammer", "wrench", "sparkle", "hardhat"] as IconId[])];
   const trade = icons[0]!;
   const ex = (patch: Partial<LogoConfig>): string =>
-    drawLogo({ name: defaults.name, ...(defaults.sub ? { sub: defaults.sub } : {}), type: "combination", style: "modern", face: 0, icon: trade, shape: "rounded", layout: "inline", upper: false, ...defaults.palette, ...patch }).svg;
+    drawLogo({ name: defaults.name, type: "combination", style: "modern", face: 0, icon: trade, shape: "rounded", layout: "inline", upper: false, ...defaults.palette, ...patch }).svg;
   const typeExamples: Record<LogoType, string> = {
     combination: ex({ type: "combination" }),
     lettermark: ex({ type: "lettermark", shape: "circle" }),
@@ -107,7 +108,6 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
       <LogoBuilder
         defaults={defaults}
         siteColors={siteColors}
-        icons={icons}
         typeExamples={typeExamples}
         vibeExamples={vibeExamples}
         rounds={d?.rounds ?? 0}

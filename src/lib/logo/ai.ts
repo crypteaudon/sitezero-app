@@ -32,7 +32,7 @@ const TOOL = {
             shape: { enum: ["rounded", "circle", "hex", "shield"] },
             layout: { enum: ["inline", "stacked"], description: "inline = mark left of the name; stacked = mark above the name." },
             upper: { type: "boolean", description: "Name in all caps." },
-            sub: { type: "string", description: "Second line under the name (2–4 words), or empty to use the owner's." },
+            sub: { type: "string", description: "Leave empty: the drawer splits trade words like \"Painting Co.\" onto the second line by itself. Only when the name has no trade words, you may put the owner's tagline here if it is 30 characters or fewer." },
             primary: { type: "string", description: "Main color, #RRGGBB." },
             accent: { type: "string", description: "Accent color, #RRGGBB, clearly different from primary." },
             ink: { type: "string", description: "Near-black text color, #RRGGBB." },
@@ -55,13 +55,13 @@ export async function designOptions(
   const b = input.brief;
   const lines = [
     `Business name on the logo: ${input.name}`,
-    input.sub ? `Second line they asked for: ${input.sub}` : "",
+    b?.tagline ? `Tagline: ${b.tagline}` : "",
     `Trade: ${INDUSTRY_PROFILES[input.industry as keyof typeof INDUSTRY_PROFILES]?.label ?? input.industry}`,
     `Icons that suit the trade: ${(TRADE_ICONS[input.industry] ?? []).join(", ") || "house, check"}`,
     input.types.length ? `Logo types they like: ${input.types.join(", ")} (use mostly these)` : "Logo types: show a mix",
     input.style ? `Lettering style they picked: ${input.style} (use it for most options)` : "",
     `Colors they picked: main ${input.palette.primary}, accent ${input.palette.accent} (use these for at least 4 options; others may try a close variation)`,
-    input.icon ? `Icon they picked: ${input.icon} (use it in most options with an icon)` : "",
+    "Choose icons that fit the trade and what they said about themselves.",
     b?.different ? `Why homeowners pick them: ${b.different}` : "",
     b?.vibes.length ? `Vibe: ${b.vibes.map((v) => vibeById(v)?.label).filter(Boolean).join(" + ")}` : "",
     b?.designerColors ? "Colors: designer's choice (pick colors that fit the vibe; ignore the colors above)" : "",
@@ -85,7 +85,7 @@ export async function designOptions(
   const configs: LogoConfig[] = [];
   const reasons: string[] = [];
   for (const o of out?.options ?? []) {
-    const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || input.sub || "" });
+    const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || "" });
     // White marks must read on the main color unless it's the owner's own pick.
     if (!c || ((b?.designerColors || c.primary !== input.palette.primary.toUpperCase()) && contrast(c.primary, "#FFFFFF") < 3)) continue;
     configs.push(c);
