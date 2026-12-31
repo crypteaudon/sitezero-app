@@ -442,7 +442,7 @@ function retroBadge(c: LogoConfig, p: Palette, v: LogoVariant): Drawn {
   }
   for (const side of [-1, 1]) b += star(cx + side * band, cy, 20, v === "primary" ? c.accent : ink);
   // symbol above the ribbon
-  const symS = 118, symY = cy - 146;
+  const symS = c.art === "recraft" && !c.crossed ? 150 : 118, symY = cy - (symS === 150 ? 170 : 146);
   if (c.crossed) b += crossedTools(c.crossed, cx, symY + symS / 2 + 6, symS * 1.3, ring);
   else b += picture(c, cx - symS / 2, symY, symS, ring, false);
   // ribbon banner
