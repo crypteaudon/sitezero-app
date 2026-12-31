@@ -10,11 +10,15 @@ import { stopOutreach } from "@/lib/outreach";
 import { cleanLink, parseAudience, sendCustomerMessage } from "@/lib/messages";
 import { runReport } from "@/lib/ai-report";
 import { isPlanId, PLANS, TEXTING_PLANS } from "@/lib/plans";
-import { db, ensureManageToken, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
+import { db, ensureManageToken, getOwnerEmail, getSiteForDashboard, siteTag, updateSite } from "@/lib/sites";
 import { startTextingOnboarding } from "@/lib/texting";
 import { syncLocationDetails } from "@/lib/ghl-api";
 import { APP_ORIGIN, siteUrl } from "@/lib/urls";
 import type { Site } from "@/lib/types";
+import { hasAddon } from "@/lib/addons";
+import { cleanConfig as cleanLogoConfig } from "@/lib/logo/builder";
+import { deliverLogo } from "@/lib/logo/deliver";
+import { drawLogo } from "@/lib/logo/draw";
 
 export interface AdminActionState {
   ok: boolean;
@@ -376,4 +380,39 @@ export async function runAiReport(_prev: AdminActionState | null, form: FormData
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Couldn't run the report." };
   }
+}
+
+// ---- Logo studio (designer handoff) -----------------------------------------
+
+/** Draws a logo from the studio's settings (preview only). */
+export async function studioPreview(raw: unknown): Promise<{ svg?: string; error?: string }> {
+  await requireAdmin();
+  const config = cleanLogoConfig(raw);
+  if (!config) return { error: "Check the name and colors." };
+  return { svg: drawLogo(config).svg };
+}
+
+/** Delivers the studio's logo to the site (and the brand kit, if they bought it). */
+export async function studioDeliver(slug: string, raw: unknown): Promise<{ ok: boolean; message: string }> {
+  const admin = await requireAdmin();
+  const site = await siteBySlug(slug);
+  if (!site) return { ok: false, message: "Site not found." };
+  const config = cleanLogoConfig(raw);
+  if (!config) return { ok: false, message: "Check the name and colors." };
+  const kit = hasAddon(site, "brand_kit");
+  if (!kit && !hasAddon(site, "logo")) return { ok: false, message: "They haven't bought the logo or brand kit." };
+  await deliverLogo(site, config, kit);
+  await logEvent({ site, kind: "addon", summary: `Logo delivered by ${admin}${kit ? " with brand kit" : ""}`, actor: "team" });
+  const email = await getOwnerEmail(site.id);
+  if (email) {
+    const url = kit ? "https://mysitezero.com/dashboard/brand-kit" : "https://mysitezero.com/dashboard/addons/logo";
+    await sendEmail({
+      to: email,
+      tags: ["sitezero-customer"],
+      subject: kit ? "Your brand kit is ready" : "Your new logo is ready",
+      html: layout({ preheader: "Your logo is on your website now.", body: h1(kit ? "Your brand kit is ready" : "Your new logo is ready") + p("Your logo is on your website now, and every file is ready to download.") + button(kit ? "Open your brand kit" : "Get your logo files", url) }),
+      text: `Your logo is on your website now, and every file is ready to download.\n\n${url}`,
+    }).catch((err) => console.error("studio email:", err));
+  }
+  return { ok: true, message: "Delivered. It's on their site and they've been emailed." };
 }

@@ -130,6 +130,7 @@ async function SiteDetail({ params }: PageProps<"/admin/sites/[slug]">) {
               <Fact label="Source" value={site.source === "outbound" ? "Outreach preview" : "Signed up on site"} />
               <Fact label="Domain" value={site.customDomain ? `${site.customDomain}${c.domainConnectedAt ? " (connected)" : " (not connected yet)"}` : null} />
               <Fact label="Add-ons" value={Object.keys(c.addons ?? {}).length ? Object.entries(c.addons ?? {}).map(([k, v]) => `${k.replace("_", " ")} (since ${day(v!.since)})`).join(", ") : null} />
+              <Fact label="Logo" value={<Link href={`/admin/sites/${site.slug}/logo`} className="font-semibold text-electric underline underline-offset-4">{c.logoDesign?.final ? "Delivered, open studio" : c.logoDesign?.manual ? "Designer requested, open studio" : "Open logo studio"}</Link>} />
               <Fact label="GoHighLevel" value={site.ghlLocationId} mono />
               <Fact label="Slug" value={site.slug} mono />
               <Fact label="Created" value={day(site.createdAt)} />

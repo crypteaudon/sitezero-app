@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ADDONS, finishAddonCheckout, hasAddon, syncAddons } from "@/lib/addons";
+import { ADDONS, addonPrice, finishAddonCheckout, hasAddon, syncAddons } from "@/lib/addons";
+import { drawLogo } from "@/lib/logo/draw";
+import { SAMPLE_LOGOS } from "@/lib/logo/sample";
 import { getSiteForDashboard } from "@/lib/sites";
 import { buildModel } from "@/templates/shared/model";
 import { loadDashboard } from "../_data";
@@ -45,7 +47,14 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
 
       {added && (
         <p role="status" className="rounded-xl bg-success/10 p-4 font-semibold text-success">
-          {added.name} is added. {added.id === "estimate" ? "Set your prices below and they show on your site right away." : "We'll email you within one business day to get started."}
+          {added.name} is added.{" "}
+          {added.id === "estimate"
+            ? "Set your prices below and they show on your site right away."
+            : site.content.logoDesign?.final
+              ? "Your logo is on your website now."
+              : site.content.logoDesign?.manual?.paid
+                ? "A designer will email you within one business day."
+                : "Design your logo below."}
         </p>
       )}
       {!live && (
@@ -53,6 +62,19 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
           <p className="text-muted">Add-ons are for live sites. <Link href={dashHref("/dashboard/plan", embedded)} className="font-semibold text-electric underline underline-offset-4">Choose a plan</Link> to put your site live first.</p>
         </Card>
       )}
+
+      <Card>
+        <h2 className="text-xl font-extrabold">Sample logos from the logo builder</h2>
+        <p className="mt-1 text-muted">Made-up businesses, to show the kinds of logos you can make. <a href="/brand-kit-sample" target="_blank" rel="noopener" className="font-semibold text-electric underline underline-offset-4">See a sample brand kit</a></p>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {SAMPLE_LOGOS.map((s) => (
+            <li key={s.config.name} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+              <span className="flex h-32 items-center justify-center" dangerouslySetInnerHTML={{ __html: drawLogo(s.config).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:120px" ') }} />
+              <span className="text-sm text-muted">Sample · {s.trade}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       {ADDONS.map((a) => {
         const owned = hasAddon(site, a.id);
@@ -68,7 +90,7 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
                 <p className="mt-1 text-muted">{a.blurb}</p>
               </div>
               <p className="text-2xl font-extrabold">
-                ${a.price}
+                ${addonPrice(site, a.id)}
                 <span className="text-base font-semibold text-muted">{a.monthly ? "/month" : " one time"}</span>
               </p>
             </div>
@@ -85,9 +107,19 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
                     <h3 className="text-lg font-bold">Your price ranges</h3>
                     <EstimateEditor services={buildModel(site).services.map((s) => s.title)} current={site.content.estimates ?? []} />
                   </>
+                ) : a.id === "brand_kit" && site.content.logoDesign?.final ? (
+                  <Link href={dashHref("/dashboard/brand-kit", embedded)} className="font-bold text-electric underline underline-offset-4">Open your brand kit</Link>
+                ) : site.content.logoDesign?.final ? (
+                  <Link href={dashHref("/dashboard/addons/logo", embedded)} className="font-bold text-electric underline underline-offset-4">Get your logo files</Link>
                 ) : (
-                  <p className="text-muted">We&apos;re on it. Questions? Reply to your confirmation email or write to support@mysitezero.com.</p>
+                  <p className="text-muted">A designer is working on your logo. Questions? Write to support@mysitezero.com.</p>
                 )
+              ) : a.id === "brand_kit" && site.content.logoDesign?.final ? (
+                live && <AddonBuy id="brand_kit" label={`Add the brand kit for $${addonPrice(site, "brand_kit")}`} summary={`Brand kit, $${addonPrice(site, "brand_kit")} one time`} />
+              ) : a.id === "logo" || a.id === "brand_kit" ? (
+                <Link href={dashHref("/dashboard/addons/logo", embedded)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-electric px-6 font-bold text-white hover:bg-electric-deep">
+                  {site.content.logoDesign?.rounds ? "Back to my logo options" : "Design your logo"}
+                </Link>
               ) : (
                 live && <AddonBuy id={a.id} label={`Add ${a.name}`} summary={`${a.name}, $${a.price}${a.monthly ? " a month, cancel any time" : " one time"}`} />
               )}

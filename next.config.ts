@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
     ];
   },
   cacheComponents: true,
+  // Logo drawing: native PNG renderer stays external; bundled fonts ship with the logo routes and pages.
+  serverExternalPackages: ["@resvg/resvg-js"],
+  outputFileTracingIncludes: {
+    "/api/logo/**": ["./assets/fonts/**"],
+    "/dashboard/**": ["./assets/fonts/**"],
+    "/admin/**": ["./assets/fonts/**"],
+    "/brand-kit-sample": ["./assets/fonts/**"],
+    "/api/site-icon/**": ["./assets/fonts/**"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

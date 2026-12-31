@@ -18,6 +18,8 @@ import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
 import { addonById, hasAddon, startAddonCheckout } from "@/lib/addons";
+import { cleanInput as cleanLogoInput, optionsFor as logoOptionsFor, svgsFor as logoSvgs } from "@/lib/logo/builder";
+import type { LogoConfig } from "@/lib/logo/types";
 import { toE164 } from "@/lib/phone";
 import { isPlanId, pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
 import { callTool } from "@/lib/research/claude";
@@ -639,4 +641,68 @@ export async function saveEstimates(_prev: ActionState, form: FormData): Promise
   const updated = await updateSite(site.id, { content: { estimates: items } });
   if (updated) refresh(updated);
   return { status: "saved", message: items.length ? `Saved. ${items.length} price range${items.length === 1 ? "" : "s"} now show on your site.` : "Saved. No price ranges are set, so nothing shows on your site." };
+}
+
+// ---- Logo builder ---------------------------------------------------------
+
+export interface LogoRound {
+  error?: string;
+  rounds?: number;
+  options?: { config: LogoConfig; svg: string }[];
+}
+
+/** Makes a round of logo options from the builder answers (two rounds, then a designer). */
+export async function makeLogoOptions(raw: unknown): Promise<LogoRound> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  const d = site.content.logoDesign ?? { rounds: 0 };
+  if (d.final) return { error: "Your logo is already done. Write to support@mysitezero.com to change it." };
+  if (d.rounds >= 2) return { error: "You've seen both rounds. Ask our designer and they'll take it from here." };
+  const input = cleanLogoInput(raw, site.industry);
+  if (typeof input === "string") return { error: input };
+  const round = (d.rounds + 1) as 1 | 2;
+  const options = logoOptionsFor(input, round);
+  await updateSite(site.id, { content: { logoDesign: { ...d, input, rounds: round, options } } });
+  const svgs = logoSvgs(options);
+  return { rounds: round, options: options.map((config, i) => ({ config, svg: svgs[i]! })) };
+}
+
+/** Picks one of the current options and opens checkout for the logo or the brand kit. */
+export async function pickLogo(index: number, product: string): Promise<{ clientSecret?: string; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first, then come back to pick your logo." };
+  if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
+  const d = site.content.logoDesign;
+  const config = d?.options?.[index];
+  if (!d || !config) return { error: "Those options expired. Show your logos again." };
+  if (hasAddon(site, product)) return { error: "You already have this one." };
+  await updateSite(site.id, { content: { logoDesign: { ...d, pending: { config, product } } } });
+  try {
+    return await startAddonCheckout(site, product, `${APP_ORIGIN}/dashboard/addons`);
+  } catch (err) {
+    console.error("pickLogo:", err);
+    return { error: "We couldn't open checkout just now. Try again in a minute." };
+  }
+}
+
+/** After two rounds: hand the logo to a designer (paid the same as the logo or brand kit). */
+export async function askLogoDesigner(notes: string, product: string): Promise<{ clientSecret?: string; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first." };
+  if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
+  const d = site.content.logoDesign;
+  if (!d || d.rounds < 2) return { error: "See both rounds of options first." };
+  if (hasAddon(site, product)) return { error: "You already have this one. Write to support@mysitezero.com and we'll help." };
+  const clean = String(notes ?? "").trim().slice(0, 1500);
+  const next = { ...d, manual: { notes: clean, product: product as "logo" | "brand_kit", requestedAt: new Date().toISOString() } };
+  delete next.pending;
+  await updateSite(site.id, { content: { logoDesign: next } });
+  try {
+    return await startAddonCheckout(site, product, `${APP_ORIGIN}/dashboard/addons`, { manual: "1" });
+  } catch (err) {
+    console.error("askLogoDesigner:", err);
+    return { error: "We couldn't open checkout just now. Try again in a minute." };
+  }
 }

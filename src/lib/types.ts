@@ -126,7 +126,9 @@ export interface SiteContent {
   /** Show labeled stock photos instead of the business's Google photos (set when those don't show the work). */
   useStockPhotos?: boolean;
   /** Add-ons bought from the dashboard (lib/addons.ts). */
-  addons?: Partial<Record<"logo" | "brand_kit" | "gbp_care" | "estimate", { since: string; sessionId: string; subscriptionId: string | null; price: number }>>;
+  addons?: Partial<Record<"logo" | "brand_kit" | "estimate", { since: string; sessionId: string; subscriptionId: string | null; price: number }>>;
+  /** Logo builder progress and the delivered logo (Logo design and Brand kit add-ons). */
+  logoDesign?: import("./logo/types").LogoDesign;
   /** Price ranges for the Instant price estimate add-on, one per service title. */
   estimates?: { service: string; low: number; high: number; note?: string }[];
   /** Monthly results email: the last month sent (YYYY-MM), and whether the owner turned it off. */
