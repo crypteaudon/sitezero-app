@@ -31,16 +31,16 @@ const USE_ICONS: Record<string, string> = {
   print: "M3.5 6.5h17v11h-17zM6.5 10h6M6.5 13h9M15.5 10h2",
 };
 
-function Examples({ files }: { files?: string[] }) {
-  if (!files?.length) return null;
-  return (
-    <span className="mt-1 flex flex-wrap items-center gap-3 border-t border-line pt-3">
-      {files.map((f) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={f} src={f} alt="" className="h-10 w-auto max-w-[130px] object-contain" loading="lazy" />
-      ))}
-    </span>
-  );
+/** A card's picture: the brand example logo when there is one, otherwise a sample drawn with their name. */
+function Picture({ file, svg }: { file?: string; svg: string }) {
+  if (file)
+    return (
+      <span className="flex h-28 items-center justify-center rounded-xl bg-white p-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={file} alt="" className="max-h-full max-w-full object-contain" />
+      </span>
+    );
+  return <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(svg, 96) }} />;
 }
 
 const fit = (svg: string, h = 90) => svg.replace("<svg ", `<svg style="max-width:100%;height:auto;max-height:${h}px" `);
@@ -154,17 +154,16 @@ export function LogoBuilder(props: {
         </div>
       </Step>
 
-      <Step n={2} title="Pick your logo style" hint="Tap 1 or 2. Samples are drawn with your name.">
+      <Step n={2} title="Pick your logo style" hint="Tap 1 or 2.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {TYPE_INFO.map((t) => {
             const on = input.types.includes(t.id);
             const full = !on && input.types.length >= 2;
             return (
               <button key={t.id} type="button" aria-pressed={on} disabled={full} onClick={() => set({ types: on ? input.types.filter((x) => x !== t.id) : [...input.types, t.id] })} className={`${choice(on)} disabled:opacity-50`}>
-                <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.typeExamples[t.id]) }} />
+                <Picture file={props.examples[`style-${t.id}`]?.[0]} svg={props.typeExamples[t.id]} />
                 <strong>{t.name}</strong>
                 <span className="text-sm text-muted">{t.text}</span>
-                <Examples files={props.examples[`style-${t.id}`]} />
               </button>
             );
           })}
@@ -178,10 +177,9 @@ export function LogoBuilder(props: {
             const full = !on && brief.vibes.length >= 2;
             return (
               <button key={v.id} type="button" aria-pressed={on} disabled={full} onClick={() => setBrief({ vibes: on ? brief.vibes.filter((x) => x !== v.id) : [...brief.vibes, v.id] })} className={`${choice(on)} disabled:opacity-50`}>
-                <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.vibeExamples[v.id] ?? "", 96) }} />
+                <Picture file={props.examples[`vibe-${v.id}`]?.[0]} svg={props.vibeExamples[v.id] ?? ""} />
                 <strong>{v.label}</strong>
                 <span className="text-sm text-muted">{v.note}</span>
-                <Examples files={props.examples[`vibe-${v.id}`]} />
               </button>
             );
           })}
