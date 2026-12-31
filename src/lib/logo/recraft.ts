@@ -117,7 +117,7 @@ export function toSymbol(svg: string, palette: Palette): string | undefined {
   // Measure the mark and fit it into the 100×100 grid with a small margin.
   let box: { x: number; y: number; width: number; height: number } | undefined;
   try {
-    box = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}">${body.replace(/fill="(primary|accent|ink)"/g, 'fill="#000"').replace(/fill="white"/g, 'fill="#fff"')}</svg>`).getBBox() ?? undefined;
+    box = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}">${shapes.filter((x) => !x.includes('fill="white"')).join("").replace(/fill="(primary|accent|ink)"/g, 'fill="#000"')}</svg>`).getBBox() ?? undefined;
   } catch {
     box = undefined;
   }

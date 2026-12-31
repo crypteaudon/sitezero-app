@@ -608,7 +608,7 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     const ch = capHeight(nameFont, size);
     let body = `<path d="${shapePath(shape, 8, 8, W - 16)}" fill="${v === "primary" ? "#FFFFFF" : "none"}" stroke="${p.mark}" stroke-width="14"/>`;
     body += `<path d="${shapePath(shape, 30, 30, W - 60)}" fill="none" stroke="${p.mark}" stroke-width="3"/>`;
-    const is = 84;
+    const is = c.art === "recraft" ? 112 : 84;
     const blockH = is + 22 + lines.length * ch + (lines.length - 1) * ch * 0.35 + (sub ? 22 + 40 : 0);
     let y = (H - blockH) / 2 - (shape === "shield" ? 14 : 0);
     body += picture(c, W / 2 - is / 2, y, is, p.mark, false);
