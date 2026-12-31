@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { EmbeddedPay } from "@/app/claim/[slug]/EmbeddedPay";
 import { PALETTES } from "@/lib/logo/options";
 import { USES, VIBES } from "@/lib/logo/vibes";
@@ -78,7 +79,10 @@ export function LogoBuilder(props: {
   currentLogo?: string;
   live: boolean;
   prices: { logo: number; brandKit: number; upgrade: boolean };
+  /** Whether the brand kit is offered beside the logo. */
+  brandKit: boolean;
 }) {
+  const router = useRouter();
   const [input, setInput] = useState<BuilderInput>(props.defaults);
   const [rounds, setRounds] = useState(props.rounds);
   const [options, setOptions] = useState<Option[]>(props.options);
@@ -155,17 +159,24 @@ export function LogoBuilder(props: {
     start(async () => {
       setError(null);
       const r = manual ? await askLogoDesigner(notes, product) : refPicked !== null ? await pickLogo(refPicked, product, "refined") : await pickLogo(picked ?? -1, product);
-      if (r.error || !r.clientSecret) return setError(r.error ?? "Something went wrong.");
+      if (r.error) return setError(r.error);
+      if ("done" in r && r.done) return router.refresh();
+      if (!r.clientSecret) return setError("Something went wrong.");
       const price = product === "logo" ? props.prices.logo : props.prices.brandKit;
       setSecret({ s: r.clientSecret, summary: `${product === "logo" ? "Logo" : "Logo + brand kit"}${manual ? " with a designer" : ""}, $${price} one time` });
     });
 
   if (secret) return <EmbeddedPay clientSecret={secret.s} summary={secret.summary} onBack={() => setSecret(null)} backLabel="Back to my logos" />;
 
-  const productChoice = (manual: boolean) => (
+  const productChoice = (manual: boolean) =>
+    !props.brandKit ? (
+      <button type="button" disabled={pending} onClick={() => pay("logo", manual)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-electric px-6 text-lg font-bold text-white hover:bg-electric-deep disabled:opacity-60">
+        {pending ? "Saving…" : manual ? (props.prices.logo ? `Ask our designer, $${props.prices.logo}` : "Ask our designer, free") : props.prices.logo ? `Get this logo, $${props.prices.logo}` : "Get this logo, free"}
+      </button>
+    ) : (
     <div className="grid gap-3 sm:grid-cols-2">
       <button type="button" disabled={pending} onClick={() => pay("logo", manual)} className={choice(false)}>
-        <span className="flex items-baseline justify-between gap-2"><strong className="text-lg">Logo</strong><strong className="text-lg">${props.prices.logo}</strong></span>
+        <span className="flex items-baseline justify-between gap-2"><strong className="text-lg">Logo</strong><strong className="text-lg">{props.prices.logo ? `$${props.prices.logo}` : "Free"}</strong></span>
         <span className="text-sm text-muted">Every logo file (SVG and PNG, light, dark, icon, one color), added to your website.</span>
       </button>
       <button type="button" disabled={pending} onClick={() => pay("brand_kit", manual)} className={choice(true)}>
@@ -188,7 +199,7 @@ export function LogoBuilder(props: {
           <label className="flex flex-col gap-1.5">
             <span className="font-semibold">Tagline <span className="font-normal text-muted">(optional)</span></span>
             <input value={brief.tagline ?? ""} maxLength={60} placeholder="For example: Done right, the first time" onChange={(e) => setBrief({ tagline: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3" />
-            <span className="text-sm text-muted">Used in your brand kit, and under short logos when it fits.</span>
+            <span className="text-sm text-muted">{props.brandKit ? "Used in your brand kit, and under short logos when it fits." : "Used under short logos and on badges when it fits."}</span>
           </label>
         </div>
         <label className="mt-4 flex flex-col gap-1.5">
@@ -427,7 +438,7 @@ export function LogoBuilder(props: {
             ) : (
               <div>
                 <h3 className="text-lg font-bold">Still not right? Ask our designer</h3>
-                <p className="text-muted">A SiteZero designer emails you within one business day, talks through what you want, and sends new options until you&apos;re happy. Same price.</p>
+                <p className="text-muted">A SiteZero designer emails you within one business day, talks through what you want, and sends new options until you&apos;re happy. {props.prices.logo ? "Same price." : "Still free."}</p>
                 <label className="mt-3 flex flex-col gap-1.5 font-semibold">What would you change?
                   <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1500} rows={3} placeholder="For example: I liked option 2 but want a truck instead of a house, and a darker green." className="rounded-xl border-2 border-line p-3 font-normal" />
                 </label>

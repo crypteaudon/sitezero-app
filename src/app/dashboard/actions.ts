@@ -17,7 +17,7 @@ import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
-import { addonById, hasAddon, startAddonCheckout } from "@/lib/addons";
+import { BRAND_KIT_ON, LOGO_FREE, addonById, grantFreeLogo, hasAddon, startAddonCheckout } from "@/lib/addons";
 import { designOptions as designLogoOptions, refineOption } from "@/lib/logo/ai";
 import { cleanInput as cleanLogoInput, svgsFor as logoSvgs } from "@/lib/logo/builder";
 import type { LogoConfig } from "@/lib/logo/types";
@@ -616,6 +616,7 @@ export async function startAddon(id: string): Promise<{ clientSecret?: string; e
   if (hasAddon(site, addon.id)) return { error: "You already have this one." };
   // Logos start in the logo builder; a brand kit is only added to a logo we designed.
   if (addon.id === "logo") return { error: "Design your logo first, then pick it to check out." };
+  if (addon.id === "brand_kit" && !BRAND_KIT_ON) return { error: "The brand kit isn't available right now." };
   if (addon.id === "brand_kit" && !site.content.logoDesign?.final) return { error: "The brand kit is built from the logo we design with you. Design your logo first." };
   try {
     const { clientSecret } = await startAddonCheckout(site, addon.id, `${APP_ORIGIN}/dashboard/addons`);
@@ -695,16 +696,26 @@ export async function refineLogo(index: number, from: "options" | "refined", not
 }
 
 /** Picks one of the current options (or a refined version) and opens checkout for the logo or the brand kit. */
-export async function pickLogo(index: number, product: string, from: "options" | "refined" = "options"): Promise<{ clientSecret?: string; error?: string }> {
+export async function pickLogo(index: number, product: string, from: "options" | "refined" = "options"): Promise<{ clientSecret?: string; done?: boolean; error?: string }> {
   const site = await ownSite();
   if (!site) return { error: "Your session ended. Sign in again." };
   if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first, then come back to pick your logo." };
   if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
+  if (product === "brand_kit" && !BRAND_KIT_ON) return { error: "The brand kit isn't available right now." };
   const d = site.content.logoDesign;
   const config = from === "refined" ? d?.refine?.options[index] : d?.options?.[index];
   if (!d || !config) return { error: "Those options expired. Show your logos again." };
   if (hasAddon(site, product)) return { error: "You already have this one." };
   await updateSite(site.id, { content: { logoDesign: { ...d, pending: { config, product } } } });
+  if (product === "logo" && LOGO_FREE) {
+    try {
+      await grantFreeLogo((await getSiteForDashboard(site.id)) ?? site);
+      return { done: true };
+    } catch (err) {
+      console.error("pickLogo free:", err);
+      return { error: "We couldn't save your logo just now. Try again in a minute." };
+    }
+  }
   try {
     return await startAddonCheckout(site, product, `${APP_ORIGIN}/dashboard/addons`);
   } catch (err) {
@@ -714,11 +725,12 @@ export async function pickLogo(index: number, product: string, from: "options" |
 }
 
 /** After two rounds: hand the logo to a designer (paid the same as the logo or brand kit). */
-export async function askLogoDesigner(notes: string, product: string): Promise<{ clientSecret?: string; error?: string }> {
+export async function askLogoDesigner(notes: string, product: string): Promise<{ clientSecret?: string; done?: boolean; error?: string }> {
   const site = await ownSite();
   if (!site) return { error: "Your session ended. Sign in again." };
   if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first." };
   if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
+  if (product === "brand_kit" && !BRAND_KIT_ON) return { error: "The brand kit isn't available right now." };
   const d = site.content.logoDesign;
   if (!d || d.rounds < 2) return { error: "See both rounds of options first." };
   if (hasAddon(site, product)) return { error: "You already have this one. Write to support@mysitezero.com and we'll help." };
@@ -726,6 +738,15 @@ export async function askLogoDesigner(notes: string, product: string): Promise<{
   const next = { ...d, manual: { notes: clean, product: product as "logo" | "brand_kit", requestedAt: new Date().toISOString() } };
   delete next.pending;
   await updateSite(site.id, { content: { logoDesign: next } });
+  if (product === "logo" && LOGO_FREE) {
+    try {
+      await grantFreeLogo((await getSiteForDashboard(site.id)) ?? site, true);
+      return { done: true };
+    } catch (err) {
+      console.error("askLogoDesigner free:", err);
+      return { error: "We couldn't send that just now. Try again in a minute." };
+    }
+  }
   try {
     return await startAddonCheckout(site, product, `${APP_ORIGIN}/dashboard/addons`, { manual: "1" });
   } catch (err) {

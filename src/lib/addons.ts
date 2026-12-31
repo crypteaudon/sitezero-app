@@ -62,11 +62,16 @@ export const ADDONS: Addon[] = [
   },
 ];
 
+/** Launch offer: logo design is free (no checkout), and the brand kit is not offered. Flip back to sell them again. */
+export const LOGO_FREE = true;
+export const BRAND_KIT_ON = false;
+
 export const addonById = (id: string) => ADDONS.find((a) => a.id === id);
 
 /** What this site pays for an add-on: a brand kit costs the difference once the logo is bought. */
 export function addonPrice(site: Site, id: AddonId): number {
   const a = addonById(id)!;
+  if (id === "logo" && LOGO_FREE) return 0;
   if (id === "brand_kit" && site.content.addons?.logo?.since) return a.price - (site.content.addons.logo.price ?? 0);
   return a.price;
 }
@@ -127,8 +132,21 @@ export async function finishAddonCheckout(site: Site, sessionId: string): Promis
   if (existing?.sessionId === sessionId) return id;
   const subscriptionId = typeof s.subscription === "string" ? s.subscription : (s.subscription?.id ?? null);
   const paid = Math.round((s.amount_total ?? a.price * 100) / 100);
+  return grantAddon(site, id, { sessionId, subscriptionId, paid, manual: s.metadata?.manual === "1" });
+}
+
+/** Free logo (launch offer): turns the logo add-on on without checkout, then delivers it or hands it to a designer. */
+export async function grantFreeLogo(site: Site, manual = false): Promise<AddonId | null> {
+  return grantAddon(site, "logo", { sessionId: "free", subscriptionId: null, paid: 0, manual });
+}
+
+/** Turns an add-on on (paid or free), tells the team and emails the owner. */
+async function grantAddon(site: Site, id: AddonId, o: { sessionId: string; subscriptionId: string | null; paid: number; manual: boolean }): Promise<AddonId | null> {
+  const a = addonById(id);
+  if (!a) return null;
+  const { sessionId, subscriptionId, paid } = o;
   await updateSite(site.id, { content: { addons: { ...(site.content.addons ?? {}), [id]: { since: new Date().toISOString(), sessionId, subscriptionId, price: paid } } } });
-  await logEvent({ site, kind: "addon", summary: `Bought ${a.name} ($${paid}${a.monthly ? "/mo" : ""})`, actor: "owner" });
+  await logEvent({ site, kind: "addon", summary: paid ? `Bought ${a.name} ($${paid}${a.monthly ? "/mo" : ""})` : `Got ${a.name} (free)`, actor: "owner" });
   const fresh = (await getSiteForDashboard(site.id)) ?? site;
   const email = await getOwnerEmail(site.id);
   const mail = (subject: string, heading: string, text: string, cta: string, url: string) =>
@@ -145,7 +163,7 @@ export async function finishAddonCheckout(site: Site, sessionId: string): Promis
   if (id === "logo" || id === "brand_kit") {
     const d = fresh.content.logoDesign;
     const kitUrl = "https://mysitezero.com/dashboard/brand-kit";
-    if (s.metadata?.manual === "1" && d?.manual) {
+    if (o.manual && d?.manual) {
       await updateSite(site.id, { content: { logoDesign: { ...d, manual: { ...d.manual, paid: true } } } });
       const ans = d.input;
       await notifyTeam({
@@ -153,7 +171,7 @@ export async function finishAddonCheckout(site: Site, sessionId: string): Promis
         site,
         title: `Logo designer needed: ${site.business.name}`,
         lines: [
-          `${site.business.name} paid for ${a.name} ($${paid}) and asked for a designer after two rounds of options.`,
+          `${site.business.name} ${paid ? `paid for ${a.name} ($${paid})` : `got ${a.name} free`} and asked for a designer after two rounds of options.`,
           `Their notes: ${d.manual.notes || "(none)"}`,
           ans ? `Their brief: name "${ans.name}"${ans.sub ? `, second line "${ans.sub}"` : ""}; styles ${ans.types.join("/") || "any"}; vibe ${ans.brief?.vibes.join(" + ") || "any"}; colors ${ans.brief?.designerColors ? "designer's choice" : `${ans.palette.primary} / ${ans.palette.accent}`}${ans.icon ? `; icon ${ans.icon}` : ""}${ans.brief?.uses.length ? `; goes on ${ans.brief.uses.join(", ")}` : ""}${ans.brief?.different ? `; why people pick them: ${ans.brief.different}` : ""}${ans.brief?.avoid ? `; hard no's: ${ans.brief.avoid}` : ""}.` : "",
           "Open the site in admin, then Logo studio, to build and deliver their logo. Reach out within one business day.",
@@ -173,7 +191,7 @@ export async function finishAddonCheckout(site: Site, sessionId: string): Promis
         id === "brand_kit" ? kitUrl : "https://mysitezero.com/dashboard/addons/logo",
       );
     } else {
-      await notifyTeam({ kind: "addon", site, title: `${a.name}: ${site.business.name}`, lines: [`${site.business.name} bought ${a.name} ($${paid}) without a logo picked. Check in with them.`] });
+      await notifyTeam({ kind: "addon", site, title: `${a.name}: ${site.business.name}`, lines: [`${site.business.name} got ${a.name}${paid ? ` ($${paid})` : " free"} without a logo picked. Check in with them.`] });
       await mail(`You added ${a.name}`, `Thanks for adding ${a.name}`, "Design your logo any time from your dashboard under Add-ons.", "Design your logo", "https://mysitezero.com/dashboard/addons/logo");
     }
     return id;

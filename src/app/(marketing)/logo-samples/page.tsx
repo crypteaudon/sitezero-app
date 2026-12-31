@@ -12,7 +12,7 @@ export default function LogoSamplesPage() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-10 md:px-8">
       <h1 className="text-4xl font-extrabold tracking-tight">Sample logos</h1>
-      <p className="mt-2 max-w-2xl text-muted">Made with the SiteZero logo builder for made-up businesses, to show the kinds of logos you can get. <a href="/brand-kit-sample" className="font-semibold text-electric underline underline-offset-4">See a sample brand kit</a></p>
+      <p className="mt-2 max-w-2xl text-muted">Made with the SiteZero logo builder for made-up businesses, to show the kinds of logos you can get.</p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SAMPLE_LOGOS.map((s) => (
           <li key={s.config.name} className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-6">

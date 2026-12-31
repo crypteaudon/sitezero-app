@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BRAND_KIT_ON } from "@/lib/addons";
 import { BrandKitView } from "@/app/dashboard/_components/BrandKitView";
 import { SAMPLE_BRAND } from "@/lib/logo/sample";
 
@@ -9,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function BrandKitSamplePage() {
+  if (!BRAND_KIT_ON) notFound();
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-10 md:px-8">
       <BrandKitView src={SAMPLE_BRAND} />
