@@ -31,6 +31,18 @@ const USE_ICONS: Record<string, string> = {
   print: "M3.5 6.5h17v11h-17zM6.5 10h6M6.5 13h9M15.5 10h2",
 };
 
+function Examples({ files }: { files?: string[] }) {
+  if (!files?.length) return null;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      {files.map((f) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={f} src={f} alt="" className="h-8 w-auto max-w-[88px] object-contain" loading="lazy" />
+      ))}
+    </span>
+  );
+}
+
 const fit = (svg: string, h = 90) => svg.replace("<svg ", `<svg style="max-width:100%;height:auto;max-height:${h}px" `);
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
@@ -57,6 +69,8 @@ export function LogoBuilder(props: {
   siteColors: { primary: string; accent: string; ink: string };
   typeExamples: Record<LogoType, string>;
   vibeExamples: Record<string, string>;
+  /** Brand example images per card, from public/brand-examples (supplied by SiteZero). */
+  examples: Record<string, string[]>;
   rounds: number;
   options: Option[];
   live: boolean;
@@ -140,7 +154,7 @@ export function LogoBuilder(props: {
         </div>
       </Step>
 
-      <Step n={2} title="Pick your logo style" hint="Tap 1 or 2. Samples are drawn with your name; the brands show the idea.">
+      <Step n={2} title="Pick your logo style" hint="Tap 1 or 2. Samples are drawn with your name.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {TYPE_INFO.map((t) => {
             const on = input.types.includes(t.id);
@@ -150,7 +164,7 @@ export function LogoBuilder(props: {
                 <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.typeExamples[t.id]) }} />
                 <strong>{t.name}</strong>
                 <span className="text-sm text-muted">{t.text}</span>
-                <span className="text-sm"><span className="font-semibold">Think:</span> {t.like}</span>
+                <Examples files={props.examples[`style-${t.id}`]} />
               </button>
             );
           })}
@@ -167,7 +181,7 @@ export function LogoBuilder(props: {
                 <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.vibeExamples[v.id] ?? "", 96) }} />
                 <strong>{v.label}</strong>
                 <span className="text-sm text-muted">{v.note}</span>
-                <span className="text-sm"><span className="font-semibold">Think:</span> {v.like}</span>
+                <Examples files={props.examples[`vibe-${v.id}`]} />
               </button>
             );
           })}

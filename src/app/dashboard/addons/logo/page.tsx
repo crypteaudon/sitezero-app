@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { Suspense } from "react";
 import Link from "next/link";
 import { addonPrice, hasAddon } from "@/lib/addons";
@@ -110,6 +112,7 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
         siteColors={siteColors}
         typeExamples={typeExamples}
         vibeExamples={vibeExamples}
+        examples={brandExamples()}
         rounds={d?.rounds ?? 0}
         options={opts.map((config, i) => ({ config, svg: svgs[i]! }))}
         live={site.status === "active"}
@@ -117,4 +120,23 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
       />
     </Shell>
   );
+}
+
+/**
+ * Brand example images for the style and vibe cards, from public/brand-examples, named
+ * style-<type>-<n>.png or vibe-<vibe>-<n>.png (png, jpg, svg or webp). Cards without files show none.
+ */
+function brandExamples(): Record<string, string[]> {
+  let files: string[] = [];
+  try {
+    files = readdirSync(join(process.cwd(), "public", "brand-examples")).filter((f) => /\.(png|jpe?g|svg|webp)$/i.test(f)).sort();
+  } catch {
+    return {};
+  }
+  const out: Record<string, string[]> = {};
+  for (const f of files) {
+    const key = f.match(/^((?:style|vibe)-[a-z]+)-/)?.[1];
+    if (key) (out[key] ??= []).push(`/brand-examples/${f}`);
+  }
+  return out;
 }

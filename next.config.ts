@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@resvg/resvg-js"],
   outputFileTracingIncludes: {
     "/api/logo/**": ["./assets/fonts/**"],
-    "/dashboard/**": ["./assets/fonts/**"],
+    "/dashboard/**": ["./assets/fonts/**", "./public/brand-examples/**"],
     "/admin/**": ["./assets/fonts/**"],
     "/brand-kit-sample": ["./assets/fonts/**"],
     "/api/site-icon/**": ["./assets/fonts/**"],
