@@ -18,7 +18,8 @@ import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
 import { addonById, hasAddon, startAddonCheckout } from "@/lib/addons";
-import { cleanInput as cleanLogoInput, optionsFor as logoOptionsFor, svgsFor as logoSvgs } from "@/lib/logo/builder";
+import { designOptions as designLogoOptions } from "@/lib/logo/ai";
+import { cleanInput as cleanLogoInput, svgsFor as logoSvgs } from "@/lib/logo/builder";
 import type { LogoConfig } from "@/lib/logo/types";
 import { toE164 } from "@/lib/phone";
 import { isPlanId, pausable, SCREENER, WINTER_PAUSE } from "@/lib/plans";
@@ -651,11 +652,11 @@ export async function saveEstimates(_prev: ActionState, form: FormData): Promise
 export interface LogoRound {
   error?: string;
   rounds?: number;
-  options?: { config: LogoConfig; svg: string }[];
+  options?: { config: LogoConfig; svg: string; why?: string }[];
 }
 
-/** Makes a round of logo options from the builder answers (two rounds, then a designer). */
-export async function makeLogoOptions(raw: unknown): Promise<LogoRound> {
+/** Makes a round of logo options from the creative brief (two rounds, then a designer). */
+export async function makeLogoOptions(raw: unknown, feedback?: { notes?: string; liked?: number[] }): Promise<LogoRound> {
   const site = await ownSite();
   if (!site) return { error: "Your session ended. Sign in again." };
   const d = site.content.logoDesign ?? { rounds: 0 };
@@ -664,10 +665,12 @@ export async function makeLogoOptions(raw: unknown): Promise<LogoRound> {
   const input = cleanLogoInput(raw, site.industry);
   if (typeof input === "string") return { error: input };
   const round = (d.rounds + 1) as 1 | 2;
-  const options = logoOptionsFor(input, round);
-  await updateSite(site.id, { content: { logoDesign: { ...d, input, rounds: round, options } } });
-  const svgs = logoSvgs(options);
-  return { rounds: round, options: options.map((config, i) => ({ config, svg: svgs[i]! })) };
+  const liked = (feedback?.liked ?? []).filter((i) => Number.isInteger(i) && d.options?.[i]).slice(0, 6);
+  const fb = round === 2 ? { notes: String(feedback?.notes ?? "").trim().slice(0, 800), liked } : undefined;
+  const { configs, reasons } = await designLogoOptions(input, round, fb ? { notes: fb.notes, liked: liked.map((i) => d.options![i]!) } : undefined, d.options);
+  await updateSite(site.id, { content: { logoDesign: { ...d, input, rounds: round, options: configs, reasons, ...(fb ? { feedback: fb } : {}) } } });
+  const svgs = logoSvgs(configs);
+  return { rounds: round, options: configs.map((config, i) => ({ config, svg: svgs[i]!, why: reasons[i] ?? "" })) };
 }
 
 /** Picks one of the current options and opens checkout for the logo or the brand kit. */

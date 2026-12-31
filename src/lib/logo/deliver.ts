@@ -65,6 +65,9 @@ export async function writeVoice(site: Site): Promise<BrandVoice> {
     `Trade: ${trade}`,
     b.city ? `Area: ${[b.city, b.region].filter(Boolean).join(", ")}` : "",
     services.length ? `Services: ${services.join(", ")}` : "",
+    site.content.logoDesign?.input?.brief?.different ? `Why customers pick them (owner's words): ${site.content.logoDesign.input.brief.different}` : "",
+    site.content.logoDesign?.input?.brief?.tagline ? `Their own tagline (use it as the first tagline): ${site.content.logoDesign.input.brief.tagline}` : "",
+    site.content.logoDesign?.input?.brief?.vibes.length ? `Brand vibe: ${site.content.logoDesign.input.brief.vibes.join(", ")}` : "",
     site.content.trustFacts?.length ? `Facts the business states about itself: ${site.content.trustFacts.join("; ")}` : "",
     site.content.about ? `About (from their site): ${site.content.about.slice(0, 600)}` : "",
   ].filter(Boolean).join("\n");

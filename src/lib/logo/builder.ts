@@ -1,8 +1,9 @@
 import "server-only";
 import { ICONS, type IconId } from "./icons";
 import { drawLogo } from "./draw";
+import { USES, vibeById } from "./vibes";
 import { generateOptions } from "./options";
-import type { BuilderInput, LogoConfig, LogoStyle, LogoType } from "./types";
+import type { BuilderInput, LogoBrief, LogoConfig, LogoStyle, LogoType } from "./types";
 
 const TYPES: LogoType[] = ["wordmark", "lettermark", "combination", "emblem"];
 const STYLES: LogoStyle[] = ["modern", "classic", "rugged", "friendly"];
@@ -15,19 +16,21 @@ export function cleanInput(raw: unknown, industry: string): BuilderInput | strin
   if (name.length < 2) return "Enter your business name as it should appear on the logo.";
   const sub = String(r.sub ?? "").replace(/\s+/g, " ").trim().slice(0, 32);
   const types = (Array.isArray(r.types) ? r.types : []).filter((t): t is LogoType => TYPES.includes(t as LogoType));
-  const style = STYLES.includes(r.style as LogoStyle) ? (r.style as LogoStyle) : "modern";
+  const style = STYLES.includes(r.style as LogoStyle) ? (r.style as LogoStyle) : undefined;
   const pal = (r.palette ?? {}) as Record<string, unknown>;
   const palette = { primary: String(pal.primary ?? ""), accent: String(pal.accent ?? ""), ink: String(pal.ink ?? "#111827") };
   if (!HEX.test(palette.primary) || !HEX.test(palette.accent) || !HEX.test(palette.ink)) return "Pick your colors.";
   const icon = typeof r.icon === "string" && r.icon in ICONS ? (r.icon as IconId) : undefined;
   const contactName = String(r.contactName ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
   const contactTitle = String(r.contactTitle ?? "").replace(/\s+/g, " ").trim().slice(0, 30);
+  const brief = cleanBrief(r.brief);
   return {
     name,
     ...(sub ? { sub } : {}),
     industry,
     types,
-    style,
+    ...(style ? { style } : {}),
+    ...(brief ? { brief } : {}),
     palette,
     ...(icon ? { icon } : {}),
     ...(contactName ? { contactName } : {}),
@@ -35,7 +38,7 @@ export function cleanInput(raw: unknown, industry: string): BuilderInput | strin
   };
 }
 
-export const optionsFor = (input: BuilderInput, round: 1 | 2) => generateOptions(input, round);
+export const optionsFor = (input: BuilderInput, round: 1 | 2) => generateOptions({ ...input, style: input.style ?? styleFromBrief(input.brief) }, round);
 export const svgsFor = (configs: LogoConfig[]) => configs.map((c) => drawLogo(c).svg);
 
 /** Checks a full config sent back from the admin studio. */
@@ -59,4 +62,27 @@ export function cleanConfig(raw: unknown): LogoConfig | null {
     accent: String(r.accent).toUpperCase(),
     ink: String(r.ink).toUpperCase(),
   };
+}
+
+const text = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const list = (v: unknown, max: number, each = 40) => (Array.isArray(v) ? v.map((x) => text(x, each)).filter(Boolean).slice(0, max) : []);
+
+export function cleanBrief(raw: unknown): LogoBrief | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const b: LogoBrief = {
+    vibes: list(r.vibes, 2).filter((v) => vibeById(v)),
+    uses: list(r.uses, 5).filter((u) => USES.some((x) => x.id === u)),
+    ...(r.designerColors ? { designerColors: true } : {}),
+  };
+  for (const [k, max] of [["different", 300], ["avoid", 300], ["tagline", 60]] as const) {
+    const v = text(r[k], max);
+    if (v) b[k] = v;
+  }
+  return b;
+}
+
+/** Lettering style from the first vibe, when the owner didn't pick one. */
+export function styleFromBrief(b?: LogoBrief): LogoStyle {
+  return (b?.vibes[0] && vibeById(b.vibes[0])?.style) || "modern";
 }

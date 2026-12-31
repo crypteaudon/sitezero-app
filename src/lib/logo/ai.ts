@@ -1,0 +1,103 @@
+import "server-only";
+import { INDUSTRY_PROFILES } from "../industries";
+import { callTool } from "../research/claude";
+import { contrast } from "./brand";
+import { cleanConfig, optionsFor } from "./builder";
+import { ICONS, TRADE_ICONS } from "./icons";
+import { USES, vibeById } from "./vibes";
+import type { BuilderInput, LogoConfig } from "./types";
+
+/**
+ * Turns the creative brief into six logo directions. Claude chooses from the generator's real
+ * settings (type, lettering, icon, shape, colors) and says in one line why each fits the brief;
+ * the drawing itself is ours. Falls back to the plain generator if Claude is unavailable.
+ */
+const TOOL = {
+  name: "logo_directions",
+  description: "Six logo directions for a small home-service business, chosen from the settings the logo drawer supports.",
+  input_schema: {
+    type: "object",
+    properties: {
+      options: {
+        type: "array",
+        minItems: 6,
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: {
+            type: { enum: ["combination", "lettermark", "wordmark", "emblem"], description: "combination = icon in a shape beside the name; lettermark = initials in a shape beside the name; wordmark = name only with an accent bar; emblem = badge with icon, name and a ribbon." },
+            style: { enum: ["modern", "classic", "rugged", "friendly"], description: "modern = bold geometric sans; classic = serif; rugged = condensed or slab, strong; friendly = rounded sans." },
+            face: { enum: [0, 1], description: "0 = the style's main typeface, 1 = its alternate." },
+            icon: { enum: Object.keys(ICONS) },
+            shape: { enum: ["rounded", "circle", "hex", "shield"] },
+            layout: { enum: ["inline", "stacked"], description: "inline = mark left of the name; stacked = mark above the name." },
+            upper: { type: "boolean", description: "Name in all caps." },
+            sub: { type: "string", description: "Second line under the name (2–4 words), or empty to use the owner's." },
+            primary: { type: "string", description: "Main color, #RRGGBB." },
+            accent: { type: "string", description: "Accent color, #RRGGBB, clearly different from primary." },
+            ink: { type: "string", description: "Near-black text color, #RRGGBB." },
+            why: { type: "string", description: "One plain sentence (under 20 words) tying this option to the owner's brief. No promises about results." },
+          },
+          required: ["type", "style", "face", "icon", "shape", "layout", "upper", "primary", "accent", "ink", "why"],
+        },
+      },
+    },
+    required: ["options"],
+  },
+} as const;
+
+export async function designOptions(
+  input: BuilderInput,
+  round: 1 | 2,
+  feedback?: { notes: string; liked: LogoConfig[] },
+  previous?: LogoConfig[],
+): Promise<{ configs: LogoConfig[]; reasons: string[] }> {
+  const b = input.brief;
+  const lines = [
+    `Business name on the logo: ${input.name}`,
+    input.sub ? `Second line they asked for: ${input.sub}` : "",
+    `Trade: ${INDUSTRY_PROFILES[input.industry as keyof typeof INDUSTRY_PROFILES]?.label ?? input.industry}`,
+    `Icons that suit the trade: ${(TRADE_ICONS[input.industry] ?? []).join(", ") || "house, check"}`,
+    input.types.length ? `Logo types they like: ${input.types.join(", ")} (use mostly these)` : "Logo types: show a mix",
+    input.style ? `Lettering style they picked: ${input.style} (use it for most options)` : "",
+    `Colors they picked: main ${input.palette.primary}, accent ${input.palette.accent} (use these for at least 4 options; others may try a close variation)`,
+    input.icon ? `Icon they picked: ${input.icon} (use it in most options with an icon)` : "",
+    b?.different ? `Why homeowners pick them: ${b.different}` : "",
+    b?.vibes.length ? `Vibe: ${b.vibes.map((v) => vibeById(v)?.label).filter(Boolean).join(" + ")}` : "",
+    b?.designerColors ? "Colors: designer's choice (pick colors that fit the vibe; ignore the colors above)" : "",
+    b?.uses.length ? `Where it goes first: ${b.uses.map((u) => { const x = USES.find((y) => y.id === u); return x ? `${x.label} (${x.note.toLowerCase()})` : ""; }).filter(Boolean).join("; ")}` : "",
+    b?.avoid ? `Hard no's: ${b.avoid}` : "",
+    round === 2 && previous ? `This is round 2. Round 1 showed: ${previous.map((c) => `${c.type}/${c.style}/${c.icon}/${c.shape}`).join("; ")}. Make all six clearly different from those.` : "",
+    feedback?.liked.length ? `They liked these from round 1 (keep what works, vary the rest): ${feedback.liked.map((c) => `${c.type}/${c.style}/${c.icon}/${c.shape}/${c.primary}`).join("; ")}` : "",
+    feedback?.notes ? `What they want changed: ${feedback.notes}` : "",
+  ].filter(Boolean);
+  const out = (await callTool({
+    system:
+      "You are a logo designer for small local home-service businesses. Choose six distinct, professional directions from the allowed settings only. " +
+      "Respect the owner's picks and anything they said to avoid. Truck, sign and shirt use favors bold, simple marks with strong contrast. " +
+      "Keep colors readable: primary and ink must be dark enough for white text on them. Vary type, shape and icon across the six.",
+    user: lines.join("\n"),
+    tool: TOOL as never,
+    maxTokens: 2000,
+    timeoutMs: 40_000,
+  })) as { options?: Record<string, unknown>[] } | null;
+
+  const configs: LogoConfig[] = [];
+  const reasons: string[] = [];
+  for (const o of out?.options ?? []) {
+    const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || input.sub || "" });
+    // White marks must read on the main color unless it's the owner's own pick.
+    if (!c || ((b?.designerColors || c.primary !== input.palette.primary.toUpperCase()) && contrast(c.primary, "#FFFFFF") < 3)) continue;
+    configs.push(c);
+    reasons.push(String(o.why ?? "").slice(0, 160));
+  }
+  // Fill any gap with the plain generator so there are always six.
+  if (configs.length < 6) {
+    for (const c of optionsFor(input, round)) {
+      if (configs.length >= 6) break;
+      configs.push(c);
+      reasons.push("");
+    }
+  }
+  return { configs: configs.slice(0, 6), reasons: reasons.slice(0, 6) };
+}

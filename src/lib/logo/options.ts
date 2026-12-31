@@ -19,7 +19,7 @@ export type { BuilderInput };
 const SHAPES: LogoShape[] = ["rounded", "circle", "hex", "shield"];
 
 /** Six options for a round (round 1 or 2), spread across the chosen types, layouts and shapes. */
-export function generateOptions(input: BuilderInput, round: 1 | 2): LogoConfig[] {
+export function generateOptions(input: BuilderInput & { style: NonNullable<BuilderInput["style"]> }, round: 1 | 2): LogoConfig[] {
   const types = input.types.length ? input.types : (["combination", "lettermark", "wordmark", "emblem"] as LogoType[]);
   const icons = [...new Set([input.icon, ...(TRADE_ICONS[input.industry] ?? ["house", "check"])].filter(Boolean))] as IconId[];
   const out: LogoConfig[] = [];

@@ -4,25 +4,32 @@ import { useState, useTransition } from "react";
 import { EmbeddedPay } from "@/app/claim/[slug]/EmbeddedPay";
 import { ICONS, type IconId } from "@/lib/logo/icons";
 import { PALETTES } from "@/lib/logo/options";
-import type { BuilderInput, LogoConfig, LogoStyle, LogoType } from "@/lib/logo/types";
+import { USES, VIBES } from "@/lib/logo/vibes";
+import type { BuilderInput, LogoBrief, LogoConfig, LogoType } from "@/lib/logo/types";
 import { askLogoDesigner, makeLogoOptions, pickLogo } from "../actions";
 import { btn } from "./ui";
 
-type Option = { config: LogoConfig; svg: string };
+type Option = { config: LogoConfig; svg: string; why?: string };
 type Product = "logo" | "brand_kit";
 
 const TYPE_INFO: { id: LogoType; name: string; text: string }[] = [
-  { id: "combination", name: "Icon and name", text: "A picture of your trade beside your name. The most common choice." },
-  { id: "lettermark", name: "Initials and name", text: "Your initials in a shape, with your name. Works well small." },
-  { id: "wordmark", name: "Name only", text: "Your name in a strong font. Clean and simple." },
-  { id: "emblem", name: "Badge", text: "Everything inside a shape, like a patch. Great on trucks and shirts." },
+  { id: "combination", name: "Icon and name", text: "The most popular for trades: a symbol of what you do beside your name." },
+  { id: "emblem", name: "Badge", text: "Everything inside a shield or circle. Great on truck doors and shirt patches." },
+  { id: "lettermark", name: "Initials", text: "Your initials in a bold mark. Good for long names and hats." },
+  { id: "wordmark", name: "Name only", text: "Your name in strong lettering. Clean and easy to read from the street." },
 ];
-const STYLE_INFO: { id: LogoStyle; name: string; text: string }[] = [
-  { id: "modern", name: "Modern", text: "Bold and clean" },
-  { id: "classic", name: "Classic", text: "Traditional, trusted" },
-  { id: "rugged", name: "Rugged", text: "Strong and tough" },
-  { id: "friendly", name: "Friendly", text: "Rounded and warm" },
-];
+
+const EMPTY_BRIEF: LogoBrief = { vibes: [], uses: [] };
+const PICK_REASONS = ["24/7 emergency service", "Upfront, flat-rate pricing", "Family-owned", "Owner on every job", "Fast scheduling", "Clean job sites", "Eco-friendly"];
+
+/** Small line pictures for the "where it goes" cards. */
+const USE_ICONS: Record<string, string> = {
+  truck: "M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5v3h-7M6 18.5a1.8 1.8 0 1 0 0-.1M17 18.5a1.8 1.8 0 1 0 0-.1",
+  shirts: "M8 3 3.5 6l2 4 2-1V21h9V9l2 1 2-4L16 3c-.5 1.7-2 3-4 3S8.5 4.7 8 3Z",
+  signs: "M4 4h16v10H4zM8 14v7M16 14v7M7 8h10M7 11h6",
+  web: "M3 5h18v13H3zM3 9h18M6 7h.01M8.5 7h.01M10 18l-1 3h6l-1-3",
+  print: "M3.5 6.5h17v11h-17zM6.5 10h6M6.5 13h9M15.5 10h2",
+};
 
 const fit = (svg: string, h = 90) => svg.replace("<svg ", `<svg style="max-width:100%;height:auto;max-height:${h}px" `);
 
@@ -50,7 +57,7 @@ export function LogoBuilder(props: {
   siteColors: { primary: string; accent: string; ink: string };
   icons: IconId[];
   typeExamples: Record<LogoType, string>;
-  styleExamples: Record<LogoStyle, string>;
+  vibeExamples: Record<string, string>;
   rounds: number;
   options: Option[];
   live: boolean;
@@ -62,6 +69,10 @@ export function LogoBuilder(props: {
   const [picked, setPicked] = useState<number | null>(null);
   const [secret, setSecret] = useState<{ s: string; summary: string } | null>(null);
   const [notes, setNotes] = useState("");
+  const [liked, setLiked] = useState<number[]>([]);
+  const [change, setChange] = useState("");
+  const brief = input.brief ?? EMPTY_BRIEF;
+  const setBrief = (patch: Partial<LogoBrief>) => setInput((i) => ({ ...i, brief: { ...(i.brief ?? EMPTY_BRIEF), ...patch } }));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (patch: Partial<BuilderInput>) => setInput((i) => ({ ...i, ...patch }));
@@ -71,10 +82,11 @@ export function LogoBuilder(props: {
     start(async () => {
       setError(null);
       setPicked(null);
-      const r = await makeLogoOptions(input);
+      const r = await makeLogoOptions(input, rounds === 1 ? { notes: change, liked } : undefined);
       if (r.error) return setError(r.error);
       setRounds(r.rounds ?? rounds);
       setOptions(r.options ?? []);
+      setLiked([]);
       requestAnimationFrame(() => document.getElementById("your-logos")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     });
 
@@ -105,23 +117,36 @@ export function LogoBuilder(props: {
 
   return (
     <div className="flex flex-col gap-6">
-      <Step n={1} title="Your name on the logo" hint="Shorter names make stronger logos. Leave out LLC or Inc.">
+      <Step n={1} title="The basics" hint="About a minute. Every answer is optional except your name.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 font-semibold">Business name
+          <label className="flex flex-col gap-1.5 font-semibold">Name on the logo
             <input value={input.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" />
+            <span className="text-sm font-normal text-muted">Exact spelling. Leave out LLC or Inc.</span>
           </label>
-          <label className="flex flex-col gap-1.5 font-semibold">Second line <span className="font-normal text-muted">(optional, like &ldquo;Painting Co.&rdquo;)</span>
+          <label className="flex flex-col gap-1.5 font-semibold">Second line <span className="font-normal text-muted">(like &ldquo;Painting Co.&rdquo;)</span>
             <input value={input.sub ?? ""} maxLength={32} onChange={(e) => set({ sub: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" />
           </label>
         </div>
+        <label className="mt-4 flex flex-col gap-1.5 font-semibold">What makes homeowners pick you over the other guys?
+          <input value={brief.different ?? ""} maxLength={300} onChange={(e) => setBrief({ different: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" />
+        </label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {PICK_REASONS.map((r) => (
+            <button key={r} type="button" onClick={() => setBrief({ different: [brief.different, r].filter(Boolean).join(", ").slice(0, 300) })} className="rounded-full border border-line px-3 py-1 text-sm hover:border-navy">+ {r}</button>
+          ))}
+        </div>
+        <label className="mt-4 flex flex-col gap-1.5 font-semibold">Tagline <span className="font-normal text-muted">(optional)</span>
+          <input value={brief.tagline ?? ""} maxLength={60} onChange={(e) => setBrief({ tagline: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" />
+        </label>
       </Step>
 
-      <Step n={2} title="Logo types you like" hint="Pick any. Pick none and we'll show you a mix.">
+      <Step n={2} title="Pick your logo style" hint="Tap 1 or 2. These are drawn with your name.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {TYPE_INFO.map((t) => {
             const on = input.types.includes(t.id);
+            const full = !on && input.types.length >= 2;
             return (
-              <button key={t.id} type="button" aria-pressed={on} onClick={() => set({ types: on ? input.types.filter((x) => x !== t.id) : [...input.types, t.id] })} className={choice(on)}>
+              <button key={t.id} type="button" aria-pressed={on} disabled={full} onClick={() => set({ types: on ? input.types.filter((x) => x !== t.id) : [...input.types, t.id] })} className={`${choice(on)} disabled:opacity-50`}>
                 <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.typeExamples[t.id]) }} />
                 <strong>{t.name}</strong>
                 <span className="text-sm text-muted">{t.text}</span>
@@ -131,26 +156,34 @@ export function LogoBuilder(props: {
         </div>
       </Step>
 
-      <Step n={3} title="Style" hint="The feel of the lettering.">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STYLE_INFO.map((s) => (
-            <button key={s.id} type="button" aria-pressed={input.style === s.id} onClick={() => set({ style: s.id })} className={choice(input.style === s.id)}>
-              <span className="flex h-24 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.styleExamples[s.id], 70) }} />
-              <strong>{s.name}</strong>
-              <span className="text-sm text-muted">{s.text}</span>
-            </button>
-          ))}
+      <Step n={3} title="Pick your vibe" hint="Tap up to 2 that fit your crew.">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {VIBES.map((v) => {
+            const on = brief.vibes.includes(v.id);
+            const full = !on && brief.vibes.length >= 2;
+            return (
+              <button key={v.id} type="button" aria-pressed={on} disabled={full} onClick={() => setBrief({ vibes: on ? brief.vibes.filter((x) => x !== v.id) : [...brief.vibes, v.id] })} className={`${choice(on)} disabled:opacity-50`}>
+                <span className="flex h-28 items-center justify-center rounded-xl bg-white" dangerouslySetInnerHTML={{ __html: fit(props.vibeExamples[v.id] ?? "", 96) }} />
+                <strong>{v.label}</strong>
+                <span className="text-sm text-muted">{v.note}</span>
+              </button>
+            );
+          })}
         </div>
       </Step>
 
-      <Step n={4} title="Colors" hint="Your main color, plus an accent for small touches.">
+      <Step n={4} title="Colors" hint="Pick a set, choose your own, or leave it to us.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <button type="button" aria-pressed={paletteId === "site"} onClick={() => set({ palette: props.siteColors })} className={choice(paletteId === "site")}>
+          <button type="button" aria-pressed={!!brief.designerColors} onClick={() => setBrief({ designerColors: true })} className={choice(!!brief.designerColors)}>
+            <span className="flex h-10 overflow-hidden rounded-lg" style={{ background: "conic-gradient(#1E3A8A, #B91C1C, #EAB308, #166534, #0284C7, #1E3A8A)" }} />
+            <strong className="text-sm">Designer&apos;s choice</strong>
+          </button>
+          <button type="button" aria-pressed={!brief.designerColors && paletteId === "site"} onClick={() => { set({ palette: props.siteColors }); setBrief({ designerColors: false }); }} className={choice(!brief.designerColors && paletteId === "site")}>
             <span className="flex h-10 overflow-hidden rounded-lg"><span className="flex-[2]" style={{ background: props.siteColors.primary }} /><span className="flex-1" style={{ background: props.siteColors.accent }} /></span>
             <strong className="text-sm">My website colors</strong>
           </button>
           {PALETTES.map((p) => (
-            <button key={p.id} type="button" aria-pressed={paletteId === p.id} onClick={() => set({ palette: { primary: p.primary, accent: p.accent, ink: p.ink } })} className={choice(paletteId === p.id)}>
+            <button key={p.id} type="button" aria-pressed={!brief.designerColors && paletteId === p.id} onClick={() => { set({ palette: { primary: p.primary, accent: p.accent, ink: p.ink } }); setBrief({ designerColors: false }); }} className={choice(!brief.designerColors && paletteId === p.id)}>
               <span className="flex h-10 overflow-hidden rounded-lg"><span className="flex-[2]" style={{ background: p.primary }} /><span className="flex-1" style={{ background: p.accent }} /></span>
               <strong className="text-sm">{p.name}</strong>
             </button>
@@ -159,30 +192,43 @@ export function LogoBuilder(props: {
         <div className="mt-4 flex flex-wrap items-center gap-5">
           <span className="font-semibold">Or choose your own:</span>
           <label className="flex items-center gap-2">Main
-            <input type="color" value={input.palette.primary} onChange={(e) => set({ palette: { ...input.palette, primary: e.target.value.toUpperCase() } })} className="h-10 w-14 cursor-pointer rounded border border-line" />
+            <input type="color" value={input.palette.primary} onChange={(e) => { set({ palette: { ...input.palette, primary: e.target.value.toUpperCase() } }); setBrief({ designerColors: false }); }} className="h-10 w-14 cursor-pointer rounded border border-line" />
           </label>
           <label className="flex items-center gap-2">Accent
-            <input type="color" value={input.palette.accent} onChange={(e) => set({ palette: { ...input.palette, accent: e.target.value.toUpperCase() } })} className="h-10 w-14 cursor-pointer rounded border border-line" />
+            <input type="color" value={input.palette.accent} onChange={(e) => { set({ palette: { ...input.palette, accent: e.target.value.toUpperCase() } }); setBrief({ designerColors: false }); }} className="h-10 w-14 cursor-pointer rounded border border-line" />
           </label>
         </div>
-      </Step>
-
-      <Step n={5} title="Icon" hint="Optional. Pick one, or let us choose for your trade.">
-        <div className="flex flex-wrap gap-2">
+        <label className="mt-5 flex flex-col gap-1.5 font-semibold">Hard no&apos;s <span className="font-normal text-muted">(colors, symbols or looks to avoid)</span>
+          <input value={brief.avoid ?? ""} maxLength={300} placeholder="For example: no cartoon mascots, no wrenches, no red" onChange={(e) => setBrief({ avoid: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" />
+        </label>
+        <p className="mt-5 font-semibold">Icon <span className="font-normal text-muted">(optional)</span></p>
+        <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" aria-pressed={!input.icon} onClick={() => set({ icon: undefined })} className={`${choice(!input.icon)} min-h-16 justify-center px-4`}>
             <strong className="text-sm">Choose for me</strong>
           </button>
           {props.icons.map((id) => (
             <button key={id} type="button" aria-pressed={input.icon === id} aria-label={`${id} icon`} onClick={() => set({ icon: id })} className={`${choice(input.icon === id)} h-16 w-16 items-center justify-center p-0`}>
-              <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d={ICONS[id]} fill="none" stroke={input.palette.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d={ICONS[id]} fill="none" stroke={brief.designerColors ? "#0B1B3F" : input.palette.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           ))}
         </div>
       </Step>
 
-      <Step n={6} title="For your business cards" hint="Optional. Goes on business cards and your email signature in the brand kit.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 font-semibold">Your name
+      <Step n={5} title="Where will it go first?" hint="Tap all that apply. We design for the toughest one.">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {USES.map((u) => {
+            const on = brief.uses.includes(u.id);
+            return (
+              <button key={u.id} type="button" aria-pressed={on} onClick={() => setBrief({ uses: on ? brief.uses.filter((x) => x !== u.id) : [...brief.uses, u.id] })} className={choice(on)}>
+                <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d={USE_ICONS[u.id]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <strong className="text-sm">{u.label}</strong>
+                <span className="text-xs text-muted">{u.note}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 font-semibold">Your name for business cards <span className="font-normal text-muted">(optional)</span>
             <input value={input.contactName ?? ""} maxLength={40} onChange={(e) => set({ contactName: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3 font-normal" autoComplete="name" />
           </label>
           <label className="flex flex-col gap-1.5 font-semibold">Title
@@ -193,7 +239,7 @@ export function LogoBuilder(props: {
 
       {rounds === 0 && (
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" onClick={generate} disabled={pending} className={btn.primary}>{pending ? "Designing…" : "Show my logos"}</button>
+          <button type="button" onClick={generate} disabled={pending} className={btn.primary}>{pending ? "Designing your logos…" : "Show my logos"}</button>
           <span className="text-muted">Free to try. You only pay when you pick one.</span>
         </div>
       )}
@@ -202,13 +248,21 @@ export function LogoBuilder(props: {
       {options.length > 0 && (
         <section id="your-logos" aria-labelledby="your-logos-h" className="scroll-mt-24 rounded-[20px] border border-line bg-white p-6 md:p-8">
           <h2 id="your-logos-h" className="text-2xl font-extrabold">Your logos{rounds === 2 ? ", round 2" : ""}</h2>
-          <p className="text-muted">Pick the one you like. You get every file, and it goes on your website right away.</p>
+          <p className="text-muted">Made from your brief. Pick the one you like; you get every file, and it goes on your website right away.</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {options.map((o, i) => (
-              <button key={i} type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className={`${choice(picked === i)} items-stretch`}>
-                <span className="flex h-44 items-center justify-center rounded-xl bg-white p-3" dangerouslySetInnerHTML={{ __html: fit(o.svg, 140) }} />
-                <span className="font-bold">{picked === i ? "Selected" : `Option ${i + 1}`}</span>
-              </button>
+              <div key={i} className={`${choice(picked === i)} items-stretch`}>
+                <button type="button" aria-pressed={picked === i} onClick={() => setPicked(i)} className="flex h-44 items-center justify-center rounded-xl bg-white p-3" aria-label={`Choose option ${i + 1}`} dangerouslySetInnerHTML={{ __html: fit(o.svg, 140) }} />
+                {o.why && <p className="text-sm text-muted">{o.why}</p>}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button type="button" onClick={() => setPicked(i)} className="font-bold text-electric underline underline-offset-4">{picked === i ? "Selected" : "Choose this one"}</button>
+                  {rounds === 1 && (
+                    <button type="button" aria-pressed={liked.includes(i)} onClick={() => setLiked((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))} className={`rounded-full border-2 px-3 py-1 text-sm font-semibold ${liked.includes(i) ? "border-success text-success" : "border-line"}`}>
+                      {liked.includes(i) ? "♥ Liked" : "♡ Like"}
+                    </button>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
 
@@ -225,9 +279,13 @@ export function LogoBuilder(props: {
 
           <div className="mt-6 border-t border-line pt-5">
             {rounds < 2 ? (
-              <div className="flex flex-wrap items-center gap-4">
-                <button type="button" onClick={generate} disabled={pending} className={btn.secondary}>{pending ? "Designing…" : "None of these? Show me 6 new ones"}</button>
-                <span className="text-sm text-muted">Change your answers above first if you like. You get one more round.</span>
+              <div>
+                <h3 className="text-lg font-bold">None of these? Get 6 new ones</h3>
+                <p className="text-muted">Tap ♡ on any you partly like, and tell us what to change. You can also edit your brief above. You get one more round.</p>
+                <label className="mt-3 flex flex-col gap-1.5 font-semibold">What would you change?
+                  <textarea value={change} onChange={(e) => setChange(e.target.value)} maxLength={800} rows={2} placeholder="For example: more modern, a darker blue, and a truck instead of a house" className="rounded-xl border-2 border-line p-3 font-normal" />
+                </label>
+                <button type="button" onClick={generate} disabled={pending} className={`${btn.secondary} mt-3`}>{pending ? "Designing…" : "Show me 6 new ones"}</button>
               </div>
             ) : (
               <div>

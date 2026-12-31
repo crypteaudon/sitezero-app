@@ -23,17 +23,34 @@ export interface LogoConfig {
   ink: string;
 }
 
+/** The owner's short creative brief. */
+export interface LogoBrief {
+  /** Why homeowners pick them over the other guys. */
+  different?: string;
+  /** Up to 2 vibe ids (see vibes.ts). */
+  vibes: string[];
+  /** Where the logo goes first (see vibes.ts). */
+  uses: string[];
+  /** Hard no's: colors, symbols, looks. */
+  avoid?: string;
+  tagline?: string;
+  /** True when they leave colors to the designer. */
+  designerColors?: boolean;
+}
+
 export interface BuilderInput {
   name: string;
   sub?: string;
   industry: string;
   types: LogoType[];
-  style: LogoStyle;
+  /** Lettering style; empty lets the brief decide. */
+  style?: LogoStyle;
   palette: { primary: string; accent: string; ink: string };
   icon?: IconId;
   /** For business cards and the email signature (optional). */
   contactName?: string;
   contactTitle?: string;
+  brief?: LogoBrief;
 }
 
 /** Brand voice written once when a brand kit is delivered. */
@@ -53,8 +70,11 @@ export interface LogoDesign {
   input?: BuilderInput;
   /** Automated rounds used (max 2). */
   rounds: number;
-  /** The current round's options. */
+  /** The current round's options, and why each fits the brief. */
   options?: LogoConfig[];
+  reasons?: string[];
+  /** What they asked to change for round 2, and the options they liked. */
+  feedback?: { notes: string; liked: number[] };
   /** Picked and waiting on payment. */
   pending?: { config: LogoConfig; product: "logo" | "brand_kit" };
   /** Manual review asked for after two rounds. */

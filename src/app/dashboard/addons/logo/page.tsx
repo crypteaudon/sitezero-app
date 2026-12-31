@@ -4,7 +4,8 @@ import { addonPrice, hasAddon } from "@/lib/addons";
 import { drawLogo, splitName } from "@/lib/logo/draw";
 import { TRADE_ICONS, type IconId } from "@/lib/logo/icons";
 import { svgsFor } from "@/lib/logo/builder";
-import type { BuilderInput, LogoConfig, LogoStyle, LogoType } from "@/lib/logo/types";
+import type { BuilderInput, LogoConfig, LogoType } from "@/lib/logo/types";
+import { VIBES } from "@/lib/logo/vibes";
 import { siteTheme } from "@/templates";
 import { loadDashboard } from "../../_data";
 import { AddonBuy } from "../../_components/AddonBuy";
@@ -84,7 +85,7 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
   const colors = site.content.brand ? { primary: site.content.brand.primary, accent: site.content.brand.accent ?? siteTheme(site).colors.primary } : null;
   const theme = siteTheme(site).colors;
   const siteColors = { primary: (colors?.primary ?? theme.primary).toUpperCase(), accent: (colors?.accent ?? theme.accent ?? "#F97316").toUpperCase(), ink: "#111827" };
-  const defaults: BuilderInput = d?.input ?? { name: main.slice(0, 40), ...(sub ? { sub: sub.slice(0, 32) } : {}), industry: site.industry, types: [], style: "modern", palette: siteColors };
+  const defaults: BuilderInput = d?.input ?? { name: main.slice(0, 40), ...(sub ? { sub: sub.slice(0, 32) } : {}), industry: site.industry, types: [], palette: siteColors, brief: { vibes: [], uses: [] } };
   const icons = [...new Set([...(TRADE_ICONS[site.industry] ?? []), "house", "check", "shield", "truck", "hammer", "wrench", "sparkle", "hardhat"] as IconId[])];
   const trade = icons[0]!;
   const ex = (patch: Partial<LogoConfig>): string =>
@@ -95,24 +96,20 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
     wordmark: ex({ type: "wordmark" }),
     emblem: ex({ type: "emblem", shape: "shield", upper: true }),
   };
-  const styleExamples: Record<LogoStyle, string> = {
-    modern: ex({ type: "wordmark", style: "modern" }),
-    classic: ex({ type: "wordmark", style: "classic" }),
-    rugged: ex({ type: "wordmark", style: "rugged", upper: true }),
-    friendly: ex({ type: "wordmark", style: "friendly" }),
-  };
+  const vibeExamples: Record<string, string> = Object.fromEntries(VIBES.map((v) => [v.id, ex({ ...v.sample })]));
+
   const opts = d?.options ?? [];
   const svgs = svgsFor(opts);
 
   return (
     <Shell site={site} embedded={embedded} active="addons" owner={session.via === "owner"}>
-      <PageHeader title="Design your logo" intro="Answer a few questions and see 6 logos made for your business. Free to try; you only pay when you pick one." />
+      <PageHeader title="Design your logo" intro="Fill in a short creative brief and see 6 logos made for your business. Free to try; you only pay when you pick one." />
       <LogoBuilder
         defaults={defaults}
         siteColors={siteColors}
         icons={icons}
         typeExamples={typeExamples}
-        styleExamples={styleExamples}
+        vibeExamples={vibeExamples}
         rounds={d?.rounds ?? 0}
         options={opts.map((config, i) => ({ config, svg: svgs[i]! }))}
         live={site.status === "active"}

@@ -155,7 +155,7 @@ export async function finishAddonCheckout(site: Site, sessionId: string): Promis
         lines: [
           `${site.business.name} paid for ${a.name} ($${paid}) and asked for a designer after two rounds of options.`,
           `Their notes: ${d.manual.notes || "(none)"}`,
-          ans ? `Their answers: name "${ans.name}"${ans.sub ? `, second line "${ans.sub}"` : ""}, types ${ans.types.join("/") || "any"}, style ${ans.style}, colors ${ans.palette.primary} / ${ans.palette.accent}${ans.icon ? `, icon ${ans.icon}` : ""}.` : "",
+          ans ? `Their brief: name "${ans.name}"${ans.sub ? `, second line "${ans.sub}"` : ""}; styles ${ans.types.join("/") || "any"}; vibe ${ans.brief?.vibes.join(" + ") || "any"}; colors ${ans.brief?.designerColors ? "designer's choice" : `${ans.palette.primary} / ${ans.palette.accent}`}${ans.icon ? `; icon ${ans.icon}` : ""}${ans.brief?.uses.length ? `; goes on ${ans.brief.uses.join(", ")}` : ""}${ans.brief?.different ? `; why people pick them: ${ans.brief.different}` : ""}${ans.brief?.avoid ? `; hard no's: ${ans.brief.avoid}` : ""}.` : "",
           "Open the site in admin, then Logo studio, to build and deliver their logo. Reach out within one business day.",
         ].filter(Boolean),
       });
