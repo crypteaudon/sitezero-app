@@ -7,7 +7,7 @@ export const maxDuration = 300;
  * Admin only: Recraft bake-off. Draws logo symbols (no text) for three test businesses
  * with a few Recraft vector models, side by side. About 8¢ per image; ?n= sets images per cell (1–4).
  */
-const MODELS = ["recraftv4_1_vector", "recraftv4_1_utility_vector", "recraftv3_vector"];
+const MODELS = ["recraftv4_1_vector", "recraftv4_1_utility_vector"];
 const BUSINESSES = [
   { name: "The Landscape Addict", trade: "landscaping and lawn care", idea: "growth, care, a well-kept yard", colors: [[46, 90, 58], [232, 163, 61]] },
   { name: "Brushline Painting", trade: "house painting", idea: "a clean painted line, precision, fresh color", colors: [[158, 43, 37], [26, 26, 26]] },
@@ -31,7 +31,7 @@ async function generate(model: string, b: (typeof BUSINESSES)[number], n: number
       model,
       n,
       size: "1024x1024",
-      controls: { colors: b.colors.map((rgb) => ({ rgb })), background_color: { rgb: [255, 255, 255] }, no_text: true },
+      controls: { colors: b.colors.map((rgb) => ({ rgb })), background_color: { rgb: [255, 255, 255] }, ...(model.startsWith("recraftv3") ? { no_text: true } : {}) },
     }),
   });
   const body = await res.json().catch(() => null);
@@ -48,8 +48,13 @@ export async function GET(req: Request) {
   const only = url.searchParams.get("model");
   const models = only ? MODELS.filter((m) => m === only) : MODELS;
   const started = Date.now();
-  const jobs = BUSINESSES.flatMap((b) => models.map(async (m) => ({ b, m, out: await generate(m, b, n).catch((e) => String(e)) })));
-  const results = await Promise.all(jobs);
+  // One at a time: Recraft rate-limits parallel requests.
+  const results: { b: (typeof BUSINESSES)[number]; m: string; out: string[] | string }[] = [];
+  for (const b of BUSINESSES) for (const m of models) {
+    let out = await generate(m, b, n).catch((e) => String(e));
+    if (typeof out === "string" && out.startsWith("429")) { await new Promise((r) => setTimeout(r, 4000)); out = await generate(m, b, n).catch((e) => String(e)); }
+    results.push({ b, m, out });
+  }
   const rows = BUSINESSES.map((b) => {
     const cells = models
       .map((m) => {
