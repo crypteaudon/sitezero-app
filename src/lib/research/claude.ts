@@ -11,7 +11,7 @@ export interface Tool {
  * Calls Claude with one tool it must use, and returns the tool's input (unvalidated).
  * Returns null on any failure; callers fall back to defaults.
  */
-export async function callTool(opts: { system: string; user: string | unknown[]; tool: Tool; maxTokens: number; timeoutMs: number; model?: string }): Promise<unknown | null> {
+export async function callTool(opts: { system: string; user: string | unknown[]; tool: Tool; maxTokens: number; timeoutMs: number; model?: string; autoTool?: boolean }): Promise<unknown | null> {
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -21,7 +21,8 @@ export async function callTool(opts: { system: string; user: string | unknown[];
         max_tokens: opts.maxTokens,
         system: opts.system,
         tools: [opts.tool],
-        tool_choice: { type: "tool", name: opts.tool.name },
+        // Some models only allow automatic tool choice; the system prompt then asks for the tool.
+        tool_choice: opts.autoTool ? { type: "auto" } : { type: "tool", name: opts.tool.name },
         messages: [{ role: "user", content: opts.user }],
       }),
       cache: "no-store",

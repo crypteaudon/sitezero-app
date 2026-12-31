@@ -98,12 +98,14 @@ export async function designOptions(
       "a water drop with a wrench cut out in negative space, a house formed from the owner's initial. Avoid clip art and the obvious lone house, leaf or wrench. " +
       "Build symbols from clean geometry on the 100×100 grid with even margins, solid fills or one consistent stroke width, and use negative space with white fills. " +
       "Six of the eight should be strong; vary the concepts widely. " +
-      "In 'why', describe exactly what is drawn and tie it to their brief.",
+      "In 'why', describe exactly what is drawn and tie it to their brief. " +
+      "Answer only by calling the logo_directions tool once with all eight options.",
     user: lines.join("\n"),
     tool: TOOL as never,
     maxTokens: 12000,
     timeoutMs: 150_000,
     model: process.env.LOGO_MODEL?.trim() || "claude-opus-5-5",
+    autoTool: true,
   })) as { options?: Record<string, unknown>[] } | null;
 
   const configs: LogoConfig[] = [];
