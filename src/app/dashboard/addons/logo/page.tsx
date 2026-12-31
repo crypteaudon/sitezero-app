@@ -118,7 +118,9 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
         vibeExamples={vibeExamples}
         examples={brandExamples()}
         rounds={d?.rounds ?? 0}
-        options={opts.map((config, i) => ({ config, svg: svgs[i]! }))}
+        options={opts.map((config, i) => ({ config, svg: svgs[i]!, why: d?.reasons?.[i] ?? "" }))}
+        refined={(d?.refine?.options ?? []).map((config, i) => ({ config, svg: svgsFor([config])[0]!, why: d?.refine?.reasons[i] ?? "" }))}
+        refinesLeft={3 - (d?.refine?.count ?? 0)}
         live={site.status === "active"}
         prices={{ logo: addonPrice(site, "logo"), brandKit: addonPrice(site, "brand_kit"), upgrade: false }}
       />

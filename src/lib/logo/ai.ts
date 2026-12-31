@@ -189,3 +189,51 @@ async function reviewOptions(configs: LogoConfig[], brief: string): Promise<{ in
   const picks = (out?.picks ?? []).filter((p) => Number.isInteger(p.index) && p.index >= 0 && p.index < configs.length && !seen.has(p.index) && seen.add(p.index));
   return picks.length === 6 ? picks.map((p) => ({ index: p.index, caption: String(p.caption).slice(0, 200) })) : null;
 }
+
+const REFINE_TOOL = {
+  name: "logo_refinements",
+  description: "Three polished versions of one logo concept the owner liked.",
+  input_schema: {
+    type: "object",
+    properties: { options: { ...TOOL.input_schema.properties.options, minItems: 3, maxItems: 3 } },
+    required: ["options"],
+  },
+} as const;
+
+/**
+ * Polishes one option the owner liked: same idea, better craft. Claude sees the drawn logo and its
+ * settings, then returns three refined versions (cleaner symbol, better balance, sharper color).
+ */
+export async function refineOption(input: BuilderInput, base: LogoConfig, note: string): Promise<{ configs: LogoConfig[]; reasons: string[] } | null> {
+  const img = png(onBackground(drawLogo(base), "#FFFFFF", 40).svg, 800).toString("base64");
+  const L = letteringFor(input);
+  const out = (await callTool({
+    system:
+      "You are a senior logo designer refining one concept a small-business owner liked. Keep the core idea and what makes it recognizable; improve the craft. " +
+      "Redraw the custom symbol with cleaner geometry on the 100×100 grid: even margins, consistent weights, crisp negative space, no stray or overlapping bits, readable at 32 px. " +
+      "Check balance between symbol and name, letter case and typeface fit, and color: one hero color plus at most one accent, strong contrast, works in one color. " +
+      "Return three versions: 1) the same concept, polished; 2) polished with a stronger lockup (layout, size or typeface within the same style family); 3) polished with a color or detail variation. " +
+      "Use the owner's note if given. Respect their logo types and vibe. In 'why', say what you improved in plain words. Answer only by calling the logo_refinements tool.",
+    user: [
+      { type: "text", text: [`Business: ${input.name}`, `Vibe styles allowed: ${L.styles.join(", ")}`, `Logo types picked: ${input.types.join(", ") || "any"}`, note ? `Owner's note: ${note}` : "", `Current settings: ${JSON.stringify(base)}`].filter(Boolean).join("\n") },
+      { type: "image", source: { type: "base64", media_type: "image/png", data: img } },
+    ],
+    tool: REFINE_TOOL as never,
+    maxTokens: 8000,
+    timeoutMs: 150_000,
+    model: process.env.LOGO_MODEL?.trim() || "claude-opus-5-5",
+    autoTool: true,
+  })) as { options?: Record<string, unknown>[] } | null;
+  const configs: LogoConfig[] = [];
+  const reasons: string[] = [];
+  for (const o of out?.options ?? []) {
+    const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || "" });
+    if (!c) continue;
+    if (input.types.length && !input.types.includes(c.type)) c.type = base.type;
+    if (!c.symbol && base.symbol && c.type !== "wordmark") c.symbol = base.symbol;
+    if (c.type === "combination" && c.symbol && !c.integrate) c.integrate = base.integrate ?? "free";
+    configs.push(c);
+    reasons.push(String(o.why ?? "").slice(0, 200));
+  }
+  return configs.length ? { configs: configs.slice(0, 3), reasons: reasons.slice(0, 3) } : null;
+}

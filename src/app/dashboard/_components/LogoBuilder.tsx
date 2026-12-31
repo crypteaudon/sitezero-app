@@ -2,11 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { EmbeddedPay } from "@/app/claim/[slug]/EmbeddedPay";
-import { ICONS, type IconId } from "@/lib/logo/icons";
 import { PALETTES } from "@/lib/logo/options";
 import { USES, VIBES } from "@/lib/logo/vibes";
 import type { BuilderInput, LogoBrief, LogoConfig, LogoType } from "@/lib/logo/types";
-import { askLogoDesigner, makeLogoOptions, pickLogo } from "../actions";
+import { askLogoDesigner, makeLogoOptions, pickLogo, refineLogo } from "../actions";
 import { btn } from "./ui";
 
 type Option = { config: LogoConfig; svg: string; why?: string };
@@ -73,13 +72,36 @@ export function LogoBuilder(props: {
   examples: Record<string, string[]>;
   rounds: number;
   options: Option[];
+  refined: Option[];
+  refinesLeft: number;
   live: boolean;
   prices: { logo: number; brandKit: number; upgrade: boolean };
 }) {
   const [input, setInput] = useState<BuilderInput>(props.defaults);
   const [rounds, setRounds] = useState(props.rounds);
   const [options, setOptions] = useState<Option[]>(props.options);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPickedRaw] = useState<number | null>(null);
+  const [refined, setRefined] = useState<Option[]>(props.refined);
+  const [refPicked, setRefPicked] = useState<number | null>(null);
+  const [refinesLeft, setRefinesLeft] = useState(props.refinesLeft);
+  const [refineTarget, setRefineTarget] = useState<{ from: "options" | "refined"; i: number } | null>(null);
+  const [refineNote, setRefineNote] = useState("");
+  const setPicked = (i: number | null) => { setPickedRaw(i); setRefPicked(null); };
+  const pickRefined = (i: number) => { setRefPicked(i); setPickedRaw(null); };
+  const refine = () =>
+    start(async () => {
+      if (!refineTarget) return;
+      setError(null);
+      const r = await refineLogo(refineTarget.i, refineTarget.from, refineNote);
+      if (r.error) return setError(r.error);
+      setRefined(r.options ?? []);
+      setRefinesLeft(r.refinesLeft ?? 0);
+      setRefineTarget(null);
+      setRefineNote("");
+      setRefPicked(null);
+      setPickedRaw(null);
+      requestAnimationFrame(() => document.getElementById("refined")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    });
   const [secret, setSecret] = useState<{ s: string; summary: string } | null>(null);
   const [notes, setNotes] = useState("");
   const [liked, setLiked] = useState<number[]>([]);
@@ -106,7 +128,7 @@ export function LogoBuilder(props: {
   const pay = (product: Product, manual: boolean) =>
     start(async () => {
       setError(null);
-      const r = manual ? await askLogoDesigner(notes, product) : await pickLogo(picked ?? -1, product);
+      const r = manual ? await askLogoDesigner(notes, product) : refPicked !== null ? await pickLogo(refPicked, product, "refined") : await pickLogo(picked ?? -1, product);
       if (r.error || !r.clientSecret) return setError(r.error ?? "Something went wrong.");
       const price = product === "logo" ? props.prices.logo : props.prices.brandKit;
       setSecret({ s: r.clientSecret, summary: `${product === "logo" ? "Logo" : "Logo + brand kit"}${manual ? " with a designer" : ""}, $${price} one time` });
@@ -262,6 +284,9 @@ export function LogoBuilder(props: {
                 {o.why && <p className="text-sm text-muted">{o.why}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
                   <button type="button" onClick={() => setPicked(i)} className="font-bold text-electric underline underline-offset-4">{picked === i ? "Selected" : "Choose this one"}</button>
+                  {refinesLeft > 0 && (
+                    <button type="button" onClick={() => setRefineTarget({ from: "options", i })} className="rounded-full border-2 border-line px-3 py-1 text-sm font-semibold hover:border-navy">Refine</button>
+                  )}
                   {rounds === 1 && (
                     <button type="button" aria-pressed={liked.includes(i)} onClick={() => setLiked((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))} className={`rounded-full border-2 px-3 py-1 text-sm font-semibold ${liked.includes(i) ? "border-success text-success" : "border-line"}`}>
                       {liked.includes(i) ? "♥ Liked" : "♡ Like"}
@@ -272,7 +297,43 @@ export function LogoBuilder(props: {
             ))}
           </div>
 
-          {picked !== null && (
+          {refineTarget && (
+            <div className="mt-6 rounded-2xl border-2 border-electric bg-electric/5 p-5">
+              <h3 className="text-lg font-bold">Refine {refineTarget.from === "refined" ? `refined version ${refineTarget.i + 1}` : `option ${refineTarget.i + 1}`}</h3>
+              <p className="text-muted">We keep the idea and polish the craft: cleaner symbol, better balance, sharper color. You get 3 refined versions. {refinesLeft} refinement{refinesLeft === 1 ? "" : "s"} left.</p>
+              <label className="mt-3 flex flex-col gap-1.5">
+                <span className="font-semibold">Anything to change? <span className="font-normal text-muted">(optional)</span></span>
+                <input value={refineNote} onChange={(e) => setRefineNote(e.target.value)} maxLength={500} placeholder="For example: make the leaf bigger and the green darker" className="min-h-11 rounded-xl border-2 border-line px-3" />
+              </label>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={refine} disabled={pending} className={btn.primary}>{pending ? "Refining… about a minute" : "Refine it"}</button>
+                <button type="button" onClick={() => setRefineTarget(null)} className="font-semibold text-muted underline underline-offset-4">Cancel</button>
+              </div>
+            </div>
+          )}
+
+          {refined.length > 0 && (
+            <div id="refined" className="mt-6 scroll-mt-24 border-t border-line pt-5">
+              <h3 className="text-xl font-extrabold">Refined versions</h3>
+              <p className="text-muted">Same idea, polished. Pick one, or refine again{refinesLeft > 0 ? ` (${refinesLeft} left)` : ""}.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {refined.map((o, i) => (
+                  <div key={i} className={`${choice(refPicked === i)} items-stretch`}>
+                    <button type="button" aria-pressed={refPicked === i} onClick={() => pickRefined(i)} className="flex h-44 items-center justify-center rounded-xl bg-white p-3" aria-label={`Choose refined version ${i + 1}`} dangerouslySetInnerHTML={{ __html: fit(o.svg, 140) }} />
+                    {o.why && <p className="text-sm text-muted">{o.why}</p>}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button type="button" onClick={() => pickRefined(i)} className="font-bold text-electric underline underline-offset-4">{refPicked === i ? "Selected" : "Choose this one"}</button>
+                      {refinesLeft > 0 && (
+                        <button type="button" onClick={() => setRefineTarget({ from: "refined", i })} className="rounded-full border-2 border-line px-3 py-1 text-sm font-semibold hover:border-navy">Refine again</button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(picked !== null || refPicked !== null) && (
             <div className="mt-6 rounded-2xl bg-[#F4F6FA] p-5">
               <h3 className="text-lg font-bold">Finish your logo</h3>
               {props.live ? (

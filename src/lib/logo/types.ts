@@ -92,6 +92,8 @@ export interface LogoDesign {
   reasons?: string[];
   /** What they asked to change for round 2, and the options they liked. */
   feedback?: { notes: string; liked: number[] };
+  /** Refined versions of one option the owner liked (up to 3 refinements in all). */
+  refine?: { from: LogoConfig; options: LogoConfig[]; reasons: string[]; count: number };
   /** Picked and waiting on payment. */
   pending?: { config: LogoConfig; product: "logo" | "brand_kit" };
   /** Manual review asked for after two rounds. */

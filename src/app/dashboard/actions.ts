@@ -18,7 +18,7 @@ import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
 import { addonById, hasAddon, startAddonCheckout } from "@/lib/addons";
-import { designOptions as designLogoOptions } from "@/lib/logo/ai";
+import { designOptions as designLogoOptions, refineOption } from "@/lib/logo/ai";
 import { cleanInput as cleanLogoInput, svgsFor as logoSvgs } from "@/lib/logo/builder";
 import type { LogoConfig } from "@/lib/logo/types";
 import { toE164 } from "@/lib/phone";
@@ -653,6 +653,7 @@ export interface LogoRound {
   error?: string;
   rounds?: number;
   options?: { config: LogoConfig; svg: string; why?: string }[];
+  refinesLeft?: number;
 }
 
 /** Makes a round of logo options from the creative brief (two rounds, then a designer). */
@@ -668,19 +669,39 @@ export async function makeLogoOptions(raw: unknown, feedback?: { notes?: string;
   const liked = (feedback?.liked ?? []).filter((i) => Number.isInteger(i) && d.options?.[i]).slice(0, 6);
   const fb = round === 2 ? { notes: String(feedback?.notes ?? "").trim().slice(0, 800), liked } : undefined;
   const { configs, reasons } = await designLogoOptions(input, round, fb ? { notes: fb.notes, liked: liked.map((i) => d.options![i]!) } : undefined, d.options);
-  await updateSite(site.id, { content: { logoDesign: { ...d, input, rounds: round, options: configs, reasons, ...(fb ? { feedback: fb } : {}) } } });
+  // A new round clears refined versions (the refinement count carries over).
+  const refine = d.refine ? { ...d.refine, options: [], reasons: [] } : undefined;
+  await updateSite(site.id, { content: { logoDesign: { ...d, input, rounds: round, options: configs, reasons, ...(refine ? { refine } : {}), ...(fb ? { feedback: fb } : {}) } } });
   const svgs = logoSvgs(configs);
   return { rounds: round, options: configs.map((config, i) => ({ config, svg: svgs[i]!, why: reasons[i] ?? "" })) };
 }
 
-/** Picks one of the current options and opens checkout for the logo or the brand kit. */
-export async function pickLogo(index: number, product: string): Promise<{ clientSecret?: string; error?: string }> {
+/** Polishes one option the owner liked into three refined versions (3 refinements in all). */
+export async function refineLogo(index: number, from: "options" | "refined", note: string): Promise<LogoRound> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  const d = site.content.logoDesign;
+  if (!d?.input) return { error: "Show your logos first." };
+  if (d.final) return { error: "Your logo is already done." };
+  const base = from === "refined" ? d.refine?.options[index] : d.options?.[index];
+  if (!base) return { error: "That option expired. Show your logos again." };
+  const count = (d.refine?.count ?? 0) + 1;
+  if (count > 3) return { error: "You've used all 3 refinements. Pick a version, or ask our designer." };
+  const r = await refineOption(d.input, base, String(note ?? "").trim().slice(0, 500));
+  if (!r) return { error: "We couldn't refine that one just now. Try again in a minute." };
+  await updateSite(site.id, { content: { logoDesign: { ...d, refine: { from: base, options: r.configs, reasons: r.reasons, count } } } });
+  const svgs = logoSvgs(r.configs);
+  return { rounds: d.rounds, refinesLeft: 3 - count, options: r.configs.map((config, i) => ({ config, svg: svgs[i]!, why: r.reasons[i] ?? "" })) };
+}
+
+/** Picks one of the current options (or a refined version) and opens checkout for the logo or the brand kit. */
+export async function pickLogo(index: number, product: string, from: "options" | "refined" = "options"): Promise<{ clientSecret?: string; error?: string }> {
   const site = await ownSite();
   if (!site) return { error: "Your session ended. Sign in again." };
   if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first, then come back to pick your logo." };
   if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
   const d = site.content.logoDesign;
-  const config = d?.options?.[index];
+  const config = from === "refined" ? d?.refine?.options[index] : d?.options?.[index];
   if (!d || !config) return { error: "Those options expired. Show your logos again." };
   if (hasAddon(site, product)) return { error: "You already have this one." };
   await updateSite(site.id, { content: { logoDesign: { ...d, pending: { config, product } } } });
