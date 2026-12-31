@@ -37,7 +37,7 @@ function Examples({ files }: { files?: string[] }) {
     <span className="mt-1 flex flex-wrap items-center gap-3 border-t border-line pt-3">
       {files.map((f) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={f} src={f} alt="" className="h-8 w-auto max-w-[88px] object-contain" loading="lazy" />
+        <img key={f} src={f} alt="" className="h-10 w-auto max-w-[130px] object-contain" loading="lazy" />
       ))}
     </span>
   );
