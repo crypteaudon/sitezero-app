@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parse as parseFont, type Font } from "opentype.js";
 import { ICONS, type IconId } from "./icons";
 import { symbolAt } from "./symbol";
-import type { LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant } from "./types";
+import type { CrossTool, LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant } from "./types";
 
 /**
  * Draws logos as SVG. All text is turned into outlines with the bundled open-license fonts, so the
@@ -233,7 +233,7 @@ function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letter
       return `<path d="${text(nameFont, ini, x + s / 2 - w / 2, y + s / 2 + capHeight(nameFont, size) / 2, size).d}" fill="${p.mark}"/>`;
     }
     if (c.symbol) return picture(c, x, y, s, p.mark, false);
-    return `<path d="${ICONS[c.icon]}" transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${p.mark}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<path d="${ICONS[c.icon]}" transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${p.mark}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   let out = `<path d="${shapePath(c.shape, x, y, s)}" fill="${p.mark}"/>`;
   if (letters) {
@@ -355,6 +355,124 @@ function arcText(fontId: string, s: string, cx: number, cy: number, r: number, s
   return out;
 }
 
+/** Solid tool silhouettes on a 100×100 grid, standing upright (working end at the top). */
+const TOOL_SHAPES: Record<CrossTool, string> = {
+  hammer: '<rect x="45" y="30" width="10" height="66" rx="4"/><path d="M22 10h44l14 6v14H22z"/><path d="M66 10c10 0 18 6 20 14l-6 2c-2-5-7-8-14-8z"/>',
+  wrench: '<rect x="44.5" y="36" width="11" height="60" rx="5.5"/><path d="M35.7 8A20 20 0 1 0 64.3 8L57 8V20H43V8Z"/>',
+  brush: '<rect x="45.5" y="50" width="9" height="46" rx="4.5"/><rect x="39" y="38" width="22" height="13" rx="2"/><path d="M38 38V20c0-6 3-11 5-14h14c2 3 5 8 5 14v18z"/>',
+  screwdriver: '<rect x="47" y="8" width="6" height="46" rx="2"/><path d="M47 8l3-6 3 6z"/><rect x="40" y="52" width="20" height="44" rx="8"/>',
+  saw: '<path d="M40 4h22v58H40' + "l-6-4 6-4".repeat(7) + 'z"/><rect x="36" y="62" width="28" height="34" rx="10"/>',
+};
+
+/** Two solid tools crossed in an X, centered at (cx, cy), each s tall. */
+function crossedTools(tools: [CrossTool, CrossTool], cx: number, cy: number, s: number, color: string): string {
+  const k = s / 100;
+  return tools
+    // Cross low on the handles so the working ends spread apart, like a real crossed-tools badge.
+    .map((t, i) => `<g transform="translate(${cx} ${cy + s * 0.1}) rotate(${i ? -45 : 45}) translate(${-s / 2} ${-s * 0.64}) scale(${k})" fill="${color}">${TOOL_SHAPES[t]}</g>`)
+    .join("");
+}
+const STAR = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z";
+const star = (cx: number, cy: number, s: number, color: string) => `<path d="${STAR}" transform="translate(${cx - s / 2} ${cy - s / 2}) scale(${s / 24})" fill="${color}"/>`;
+
+/** Retro badge: nested rings, curved text top and bottom, symbol or crossed tools, and a ribbon banner with the name. */
+/** Like splitName, but a short suffix ("Co.", "Inc") stays with the name. */
+function splitKeepShort(name: string): { main: string; sub?: string | null } {
+  const r = splitName(name);
+  return r.sub && r.sub.replace(/[^A-Za-z]/g, "").length <= 3 ? { main: `${r.main} ${r.sub}` } : r;
+}
+
+function retroBadge(c: LogoConfig, p: Palette, v: LogoVariant): Drawn {
+  const [nameFont, smallFont] = facesFor(c);
+  const W = 640, H = 560, cx = W / 2, cy = 280, R = 250;
+  const { main, sub: fromName } = splitKeepShort(c.name);
+  const top = (c.sub ?? fromName ?? c.motto ?? "").toUpperCase();
+  const bottom = (c.motto && c.motto.toUpperCase() !== top ? c.motto : "").toUpperCase();
+  const light = v === "dark" || v === "mono-white";
+  const ink = light ? "#FFFFFF" : v === "mono-black" ? "#111111" : c.ink;
+  const ring = p.mark;
+  let b = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${light ? "none" : "#FFFFFF"}" stroke="${ring}" stroke-width="14"/>`;
+  b += `<circle cx="${cx}" cy="${cy}" r="${R - 66}" fill="none" stroke="${ring}" stroke-width="4"/>`;
+  b += `<circle cx="${cx}" cy="${cy}" r="${R - 20}" fill="none" stroke="${ring}" stroke-width="2"/>`;
+  const band = R - 43;
+  if (top) {
+    let ts = 34;
+    while (measure(smallFont, top, ts, 0.18) > Math.PI * band * 0.78 && ts > 14) ts -= 1;
+    b += arcText(smallFont, top, cx, cy, band, ts, 0.18, ink);
+  }
+  if (bottom) {
+    let bs = 28;
+    while (measure(smallFont, bottom, bs, 0.16) > Math.PI * band * 0.6 && bs > 12) bs -= 1;
+    b += arcText(smallFont, bottom, cx, cy, band, bs, 0.16, ink, true);
+  } else {
+    for (const dx of [-44, 0, 44]) b += star(cx + dx, cy + band + (dx ? -6 : 0), 22, v === "primary" ? c.accent : ink);
+  }
+  for (const side of [-1, 1]) b += star(cx + side * band, cy, 20, v === "primary" ? c.accent : ink);
+  // symbol above the ribbon
+  const symS = 118, symY = cy - 146;
+  if (c.crossed) b += crossedTools(c.crossed, cx, symY + symS / 2 + 6, symS * 1.3, ring);
+  else b += picture(c, cx - symS / 2, symY, symS, ring, false);
+  // ribbon banner
+  const rh = 104, ry = cy + 14, rw = W - 40, rx = (W - rw) / 2;
+  const tail = 34, fold = 18;
+  const dark = v === "primary" ? c.ink : ring;
+  b += `<path d="M${rx - 10} ${ry + fold}h${tail + 10}v${rh}h${-tail - 10}l${tail * 0.55} ${-rh / 2}Z" fill="${dark}"/>`;
+  b += `<path d="M${rx + rw + 10} ${ry + fold}h${-tail - 10}v${rh}h${tail + 10}l${-tail * 0.55} ${-rh / 2}Z" fill="${dark}"/>`;
+  b += `<rect x="${rx + tail - 6}" y="${ry}" width="${rw - 2 * tail + 12}" height="${rh}" fill="${v === "mono-white" ? "#FFFFFF" : ring}"/>`;
+  const name = applyCase(main, caseOf(c) === "lower" ? "upper" : caseOf(c));
+  let ns = 80;
+  const tr = trackingOf({ ...c, case: "upper" });
+  while (measure(nameFont, name, ns, tr) > rw - 2 * tail - 40 && ns > 26) ns -= 2;
+  const nw = measure(nameFont, name, ns, tr);
+  b += `<path d="${text(nameFont, name, cx - nw / 2, ry + rh / 2 + capHeight(nameFont, ns) / 2, ns, tr).d}" fill="${v === "mono-white" ? "#111111" : "#FFFFFF"}"/>`;
+  return { svg: wrap(W, H, b), width: W, height: H };
+}
+
+/** Stacked type logo: the name large on one or two lines, the trade between rules, a motto under it. */
+function stackLogo(c: LogoConfig, p: Palette): Drawn {
+  const [nameFont, smallFont] = facesFor(c);
+  const pad = 30, W0 = 900;
+  const { main, sub: fromName } = splitKeepShort(c.name);
+  const sub = (c.sub ?? fromName ?? "").toUpperCase();
+  const lines = nameLines(applyCase(main, caseOf(c)));
+  const tr = trackingOf(c);
+  let size = 130;
+  while (Math.max(...lines.map((l) => measure(nameFont, l, size, tr))) > W0 - pad * 2 && size > 40) size -= 2;
+  const ch = capHeight(nameFont, size);
+  const gap = size * (caseOf(c) === "upper" ? 0.95 : 1.05);
+  const widths = lines.map((l) => measure(nameFont, l, size, tr));
+  const W = Math.max(...widths) + pad * 2;
+  let y = pad;
+  let body = "";
+  if (c.symbol || c.layout === "stacked") {
+    const s = Math.min(130, size * 1.1);
+    body += picture(c, W / 2 - s / 2, y, s, p.mark, false);
+    y += s + 24;
+  }
+  lines.forEach((l, i) => {
+    body += `<path d="${text(nameFont, l, W / 2 - widths[i]! / 2, y + ch + i * gap, size, tr).d}" fill="${p.name}"/>`;
+  });
+  y += ch + (lines.length - 1) * gap;
+  if (sub) {
+    const ss = Math.max(20, size * 0.22);
+    const sw = measure(smallFont, sub, ss, 0.24);
+    const sy = y + ss * 1.1 + capHeight(smallFont, ss);
+    body += `<path d="${text(smallFont, sub, W / 2 - sw / 2, sy, ss, 0.24).d}" fill="${p.sub}"/>`;
+    const ly = sy - capHeight(smallFont, ss) / 2, lw = Math.max(30, (Math.max(...widths) - sw) / 2 - 24);
+    body += `<rect x="${W / 2 - sw / 2 - 18 - lw}" y="${ly - 2}" width="${lw}" height="4" fill="${p.accent}"/><rect x="${W / 2 + sw / 2 + 18}" y="${ly - 2}" width="${lw}" height="4" fill="${p.accent}"/>`;
+    y = sy;
+  }
+  if (c.motto) {
+    const ms = Math.max(16, size * 0.16);
+    const m = c.motto;
+    const mw = measure(smallFont, m, ms, 0.04);
+    y += ms * 1.6 + capHeight(smallFont, ms);
+    body += `<path d="${text(smallFont, m, W / 2 - mw / 2, y, ms, 0.04).d}" fill="${p.name}" opacity="0.8"/>`;
+  }
+  const H = y + pad + 10;
+  return { svg: wrap(W, H, body), width: W, height: H };
+}
+
 export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
   if (c.type !== "combination" && c.type !== "wordmark" && c.integrate === "swap") c = { ...c, integrate: undefined };
   const p = palette(c, v);
@@ -396,6 +514,9 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     const body = `<rect width="${W}" height="${H}" rx="${c.shape === "rounded" ? 18 : 0}" fill="${block}"/>` + fl.svg + nb.out;
     return { svg: wrap(W, H, body), width: W, height: H };
   }
+
+  if (c.type === "emblem" && c.retro) return retroBadge(c, p, v);
+  if (c.type === "stack") return stackLogo(c, p);
 
   if (c.type === "emblem" && c.ring) {
     // Round seal: name curved around the top of a ring, second line around the bottom, icon or initials in the middle.

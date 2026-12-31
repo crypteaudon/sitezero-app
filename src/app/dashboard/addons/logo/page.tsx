@@ -102,6 +102,7 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
     wordmark: ex({ type: "wordmark" }),
     emblem: ex({ type: "emblem", shape: "shield", upper: true }),
     boxed: ex({ type: "boxed", case: "lower", style: "eco" }),
+    stack: ex({ type: "stack", case: "upper", style: "rugged" }),
   };
   const vibeExamples: Record<string, string> = Object.fromEntries(VIBES.map((v) => [v.id, ex({ ...v.sample })]));
 

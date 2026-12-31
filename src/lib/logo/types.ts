@@ -1,7 +1,10 @@
 import type { IconId } from "./icons";
 
+export const CROSS_TOOLS = ["hammer", "wrench", "brush", "screwdriver", "saw"] as const;
+export type CrossTool = (typeof CROSS_TOOLS)[number];
+
 /** Logo types and settings. Plain data, safe for client components and the Site type. */
-export type LogoType = "wordmark" | "lettermark" | "combination" | "emblem" | "boxed";
+export type LogoType = "wordmark" | "lettermark" | "combination" | "emblem" | "boxed" | "stack";
 /** Lettering families; each has several typefaces (see draw.ts FACES). */
 export type LogoStyle = "modern" | "classic" | "rugged" | "friendly" | "bold" | "tech" | "luxury" | "script" | "eco";
 export type LogoCase = "upper" | "lower" | "title";
@@ -28,6 +31,12 @@ export interface LogoConfig {
   flourish?: LogoFlourish;
   /** Badge with the name curved around the top of a ring. */
   ring?: boolean;
+  /** Retro badge: curved text on top, a ribbon banner with the name, nested rings. */
+  retro?: boolean;
+  /** Short line for badges and stacks (tagline or trade). Never invented facts like a founding year. */
+  motto?: string;
+  /** Two solid tools crossed in an X (retro badges), drawn instead of a single symbol. */
+  crossed?: [CrossTool, CrossTool];
   /**
    * How the icon joins the name: swap = the icon replaces a letter "o" in the name;
    * free = the icon stands on its own, no container, sized to the lettering; boxed = icon in a shape.

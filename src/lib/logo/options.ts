@@ -1,6 +1,6 @@
 import type { IconId } from "./icons";
 import { TRADE_ICONS } from "./icons";
-import type { BuilderInput, LogoCase, LogoConfig, LogoFlourish, LogoShape, LogoStyle, LogoType } from "./types";
+import type { BuilderInput, CrossTool, LogoCase, LogoConfig, LogoFlourish, LogoShape, LogoStyle, LogoType } from "./types";
 import { VIBE_LETTERING } from "./vibes";
 
 /** Color sets owners pick from in the logo builder (or "my site colors"). */
@@ -16,6 +16,12 @@ export const PALETTES: { id: string; name: string; primary: string; accent: stri
 ];
 
 export type { BuilderInput };
+
+/** Tools that cross nicely on a retro badge, per trade. */
+const TOOL_PAIRS: Record<string, [CrossTool, CrossTool]> = {
+  handyman: ["hammer", "wrench"], remodeling: ["hammer", "saw"], plumbing: ["wrench", "wrench"], painting: ["brush", "brush"],
+  flooring: ["hammer", "saw"], decks: ["hammer", "saw"], fencing: ["hammer", "saw"], electrical: ["screwdriver", "wrench"], hvac: ["wrench", "screwdriver"],
+};
 
 const SHAPES: LogoShape[] = ["rounded", "circle", "hex", "shield"];
 
@@ -40,7 +46,9 @@ export function letteringFor(input: BuilderInput) {
 
 /** Six options for a round (round 1 or 2), spread across the chosen types, lettering, layouts and shapes. */
 export function generateOptions(input: BuilderInput & { style: NonNullable<BuilderInput["style"]> }, round: 1 | 2): LogoConfig[] {
-  const types = input.types.length ? input.types : (["combination", "wordmark", "emblem", "lettermark", "boxed"] as LogoType[]);
+  const picked = input.types.length ? input.types : (["combination", "wordmark", "emblem", "lettermark"] as LogoType[]);
+  // Each pick brings its close variants: name only → stack, badge → retro badge.
+  const types = picked.flatMap((t) => (t === "wordmark" ? ["wordmark", "stack"] : [t])) as LogoType[];
   const icons = [...new Set([input.icon, ...(TRADE_ICONS[input.industry] ?? ["house", "check"])].filter(Boolean))] as IconId[];
   const L = letteringFor(input);
   const out: LogoConfig[] = [];
@@ -71,7 +79,8 @@ export function generateOptions(input: BuilderInput & { style: NonNullable<Build
       case: type === "emblem" ? "upper" : kase,
       flourish: type === "emblem" || type === "lettermark" ? "none" : flourish,
       ...(type === "combination" ? { integrate: (["free", "swap", "boxed"] as const)[k % 3]! } : type === "lettermark" ? { integrate: (["boxed", "free"] as const)[k % 2]! } : {}),
-      ...(type === "emblem" && k % 2 ? { ring: true } : {}),
+      ...(type === "emblem" ? (k % 3 === 0 ? { retro: true, ...(TOOL_PAIRS[input.industry] && k % 2 === 0 ? { crossed: TOOL_PAIRS[input.industry] } : {}) } : k % 3 === 1 ? { ring: true } : {}) : {}),
+      ...(input.brief?.tagline ? { motto: input.brief.tagline.slice(0, 40) } : {}),
       ...(pal ? { primary: pal[0], accent: pal[1], ink: pal[2] } : input.palette),
     };
     const key = JSON.stringify([cfg.type, cfg.style, cfg.case, cfg.flourish, cfg.layout, cfg.shape, cfg.face, cfg.ring, cfg.integrate]);

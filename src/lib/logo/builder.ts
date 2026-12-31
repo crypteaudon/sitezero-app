@@ -4,9 +4,9 @@ import { drawLogo } from "./draw";
 import { USES, vibeById } from "./vibes";
 import { cleanSymbol } from "./symbol";
 import { generateOptions } from "./options";
-import type { BuilderInput, LogoBrief, LogoConfig, LogoStyle, LogoType } from "./types";
+import { CROSS_TOOLS, type BuilderInput, type CrossTool, type LogoBrief, type LogoConfig, type LogoStyle, type LogoType } from "./types";
 
-const TYPES: LogoType[] = ["wordmark", "lettermark", "combination", "emblem", "boxed"];
+const TYPES: LogoType[] = ["wordmark", "lettermark", "combination", "emblem", "boxed", "stack"];
 const STYLES: LogoStyle[] = ["modern", "classic", "rugged", "friendly", "bold", "tech", "luxury", "script", "eco"];
 const CASES = ["upper", "lower", "title"] as const;
 const FLOURISHES = ["none", "bar", "swoosh", "roofline", "peaks"] as const;
@@ -64,6 +64,9 @@ export function cleanConfig(raw: unknown): LogoConfig | null {
     ...(CASES.includes(r.case as never) ? { case: r.case as LogoConfig["case"] } : {}),
     ...(FLOURISHES.includes(r.flourish as never) ? { flourish: r.flourish as LogoConfig["flourish"] } : {}),
     ...(r.ring ? { ring: true } : {}),
+    ...(r.retro ? { retro: true } : {}),
+    ...(typeof r.motto === "string" && r.motto.trim() ? { motto: r.motto.trim().slice(0, 40) } : {}),
+    ...(Array.isArray(r.crossed) && r.crossed.length === 2 && r.crossed.every((t) => (CROSS_TOOLS as readonly unknown[]).includes(t)) ? { crossed: r.crossed as [CrossTool, CrossTool] } : {}),
     ...(cleanSymbol(r.symbol) ? { symbol: cleanSymbol(r.symbol)! } : {}),
     ...(["swap", "free", "boxed"].includes(r.integrate as string) ? { integrate: r.integrate as LogoConfig["integrate"] } : {}),
     primary: String(r.primary).toUpperCase(),

@@ -4,8 +4,10 @@ import { callTool } from "../research/claude";
 import { contrast } from "./brand";
 import { cleanConfig, optionsFor } from "./builder";
 import { ICONS, TRADE_ICONS } from "./icons";
+import { CROSS_TOOLS } from "./types";
 import { CARD_INTENT, USES, vibeById } from "./vibes";
 import { STYLE_NOTES, drawLogo, onBackground } from "./draw";
+import { cleanSymbol } from "./symbol";
 import { png } from "./render";
 import { imageBlock, logoFromLink } from "./look";
 import { letteringFor } from "./options";
@@ -29,7 +31,10 @@ const TOOL = {
         items: {
           type: "object",
           properties: {
-            type: { enum: ["combination", "lettermark", "wordmark", "emblem", "boxed"], description: "combination = icon in a shape beside or above the name; lettermark = initials in a shape beside the name; wordmark = name only, with an optional flourish; emblem = badge (shield or circle with icon, name and ribbon, or with ring=true a round seal with the name curved around the top); boxed = name knocked out of a solid block, like a patch." },
+            type: { enum: ["combination", "lettermark", "wordmark", "stack", "emblem", "boxed"], description: "combination = symbol beside, after or above the name (or built into it with integrate=swap); lettermark = initials mark beside the name; wordmark = name only, one line; stack = big bold name on one or two centered lines with the trade between thin rules and an optional motto (the classic typographic trade logo); emblem = badge: retro=true gives the vintage trade badge (nested rings, curved trade text on top, symbol or crossed tools, a ribbon banner with the name), ring=true a round seal, otherwise a shield or circle; boxed = name knocked out of a solid block, like a patch." },
+            retro: { type: "boolean", description: "Emblem only: vintage trade badge with a ribbon banner. Great for rugged and classic vibes, trucks and shirts." },
+            motto: { type: "string", description: "Short line for retro badges and stacks: their tagline or a plain phrase from the brief (like \"Residential & Commercial\"). Never invent facts such as a founding year or awards." },
+            crossed: { type: "array", items: { enum: [...CROSS_TOOLS] }, minItems: 2, maxItems: 2, description: "Retro badges only, for trades that use these tools: two solid tools crossed in an X (like hammer + wrench), instead of a symbol." },
             style: { enum: Object.keys(STYLE_NOTES), description: Object.entries(STYLE_NOTES).map(([k, v]) => `${k} = ${v}`).join("; ") },
             face: { type: "integer", minimum: 0, maximum: 4, description: "Which typeface within the style (0 = main; others listed in order in the style notes)." },
             case: { enum: ["upper", "lower", "title"], description: "upper = ALL CAPS, lower = all lowercase, title = as the name is written." },
@@ -95,6 +100,10 @@ export async function designOptions(
       "versatile in a horizontal layout; quality lettering that fits the personality; at most two colors plus a dark neutral, with one hero color; " +
       "still works in one color, black or white; optically balanced; and true to the business. " +
       "Use flourishes rarely, only when they add meaning (peaks for outdoor work, a roofline for home work). " +
+      "Proven trade-logo patterns to draw on: letter and object merged (a hammer forming the top of an A, an L that becomes a pipe and faucet, a P shaped like a house, a sparkle dotting an i); " +
+      "a solid house or roof silhouette with the initial or a tool cut out in negative space; vintage badges with curved text, crossed tools and a ribbon banner; " +
+      "big stacked condensed type with the trade between rules. Symbols are SOLID filled shapes with negative space, not thin outlines. " +
+      "Size the symbol to the lettering and keep weights matched. Two colors at most; light on dark is fine. " +
       "Respect anything they said to avoid. Keep primary and ink dark enough for white text. " +
       "Pick icons from the trade and what they said about themselves (24/7 or fast: bolt or clock; family: house or heart; eco: leaf or sprout). " +
       "Draw a custom symbol for every option except plain wordmarks. Great small-business symbols merge two ideas into one simple shape " +
@@ -119,9 +128,11 @@ export async function designOptions(
     if (c && c.symbol && c.type === "combination" && !c.integrate) c.integrate = "free";
     // White marks must read on the main color unless it's the owner's own pick.
     if (!c || ((b?.designerColors || c.primary !== input.palette.primary.toUpperCase()) && contrast(c.primary, "#FFFFFF") < 3)) continue;
-    // Logo types are the owner's call: anything else is moved to one they picked.
-    if (input.types.length && !input.types.includes(c.type)) c.type = input.types[configs.length % input.types.length]!;
-    if (c.type !== "emblem") delete c.ring;
+    // Logo types are the owner's call: anything outside their picks (and each pick's close variants) moves to one they picked.
+    const FAMILY: Record<string, string[]> = { wordmark: ["wordmark", "stack", "boxed"], emblem: ["emblem", "boxed"], combination: ["combination"], lettermark: ["lettermark"] };
+    const allowed = input.types.flatMap((t) => FAMILY[t] ?? [t]);
+    if (input.types.length && !allowed.includes(c.type)) c.type = input.types[configs.length % input.types.length]!;
+    if (c.type !== "emblem") { delete c.ring; delete c.retro; delete c.crossed; }
     if (b?.vibes.length) {
       if (!L.styles.includes(c.style)) c.style = L.styles[0]!;
       const sc = L.casesFor(c.style);
@@ -138,6 +149,7 @@ export async function designOptions(
       reasons.push("");
     }
   }
+  await redrawSymbols(configs);
   if (configs.length > 6) {
     const picked = await reviewOptions(configs, lines.join("\n"));
     if (picked) return { configs: picked.map((p) => configs[p.index]!), reasons: picked.map((p) => p.caption) };
@@ -255,4 +267,59 @@ async function briefImages(input: BuilderInput): Promise<unknown[]> {
     if (img) out.push({ type: "text", text: `Competitor ${i + 1} (${b!.competitors![i]}):` }, img);
   });
   return out;
+}
+
+const REDRAW_TOOL = {
+  name: "redrawn_symbols",
+  description: "Improved versions of the drawn symbols.",
+  input_schema: {
+    type: "object",
+    properties: {
+      symbols: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { index: { type: "integer" }, symbol: { type: "string", description: "The improved symbol, same rules as before (SVG shapes on a 100×100 grid with color tokens)." } },
+          required: ["index", "symbol"],
+        },
+      },
+    },
+    required: ["symbols"],
+  },
+} as const;
+
+/**
+ * Look-and-redraw: Claude sees each custom symbol it drew (big, and inside the logo) and redraws it
+ * to fix what looks off: stray bits, uneven weights, muddled shapes, thin lines. Keeps the idea.
+ */
+async function redrawSymbols(configs: LogoConfig[]): Promise<void> {
+  const withSym = configs.map((c, i) => ({ c, i })).filter((x) => x.c.symbol);
+  if (!withSym.length) return;
+  const content: unknown[] = [{ type: "text", text: "These are the symbols you drew, each shown large and in its logo. Redraw every one to professional quality." }];
+  for (const { c, i } of withSym) {
+    const big = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#FFFFFF"/>${c.symbol!.replace(/(fill|stroke)="primary"/g, `$1="${c.primary}"`).replace(/(fill|stroke)="accent"/g, `$1="${c.accent}"`).replace(/(fill|stroke)="ink"/g, `$1="${c.ink}"`).replace(/(fill|stroke)="white"/g, '$1="#FFFFFF"')}</svg>`;
+    content.push(
+      { type: "text", text: `Symbol ${i} (current code: ${c.symbol}):` },
+      { type: "image", source: { type: "base64", media_type: "image/png", data: png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="${c.primary}">${big.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`, 360).toString("base64") } },
+      { type: "image", source: { type: "base64", media_type: "image/png", data: png(onBackground(drawLogo(c), "#FFFFFF", 30).svg, 600).toString("base64") } },
+    );
+  }
+  const out = (await callTool({
+    system:
+      "You are a senior logo designer polishing symbols you sketched. For each one: keep the idea, fix what looks off in the picture. " +
+      "Make shapes solid and bold with clean negative space; consistent weights; even margins on the 100×100 grid; no stray dots, gaps, overlaps or thin hairlines; " +
+      "optically centered; recognizable at 32 px and in one color. Same rules: only path, circle, rect, ellipse, polygon, polyline, line, g; color tokens primary, accent, ink, white, none. " +
+      "Answer only by calling the redrawn_symbols tool with every symbol.",
+    user: content,
+    tool: REDRAW_TOOL as never,
+    maxTokens: 10000,
+    timeoutMs: 120_000,
+    model: process.env.LOGO_MODEL?.trim() || "claude-opus-5-5",
+    autoTool: true,
+  })) as { symbols?: { index: number; symbol: string }[] } | null;
+  for (const r of out?.symbols ?? []) {
+    const c = configs[r.index];
+    const clean = cleanSymbol(r.symbol);
+    if (c && c.symbol && clean) c.symbol = clean;
+  }
 }
