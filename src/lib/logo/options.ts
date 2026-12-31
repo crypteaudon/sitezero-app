@@ -1,6 +1,7 @@
 import type { IconId } from "./icons";
 import { TRADE_ICONS } from "./icons";
-import type { BuilderInput, LogoConfig, LogoShape, LogoType } from "./types";
+import type { BuilderInput, LogoCase, LogoConfig, LogoFlourish, LogoShape, LogoStyle, LogoType } from "./types";
+import { VIBE_LETTERING } from "./vibes";
 
 /** Color sets owners pick from in the logo builder (or "my site colors"). */
 export const PALETTES: { id: string; name: string; primary: string; accent: string; ink: string }[] = [
@@ -18,33 +19,61 @@ export type { BuilderInput };
 
 const SHAPES: LogoShape[] = ["rounded", "circle", "hex", "shield"];
 
-/** Six options for a round (round 1 or 2), spread across the chosen types, layouts and shapes. */
+/** Lettering choices allowed by the brief's vibes (all styles when no vibe was picked). */
+export function letteringFor(input: BuilderInput) {
+  const vibes = (input.brief?.vibes ?? []).map((v) => VIBE_LETTERING[v]).filter(Boolean);
+  const all: LogoCase[] = ["title", "lower", "upper"];
+  if (!vibes.length) return { styles: [input.style ?? "modern", "tech", "classic", "rugged"] as LogoStyle[], cases: all, casesFor: (_s: LogoStyle) => all, flourishes: ["none", "swoosh", "bar", "peaks"] as LogoFlourish[], palettes: [] as [string, string, string][] };
+  const uniq = <T,>(xs: T[]) => [...new Set(xs)];
+  // Each style keeps the letter cases of the vibe it came from (classic serif isn't set lowercase just because rugged allows it).
+  const byStyle = new Map<LogoStyle, LogoCase[]>();
+  for (const v of vibes) for (const st of v!.styles) byStyle.set(st, uniq([...(byStyle.get(st) ?? []), ...v!.cases]));
+  const cases = uniq(vibes.flatMap((v) => v!.cases));
+  return {
+    casesFor: (st: LogoStyle) => byStyle.get(st) ?? cases,
+    styles: uniq([...(input.style ? [input.style] : []), ...vibes.flatMap((v) => v!.styles)]),
+    cases: uniq(vibes.flatMap((v) => v!.cases)),
+    flourishes: uniq(vibes.flatMap((v) => v!.flourishes)),
+    palettes: vibes.flatMap((v) => v!.palettes),
+  };
+}
+
+/** Six options for a round (round 1 or 2), spread across the chosen types, lettering, layouts and shapes. */
 export function generateOptions(input: BuilderInput & { style: NonNullable<BuilderInput["style"]> }, round: 1 | 2): LogoConfig[] {
-  const types = input.types.length ? input.types : (["combination", "lettermark", "wordmark", "emblem"] as LogoType[]);
+  const types = input.types.length ? input.types : (["combination", "wordmark", "emblem", "lettermark", "boxed"] as LogoType[]);
   const icons = [...new Set([input.icon, ...(TRADE_ICONS[input.industry] ?? ["house", "check"])].filter(Boolean))] as IconId[];
+  const L = letteringFor(input);
   const out: LogoConfig[] = [];
   const seen = new Set<string>();
   const base = round === 1 ? 0 : 3;
-  for (let i = 0; out.length < 6 && i < 40; i++) {
-    const type = types[(i + base) % types.length]!;
-    const layout = (i + base) % 2 === 0 ? "inline" : "stacked";
-    const shape = SHAPES[(Math.floor(i / types.length) + i + base) % SHAPES.length]!;
-    const face = ((i + base + Math.floor(i / 4) + (round === 2 ? 1 : 0)) % 2) as 0 | 1;
-    const icon = type === "emblem" ? icons[round === 1 ? 0 : 1 % icons.length]! : icons[(i + base) % icons.length]!;
-    const upper = input.style === "rugged" ? i % 5 !== 4 : input.style === "friendly" ? i % 5 === 4 : (i + base) % 3 === 0;
+  const LAYOUTS = ["inline", "stacked", "right"] as const;
+  for (let i = 0; out.length < 6 && i < 60; i++) {
+    const k = i + base;
+    const type = types[k % types.length]!;
+    const style = L.styles[(k + Math.floor(i / 3)) % L.styles.length]!;
+    const sc = L.casesFor(style);
+    const kase = sc[Math.floor(k / L.styles.length) % sc.length]!;
+    const flourish = L.flourishes[(k * 2 + Math.floor(i / 4)) % L.flourishes.length]!;
+    const shape = SHAPES[(Math.floor(i / types.length) + k) % SHAPES.length]!;
+    const face = (k + Math.floor(i / 5)) % 3;
+    const icon = icons[k % icons.length]!;
+    const pal = input.brief?.designerColors && L.palettes.length ? L.palettes[k % L.palettes.length]! : null;
     const cfg: LogoConfig = {
       name: input.name,
       ...(input.sub ? { sub: input.sub } : {}),
       type,
-      style: input.style,
+      style,
       face,
       icon,
-      shape,
-      layout: type === "wordmark" || type === "emblem" ? "inline" : layout,
-      upper,
-      ...input.palette,
+      shape: type === "emblem" ? (k % 2 ? "circle" : "shield") : shape,
+      layout: type === "combination" || type === "lettermark" ? LAYOUTS[k % 3]! : "inline",
+      upper: kase === "upper",
+      case: type === "emblem" ? "upper" : kase,
+      flourish: type === "emblem" || type === "lettermark" ? "none" : flourish,
+      ...(type === "emblem" && k % 2 ? { ring: true } : {}),
+      ...(pal ? { primary: pal[0], accent: pal[1], ink: pal[2] } : input.palette),
     };
-    const key = JSON.stringify([cfg.type, cfg.layout, cfg.shape, cfg.face, cfg.icon, cfg.upper]);
+    const key = JSON.stringify([cfg.type, cfg.style, cfg.case, cfg.flourish, cfg.layout, cfg.shape, cfg.face, cfg.ring]);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(cfg);

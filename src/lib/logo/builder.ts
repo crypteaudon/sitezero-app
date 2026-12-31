@@ -5,8 +5,10 @@ import { USES, vibeById } from "./vibes";
 import { generateOptions } from "./options";
 import type { BuilderInput, LogoBrief, LogoConfig, LogoStyle, LogoType } from "./types";
 
-const TYPES: LogoType[] = ["wordmark", "lettermark", "combination", "emblem"];
-const STYLES: LogoStyle[] = ["modern", "classic", "rugged", "friendly"];
+const TYPES: LogoType[] = ["wordmark", "lettermark", "combination", "emblem", "boxed"];
+const STYLES: LogoStyle[] = ["modern", "classic", "rugged", "friendly", "bold", "tech", "luxury", "script", "eco"];
+const CASES = ["upper", "lower", "title"] as const;
+const FLOURISHES = ["none", "bar", "swoosh", "roofline", "peaks"] as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Checks builder answers from the browser. Returns a clean input or an error message. */
@@ -53,11 +55,14 @@ export function cleanConfig(raw: unknown): LogoConfig | null {
     ...(sub ? { sub } : {}),
     type: r.type as LogoType,
     style: r.style as LogoStyle,
-    face: r.face === 1 ? 1 : 0,
+    face: Math.max(0, Math.min(5, Math.round(Number(r.face) || 0))),
     icon: typeof r.icon === "string" && r.icon in ICONS ? (r.icon as IconId) : "house",
     shape: (["circle", "rounded", "hex", "shield"] as const).includes(r.shape as never) ? (r.shape as LogoConfig["shape"]) : "rounded",
-    layout: r.layout === "stacked" ? "stacked" : "inline",
-    upper: Boolean(r.upper),
+    layout: r.layout === "stacked" ? "stacked" : r.layout === "right" ? "right" : "inline",
+    upper: r.case ? r.case === "upper" : Boolean(r.upper),
+    ...(CASES.includes(r.case as never) ? { case: r.case as LogoConfig["case"] } : {}),
+    ...(FLOURISHES.includes(r.flourish as never) ? { flourish: r.flourish as LogoConfig["flourish"] } : {}),
+    ...(r.ring ? { ring: true } : {}),
     primary: String(r.primary).toUpperCase(),
     accent: String(r.accent).toUpperCase(),
     ink: String(r.ink).toUpperCase(),

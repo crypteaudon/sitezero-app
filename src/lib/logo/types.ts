@@ -1,8 +1,12 @@
 import type { IconId } from "./icons";
 
 /** Logo types and settings. Plain data, safe for client components and the Site type. */
-export type LogoType = "wordmark" | "lettermark" | "combination" | "emblem";
-export type LogoStyle = "modern" | "classic" | "rugged" | "friendly";
+export type LogoType = "wordmark" | "lettermark" | "combination" | "emblem" | "boxed";
+/** Lettering families; each has several typefaces (see draw.ts FACES). */
+export type LogoStyle = "modern" | "classic" | "rugged" | "friendly" | "bold" | "tech" | "luxury" | "script" | "eco";
+export type LogoCase = "upper" | "lower" | "title";
+/** Shape drawn with the name: a bar, a curved swoosh, a roofline or mountain peaks. */
+export type LogoFlourish = "none" | "bar" | "swoosh" | "roofline" | "peaks";
 export type LogoShape = "circle" | "rounded" | "hex" | "shield";
 export type LogoVariant = "primary" | "dark" | "mono-black" | "mono-white" | "icon";
 
@@ -12,12 +16,18 @@ export interface LogoConfig {
   sub?: string;
   type: LogoType;
   style: LogoStyle;
-  /** 0 or 1: the style's main or alternate typeface. */
-  face: 0 | 1;
+  /** Which of the style's typefaces (0 = main). */
+  face: number;
   icon: IconId;
   shape: LogoShape;
-  layout: "inline" | "stacked";
+  /** inline = mark left of the name; right = mark after the name; stacked = mark above. */
+  layout: "inline" | "stacked" | "right";
+  /** Older setting; `case` wins when set. */
   upper: boolean;
+  case?: LogoCase;
+  flourish?: LogoFlourish;
+  /** Badge with the name curved around the top of a ring. */
+  ring?: boolean;
   primary: string;
   accent: string;
   ink: string;

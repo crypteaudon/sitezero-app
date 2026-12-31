@@ -4,35 +4,91 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseFont, type Font } from "opentype.js";
 import { ICONS, type IconId } from "./icons";
-import type { LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant } from "./types";
+import type { LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant } from "./types";
 
 /**
  * Draws logos as SVG. All text is turned into outlines with the bundled open-license fonts, so the
  * files look the same everywhere (no font installs, prints sharp at any size).
  */
-export type { LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant };
+export type { LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant };
 
-const FACES: Record<LogoStyle, [string, string][]> = {
-  // [name font, small-text font]
-  modern: [["archivo-900", "archivo-500"], ["archivo-800", "archivo-500"]],
-  classic: [["fraunces-700", "archivo-500"], ["fraunces-500", "fraunces-500"]],
-  rugged: [["oswald-700", "oswald-500"], ["zilla-slab-700", "zilla-slab-500"]],
-  friendly: [["nunito-800", "nunito-700"], ["archivo-800", "nunito-700"]],
+/** Typefaces per lettering style: [name font, small-text font]. More faces = more variety. */
+export const FACES: Record<LogoStyle, [string, string][]> = {
+  modern: [["archivo-900", "archivo-500"], ["archivo-800", "archivo-500"], ["poppins-800", "poppins-500"]],
+  classic: [["fraunces-700", "archivo-500"], ["playfair-700", "archivo-500"], ["fraunces-500", "fraunces-500"]],
+  rugged: [["oswald-700", "oswald-500"], ["black-ops-one", "oswald-500"], ["zilla-slab-700", "zilla-slab-500"], ["audiowide", "oswald-500"]],
+  friendly: [["nunito-800", "nunito-700"], ["quicksand-700", "nunito-700"], ["poppins-600", "nunito-700"]],
+  bold: [["barlow-sc-800i", "barlow-sc-600i"], ["archivo-900", "barlow-sc-600i"], ["black-ops-one", "barlow-sc-600i"]],
+  tech: [["poppins-600", "poppins-500"], ["sora-700", "poppins-500"], ["audiowide", "poppins-500"]],
+  luxury: [["syncopate-700", "syncopate-400"], ["cormorant-600", "syncopate-400"], ["playfair-700", "syncopate-400"]],
+  script: [["pacifico", "poppins-500"], ["playfair-700", "poppins-500"]],
+  eco: [["bitter-800", "bitter-500"], ["quicksand-700", "poppins-500"], ["nunito-800", "nunito-700"]],
 };
+/** What each lettering style looks like, for the AI designer and the brief. */
+export const STYLE_NOTES: Record<LogoStyle, string> = {
+  modern: "bold geometric sans (Archivo, Poppins)",
+  classic: "traditional serif (Fraunces, Playfair)",
+  rugged: "condensed, stencil or slab; tough (Oswald, Black Ops One stencil, Zilla Slab, Audiowide wide techno)",
+  friendly: "rounded, soft sans (Nunito, Quicksand)",
+  bold: "heavy slanted italic sans that reads as speed (Barlow italic), or black stencil",
+  tech: "clean geometric sans that looks great in lowercase (Poppins, Sora), or wide techno (Audiowide)",
+  luxury: "very wide spaced capitals (Syncopate) or elegant high-contrast serif (Cormorant, Playfair)",
+  script: "connected script (Pacifico), best for initials and short names; never all caps",
+  eco: "chunky friendly serif that looks great lowercase (Bitter), or rounded sans (Quicksand)",
+};
+const T = (family: string, weight: number, fallback: string): { family: string; weight: number; google: string; fallback: string } => ({ family, weight, google: family, fallback });
+const SANS = "Arial, Helvetica, sans-serif";
+const SERIF = "Georgia, 'Times New Roman', serif";
 export const TYPEFACES: Record<string, { family: string; weight: number; google: string; fallback: string }> = {
-  "archivo-900": { family: "Archivo", weight: 900, google: "Archivo", fallback: "Arial Black, Helvetica, sans-serif" },
-  "archivo-800": { family: "Archivo", weight: 800, google: "Archivo", fallback: "Arial, Helvetica, sans-serif" },
-  "archivo-500": { family: "Archivo", weight: 500, google: "Archivo", fallback: "Arial, Helvetica, sans-serif" },
-  "fraunces-700": { family: "Fraunces", weight: 700, google: "Fraunces", fallback: "Georgia, 'Times New Roman', serif" },
-  "fraunces-500": { family: "Fraunces", weight: 500, google: "Fraunces", fallback: "Georgia, 'Times New Roman', serif" },
-  "oswald-700": { family: "Oswald", weight: 700, google: "Oswald", fallback: "Impact, 'Arial Narrow', sans-serif" },
-  "oswald-500": { family: "Oswald", weight: 500, google: "Oswald", fallback: "'Arial Narrow', Arial, sans-serif" },
-  "zilla-slab-700": { family: "Zilla Slab", weight: 700, google: "Zilla Slab", fallback: "Rockwell, Georgia, serif" },
-  "zilla-slab-500": { family: "Zilla Slab", weight: 500, google: "Zilla Slab", fallback: "Rockwell, Georgia, serif" },
-  "nunito-800": { family: "Nunito", weight: 800, google: "Nunito", fallback: "'Trebuchet MS', Arial, sans-serif" },
-  "nunito-700": { family: "Nunito", weight: 700, google: "Nunito", fallback: "'Trebuchet MS', Arial, sans-serif" },
+  "archivo-900": T("Archivo", 900, "Arial Black, Helvetica, sans-serif"),
+  "archivo-800": T("Archivo", 800, SANS),
+  "archivo-500": T("Archivo", 500, SANS),
+  "fraunces-700": T("Fraunces", 700, SERIF),
+  "fraunces-500": T("Fraunces", 500, SERIF),
+  "oswald-700": T("Oswald", 700, "Impact, 'Arial Narrow', sans-serif"),
+  "oswald-500": T("Oswald", 500, "'Arial Narrow', Arial, sans-serif"),
+  "zilla-slab-700": T("Zilla Slab", 700, "Rockwell, Georgia, serif"),
+  "zilla-slab-500": T("Zilla Slab", 500, "Rockwell, Georgia, serif"),
+  "nunito-800": T("Nunito", 800, "'Trebuchet MS', Arial, sans-serif"),
+  "nunito-700": T("Nunito", 700, "'Trebuchet MS', Arial, sans-serif"),
+  "poppins-800": T("Poppins", 800, SANS),
+  "poppins-600": T("Poppins", 600, SANS),
+  "poppins-500": T("Poppins", 500, SANS),
+  "sora-700": T("Sora", 700, SANS),
+  "barlow-sc-800i": T("Barlow Semi Condensed", 800, "'Arial Narrow', Arial, sans-serif"),
+  "barlow-sc-600i": T("Barlow Semi Condensed", 600, "'Arial Narrow', Arial, sans-serif"),
+  "black-ops-one": T("Black Ops One", 400, "Impact, sans-serif"),
+  "audiowide": T("Audiowide", 400, "'Arial Black', sans-serif"),
+  "playfair-700": T("Playfair Display", 700, SERIF),
+  "pacifico": T("Pacifico", 400, "'Brush Script MT', cursive"),
+  "bitter-800": T("Bitter", 800, SERIF),
+  "bitter-500": T("Bitter", 500, SERIF),
+  "quicksand-700": T("Quicksand", 700, SANS),
+  "syncopate-700": T("Syncopate", 700, "'Arial Black', sans-serif"),
+  "syncopate-400": T("Syncopate", 400, SANS),
+  "cormorant-600": T("Cormorant Garamond", 600, SERIF),
 };
-export const facesFor = (c: Pick<LogoConfig, "style" | "face">) => FACES[c.style][c.face];
+export const facesFor = (c: Pick<LogoConfig, "style" | "face">) => {
+  const list = FACES[c.style] ?? FACES.modern;
+  return list[Math.abs(Math.round(c.face || 0)) % list.length]!;
+};
+/** Letter case for the name; script lettering is never all caps. */
+export function caseOf(c: Pick<LogoConfig, "case" | "upper" | "style" | "face">): LogoCase {
+  const k: LogoCase = c.case ?? (c.upper ? "upper" : "title");
+  if (k === "upper" && facesFor(c)[0] === "pacifico") return "title";
+  return k;
+}
+const applyCase = (s: string, k: LogoCase) => (k === "upper" ? s.toUpperCase() : k === "lower" ? s.toLowerCase() : s);
+/** Letter spacing for the name (em): wide for luxury capitals, tight for lowercase. */
+function trackingOf(c: LogoConfig): number {
+  const f = facesFor(c)[0];
+  const k = caseOf(c);
+  if (f.startsWith("syncopate")) return 0.12;
+  if (c.style === "luxury" && k === "upper") return 0.14;
+  if (k === "upper") return 0.02;
+  if (k === "lower") return -0.02;
+  return -0.01;
+}
 
 const cache = new Map<string, Font>();
 export function font(id: string): Font {
@@ -127,7 +183,7 @@ function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letter
   let out = `<path d="${shapePath(c.shape, x, y, s)}" fill="${p.mark}"/>`;
   if (letters) {
     const [nameFont] = facesFor(c);
-    const ini = initials(c.name);
+    const ini = caseOf(c) === "lower" ? initials(c.name).toLowerCase() : initials(c.name);
     const size = s * (ini.length > 1 ? 0.46 : 0.56);
     const w = measure(nameFont, ini, size);
     const ch = capHeight(nameFont, size);
@@ -140,28 +196,89 @@ function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letter
   return out;
 }
 
-/** Name block (main name, optional sub line). Returns paths and size. */
+/** Splits a long name into two balanced lines ("The Landscape" / "Addict"); short names stay on one. */
+function nameLines(main: string): string[] {
+  const words = main.split(/\s+/);
+  if (main.length <= 14 || words.length < 2) return [main];
+  let best = 1, diff = Infinity;
+  for (let k = 1; k < words.length; k++) {
+    const d = Math.abs(words.slice(0, k).join(" ").length - words.slice(k).join(" ").length);
+    if (d < diff) { diff = d; best = k; }
+  }
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+}
+
+/** Name block (main name on one or two lines, optional sub line). Returns paths and size. */
 function nameBlock(c: LogoConfig, p: Palette, x: number, top: number, size: number, align: "left" | "center", centerX = 0) {
   const [nameFont, smallFont] = facesFor(c);
   const { main, sub: fromName } = splitName(c.name);
   const sub = c.sub ?? fromName;
-  const mainText = c.upper ? main.toUpperCase() : main;
+  const tr = trackingOf(c);
+  const lines = nameLines(applyCase(main, caseOf(c)));
   const ch = capHeight(nameFont, size);
-  const mw = measure(nameFont, mainText, size, c.upper ? 0.02 : -0.01);
-  const subText = sub ? sub.toUpperCase() : "";
+  const gap = size * (caseOf(c) === "upper" ? 0.92 : 1.02);
+  const widths = lines.map((l) => measure(nameFont, l, size, tr));
+  const mw = Math.max(...widths);
+  const subText = sub ? (caseOf(c) === "lower" ? sub.toLowerCase() : sub.toUpperCase()) : "";
   const subSize = size * 0.3;
   const sw = sub ? measure(smallFont, subText, subSize, 0.22) : 0;
   const width = Math.max(mw, sw);
-  const mx = align === "center" ? centerX - mw / 2 : x;
-  let out = `<path d="${text(nameFont, mainText, mx, top + ch, size, c.upper ? 0.02 : -0.01).d}" fill="${p.name}"/>`;
-  let h = ch;
+  let out = "";
+  lines.forEach((l, i) => {
+    const lx = align === "center" ? centerX - widths[i]! / 2 : x;
+    out += `<path d="${text(nameFont, l, lx, top + ch + i * gap, size, tr).d}" fill="${p.name}"/>`;
+  });
+  const last = top + ch + (lines.length - 1) * gap;
+  let h = last - top;
   if (sub) {
     const sx = align === "center" ? centerX - sw / 2 : x;
-    const sy = top + ch + subSize * 1.15 + capHeight(smallFont, subSize);
+    const sy = last + subSize * 1.15 + capHeight(smallFont, subSize);
     out += `<path d="${text(smallFont, subText, sx, sy, subSize, 0.22).d}" fill="${p.sub}"/>`;
     h = sy - top;
   }
   return { out, width, height: h, cap: ch };
+}
+
+/** Flourish drawn under (swoosh, bar) or over (roofline, peaks) a name block at (x, top) with width w. */
+function flourish(kind: LogoFlourish | undefined, x: number, top: number, w: number, h: number, color: string): { svg: string; above: number; below: number } {
+  if (!kind || kind === "none") return { svg: "", above: 0, below: 0 };
+  if (kind === "bar") return { svg: `<rect x="${x}" y="${top + h + 22}" width="${Math.min(120, w * 0.3)}" height="10" rx="5" fill="${color}"/>`, above: 0, below: 32 };
+  if (kind === "swoosh") {
+    const y = top + h + 14, x1 = x + w * 0.06, x2 = x + w * 0.9;
+    const d = `M${x1} ${y}Q${(x1 + x2) / 2} ${y + 34} ${x2} ${y + 2}Q${(x1 + x2) / 2} ${y + 22} ${x1} ${y}Z`;
+    return { svg: `<path d="${d}" fill="${color}"/>`, above: 0, below: 40 };
+  }
+  if (kind === "roofline") {
+    const peakX = x + w * 0.5, y0 = top - 12, rise = Math.min(46, w * 0.12);
+    return { svg: `<path d="M${x + w * 0.18} ${y0}L${peakX} ${y0 - rise}L${x + w * 0.82} ${y0}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`, above: rise + 22, below: 0 };
+  }
+  // peaks: a mountain range
+  const y0 = top - 10, ph = Math.min(60, w * 0.16), pw = Math.min(w * 0.7, 360), sx = x + (w - pw) / 2;
+  const d = `M${sx} ${y0}L${sx + pw * 0.22} ${y0 - ph * 0.55}L${sx + pw * 0.34} ${y0 - ph * 0.3}L${sx + pw * 0.55} ${y0 - ph}L${sx + pw * 0.72} ${y0 - ph * 0.45}L${sx + pw * 0.82} ${y0 - ph * 0.62}L${sx + pw} ${y0}Z`;
+  return { svg: `<path d="${d}" fill="${color}"/>`, above: ph + 18, below: 0 };
+}
+
+/** Text set along an arc (center cx, cy, radius r), reading left to right on the top or bottom. */
+function arcText(fontId: string, s: string, cx: number, cy: number, r: number, size: number, tracking: number, color: string, bottom = false): string {
+  const f = font(fontId);
+  const glyphs = f.stringToGlyphs(s);
+  const scale = size / f.unitsPerEm;
+  const widths = glyphs.map((g, i) => (g.advanceWidth ?? 0) * scale + (i < glyphs.length - 1 ? tracking * size : 0));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const ch = capHeight(fontId, size);
+  let out = "";
+  let pos = -total / 2;
+  glyphs.forEach((g, i) => {
+    const mid = pos + widths[i]! / 2;
+    const ang = bottom ? Math.PI / 2 - mid / r : -Math.PI / 2 + mid / r;
+    const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+    const deg = (ang * 180) / Math.PI + (bottom ? -90 : 90);
+    const gw = (g.advanceWidth ?? 0) * scale;
+    const d = g.getPath(-gw / 2, ch / 2, size).toPathData(2);
+    out += `<path d="${d}" transform="translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${deg.toFixed(2)})" fill="${color}"/>`;
+    pos += widths[i]!;
+  });
+  return out;
 }
 
 export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
@@ -169,14 +286,68 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
   const pad = 24;
   if (v === "icon") {
     const s = 256;
-    return { svg: wrap(s, s, mark(c, palette(c, "primary"), 0, 0, s, c.type === "lettermark" || c.type === "wordmark")), width: s, height: s };
+    return { svg: wrap(s, s, mark(c, palette(c, "primary"), 0, 0, s, c.type === "lettermark" || c.type === "wordmark" || c.type === "boxed")), width: s, height: s };
   }
+  const [nameFont, smallFont] = facesFor(c);
+
   if (c.type === "wordmark") {
-    const nb = nameBlock(c, p, pad, pad, 96, "left");
-    const barY = pad + nb.height + 22;
-    const body = nb.out + `<rect x="${pad}" y="${barY}" width="${Math.min(120, nb.width * 0.3)}" height="10" rx="5" fill="${p.accent}"/>`;
-    return { svg: wrap(nb.width + pad * 2, barY + 10 + pad, body), width: nb.width + pad * 2, height: barY + 10 + pad };
+    const probe = nameBlock(c, p, 0, 0, 96, "left");
+    const fl0 = flourish(c.flourish ?? "bar", 0, 0, probe.width, probe.height, p.accent);
+    const top = pad + fl0.above;
+    const nb = nameBlock(c, p, pad, top, 96, "left");
+    const fl = flourish(c.flourish ?? "bar", pad, top, nb.width, nb.height, p.accent);
+    const W = nb.width + pad * 2, H = top + nb.height + fl.below + pad;
+    return { svg: wrap(W, H, fl.svg + nb.out), width: W, height: H };
   }
+
+  if (c.type === "boxed") {
+    // Name knocked out of a solid block, optional peaks or roofline inside the top.
+    const probe = nameBlock({ ...c, sub: c.sub ?? splitName(c.name).sub ?? "" }, p, 0, 0, 92, "left");
+    const inner = 44;
+    const fl0 = flourish(c.flourish && c.flourish !== "bar" && c.flourish !== "swoosh" ? c.flourish : "none", 0, 0, probe.width, probe.height, "#000");
+    const W = probe.width + inner * 2, H = probe.height + inner * 2 + fl0.above;
+    const knock = v === "mono-white" ? "#111111" : "#FFFFFF";
+    const block = v === "mono-white" ? "#FFFFFF" : v === "mono-black" ? "#111111" : c.primary;
+    const kp: Palette = { ...p, name: knock, sub: v === "primary" || v === "dark" ? c.accent : knock };
+    const nb = nameBlock(c, kp, inner, inner + fl0.above, 92, "left");
+    const fl = flourish(c.flourish && c.flourish !== "bar" && c.flourish !== "swoosh" ? c.flourish : "none", inner, inner + fl0.above, nb.width, nb.height, v === "primary" || v === "dark" ? c.accent : knock);
+    const body = `<rect width="${W}" height="${H}" rx="${c.shape === "rounded" ? 18 : 0}" fill="${block}"/>` + fl.svg + nb.out;
+    return { svg: wrap(W, H, body), width: W, height: H };
+  }
+
+  if (c.type === "emblem" && c.ring) {
+    // Round seal: name curved around the top of a ring, second line around the bottom, icon or initials in the middle.
+    const W = 460, cx = W / 2, cy = W / 2, R = W / 2 - 6, band = 64;
+    const { main, sub: fromName } = splitName(c.name);
+    const top = main.toUpperCase();
+    const bottom = (c.sub ?? fromName ?? "").toUpperCase();
+    const rText = R - band / 2;
+    let size = 44;
+    const tr = 0.1;
+    while (measure(nameFont, top, size, tr) > Math.PI * rText * 0.92 && size > 16) size -= 1;
+    let body = `<path d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${R * 2} 0a${R} ${R} 0 1 0 ${-R * 2} 0ZM${cx - R + band} ${cy}a${R - band} ${R - band} 0 1 1 ${(R - band) * 2} 0a${R - band} ${R - band} 0 1 1 ${-(R - band) * 2} 0Z" fill="${p.mark}" fill-rule="evenodd"/>`;
+    body += `<circle cx="${cx}" cy="${cy}" r="${R - band - 8}" fill="none" stroke="${p.mark}" stroke-width="3"/>`;
+    const ringText = v === "mono-white" ? "#111111" : "#FFFFFF";
+    body += arcText(nameFont, top, cx, cy, rText, size, tr, ringText);
+    if (bottom) {
+      let bs = Math.min(size * 0.75, 28);
+      while (measure(smallFont, bottom, bs, 0.18) > Math.PI * rText * 0.7 && bs > 12) bs -= 1;
+      body += arcText(smallFont, bottom, cx, cy, rText, bs, 0.18, ringText, true);
+    }
+    // stars at the sides
+    for (const side of [-1, 1]) body += `<circle cx="${cx + side * rText}" cy="${cy}" r="7" fill="${v === "primary" ? c.accent : ringText}"/>`;
+    const is = 160;
+    if (c.shape === "hex" || c.shape === "rounded") {
+      const ini = initials(c.name);
+      const isz = 110;
+      const w = measure(nameFont, ini, isz);
+      body += `<path d="${text(nameFont, ini, cx - w / 2, cy + capHeight(nameFont, isz) / 2, isz).d}" fill="${p.mark}"/>`;
+    } else {
+      body += iconMark(c.icon, cx - is / 2, cy - is / 2, is, p.mark);
+    }
+    return { svg: wrap(W, W, body), width: W, height: W };
+  }
+
   if (c.type === "emblem") {
     const shape: LogoShape = c.shape === "shield" ? "shield" : c.shape === "hex" ? "hex" : "circle";
     const W = 440, H = 440;
@@ -227,18 +398,25 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     const nbProbe = nameBlock(c, p, 0, 0, 72, "center", 0);
     const W = Math.max(s, nbProbe.width) + pad * 2;
     const nb = nameBlock(c, p, 0, pad + s + 26, 72, "center", W / 2);
-    const body = mark(c, p, W / 2 - s / 2, pad, s, letters) + nb.out;
-    const H = pad + s + 26 + nb.height + pad;
+    const fl = flourish(c.flourish === "swoosh" || c.flourish === "bar" ? c.flourish : "none", W / 2 - nb.width / 2, pad + s + 26, nb.width, nb.height, p.accent);
+    const body = mark(c, p, W / 2 - s / 2, pad, s, letters) + nb.out + fl.svg;
+    const H = pad + s + 26 + nb.height + fl.below + pad;
     return { svg: wrap(W, H, body), width: W, height: H };
   }
   const size = 80;
   const probe = nameBlock(c, p, 0, 0, size, "left");
   const s = Math.max(probe.height + 26, probe.cap * 1.9);
-  const top = pad + (s - probe.height) / 2;
-  const nb = nameBlock(c, p, pad + s + 28, top, size, "left");
-  const W = pad + s + 28 + nb.width + pad;
+  const fk = c.flourish === "swoosh" || c.flourish === "bar" ? c.flourish : "none";
+  const below = flourish(fk, 0, 0, probe.width, probe.height, p.accent).below;
+  const markRight = c.layout === "right";
+  const nameX = markRight ? pad : pad + s + 28;
+  const top = pad + (s - probe.height - below) / 2;
+  const nb = nameBlock(c, p, nameX, top, size, "left");
+  const fl = flourish(fk, nameX, top, nb.width, nb.height, p.accent);
+  const markX = markRight ? pad + nb.width + 24 : pad;
+  const W = pad + s + 28 + nb.width + pad - (markRight ? 4 : 0);
   const H = pad * 2 + s;
-  return { svg: wrap(W, H, mark(c, p, pad, pad, s, letters) + nb.out), width: W, height: H };
+  return { svg: wrap(W, H, mark(c, p, markX, pad, s, letters) + nb.out + fl.svg), width: W, height: H };
 }
 
 /** Logo on a colored background (for previews and templates). */
