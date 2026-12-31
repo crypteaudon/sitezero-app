@@ -93,13 +93,19 @@ export function initials(name: string): string {
   return ini.toUpperCase();
 }
 
-const DESCRIPTOR = /\b(painting|roofing|plumbing|electric(al)?|heating|cooling|air|hvac|landscap(e|ing|es)|lawn|tree|fenc(e|es|ing)|decks?|garage|doors?|floor(s|ing)?|clean(ing|ers)?|carpet|pest|control|junk|hauling|removal|pressure|washing|handyman|home|repairs?|remodel(ing)?|construction|services?|solutions|co\.?|company|contractors?|pros?)\b/i;
+const DESCRIPTOR = /\b(painting|roof(ing|ers?)|general|plumbing|electric(al)?|heating|cooling|air|hvac|landscap(e|ing|es)|lawn|tree|fenc(e|es|ing)|decks?|garage|doors?|floor(s|ing)?|clean(ing|ers)?|carpet|pest|control|junk|hauling|removal|pressure|washing|handyman|home|repairs?|remodel(ing)?|construction|services?|solutions|co\.?|company|contractors?|pros?)\b/i;
 /** "Brushline Painting Co." → main "Brushline", sub "Painting Co.". Strips LLC/Inc. */
 export function splitName(name: string): { main: string; sub: string | null } {
-  const clean = name.replace(/,?\s+(llc|l\.l\.c\.|inc\.?|corp\.?|ltd\.?)$/i, "").trim();
+  const clean = name.replace(/,?\s+(llc\.?|l\.l\.c\.?|inc\.?|corp\.?|ltd\.?)$/i, "").trim();
   const words = clean.split(/\s+/);
-  const i = words.findIndex((w, k) => k > 0 && DESCRIPTOR.test(w));
-  if (i > 0) return { main: words.slice(0, i).join(" "), sub: words.slice(i).join(" ") };
+  const filler = /^(&|and|of|the|co\.?|llc)$/i;
+  // Split where every remaining word is a trade word ("Painting Co."), never leaving just "The".
+  for (let i = 1; i < words.length; i++) {
+    const rest = words.slice(i);
+    const main = words.slice(0, i).join(" ");
+    if (/^(the|a|an)$/i.test(main) || filler.test(words[i - 1]!)) continue;
+    if (DESCRIPTOR.test(rest[0]!) && rest.every((w) => DESCRIPTOR.test(w) || filler.test(w))) return { main, sub: rest.join(" ") };
+  }
   return { main: clean, sub: null };
 }
 const mainName = (name: string) => splitName(name).main;
