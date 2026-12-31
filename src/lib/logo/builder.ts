@@ -2,6 +2,7 @@ import "server-only";
 import { ICONS, type IconId } from "./icons";
 import { drawLogo } from "./draw";
 import { USES, vibeById } from "./vibes";
+import { cleanSymbol } from "./symbol";
 import { generateOptions } from "./options";
 import type { BuilderInput, LogoBrief, LogoConfig, LogoStyle, LogoType } from "./types";
 
@@ -63,6 +64,7 @@ export function cleanConfig(raw: unknown): LogoConfig | null {
     ...(CASES.includes(r.case as never) ? { case: r.case as LogoConfig["case"] } : {}),
     ...(FLOURISHES.includes(r.flourish as never) ? { flourish: r.flourish as LogoConfig["flourish"] } : {}),
     ...(r.ring ? { ring: true } : {}),
+    ...(cleanSymbol(r.symbol) ? { symbol: cleanSymbol(r.symbol)! } : {}),
     ...(["swap", "free", "boxed"].includes(r.integrate as string) ? { integrate: r.integrate as LogoConfig["integrate"] } : {}),
     primary: String(r.primary).toUpperCase(),
     accent: String(r.accent).toUpperCase(),

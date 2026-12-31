@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseFont, type Font } from "opentype.js";
 import { ICONS, type IconId } from "./icons";
+import { symbolAt } from "./symbol";
 import type { LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType, LogoVariant } from "./types";
 
 /**
@@ -14,27 +15,27 @@ export type { LogoFlourish, LogoCase, LogoConfig, LogoShape, LogoStyle, LogoType
 
 /** Typefaces per lettering style: [name font, small-text font]. More faces = more variety. */
 export const FACES: Record<LogoStyle, [string, string][]> = {
-  modern: [["archivo-900", "archivo-500"], ["archivo-800", "archivo-500"], ["poppins-800", "poppins-500"]],
-  classic: [["fraunces-700", "archivo-500"], ["playfair-700", "archivo-500"], ["fraunces-500", "fraunces-500"]],
-  rugged: [["oswald-700", "oswald-500"], ["black-ops-one", "oswald-500"], ["zilla-slab-700", "zilla-slab-500"], ["audiowide", "oswald-500"]],
-  friendly: [["nunito-800", "nunito-700"], ["quicksand-700", "nunito-700"], ["poppins-600", "nunito-700"]],
-  bold: [["barlow-sc-800i", "barlow-sc-600i"], ["archivo-900", "barlow-sc-600i"], ["black-ops-one", "barlow-sc-600i"]],
-  tech: [["poppins-600", "poppins-500"], ["sora-700", "poppins-500"], ["audiowide", "poppins-500"]],
-  luxury: [["syncopate-700", "syncopate-400"], ["cormorant-600", "syncopate-400"], ["playfair-700", "syncopate-400"]],
-  script: [["pacifico", "poppins-500"], ["playfair-700", "poppins-500"]],
-  eco: [["bitter-800", "bitter-500"], ["quicksand-700", "poppins-500"], ["nunito-800", "nunito-700"]],
+  modern: [["syne-800", "outfit-500"], ["space-grotesk-700", "outfit-500"], ["unbounded-700", "outfit-500"], ["outfit-700", "outfit-500"]],
+  classic: [["dm-serif-display", "outfit-500"], ["young-serif", "outfit-500"], ["gloock", "tenor-sans"], ["playfair-700", "outfit-500"]],
+  rugged: [["bebas-neue", "barlow-c-600"], ["big-shoulders-800", "barlow-c-600"], ["saira-stencil", "barlow-c-600"], ["anton", "barlow-c-600"], ["black-ops-one", "barlow-c-600"]],
+  friendly: [["bricolage-800", "bricolage-600"], ["quicksand-700", "outfit-500"], ["nunito-800", "nunito-700"]],
+  bold: [["barlow-c-800i", "barlow-c-600"], ["racing-sans", "barlow-c-600"], ["anton", "barlow-c-600"], ["barlow-sc-800i", "barlow-sc-600i"]],
+  tech: [["space-grotesk-700", "outfit-500"], ["unbounded-700", "outfit-500"], ["sora-700", "outfit-500"], ["poppins-600", "poppins-500"]],
+  luxury: [["cinzel-600", "tenor-sans"], ["bodoni-600", "tenor-sans"], ["syncopate-700", "tenor-sans"], ["cormorant-600", "tenor-sans"]],
+  script: [["yellowtail", "outfit-500"], ["kaushan", "outfit-500"], ["pacifico", "outfit-500"]],
+  eco: [["bricolage-800", "bricolage-600"], ["young-serif", "outfit-500"], ["bitter-800", "bitter-500"], ["quicksand-700", "outfit-500"]],
 };
 /** What each lettering style looks like, for the AI designer and the brief. */
 export const STYLE_NOTES: Record<LogoStyle, string> = {
-  modern: "bold geometric sans (Archivo, Poppins)",
-  classic: "traditional serif (Fraunces, Playfair)",
-  rugged: "condensed, stencil or slab; tough (Oswald, Black Ops One stencil, Zilla Slab, Audiowide wide techno)",
-  friendly: "rounded, soft sans (Nunito, Quicksand)",
-  bold: "heavy slanted italic sans that reads as speed (Barlow italic), or black stencil",
-  tech: "clean geometric sans that looks great in lowercase (Poppins, Sora), or wide techno (Audiowide)",
-  luxury: "very wide spaced capitals (Syncopate) or elegant high-contrast serif (Cormorant, Playfair)",
-  script: "connected script (Pacifico), best for initials and short names; never all caps",
-  eco: "chunky friendly serif that looks great lowercase (Bitter), or rounded sans (Quicksand)",
+  modern: "characterful geometric sans: 0 Syne (distinctive, editorial), 1 Space Grotesk (quirky geometric), 2 Unbounded (wide, rounded), 3 Outfit (clean)",
+  classic: "warm serif: 0 DM Serif Display (high contrast), 1 Young Serif (friendly heritage), 2 Gloock (sharp editorial), 3 Playfair",
+  rugged: "industrial: 0 Bebas Neue (tall condensed caps), 1 Big Shoulders (heavy industrial), 2 Saira Stencil (stencil), 3 Anton (poster), 4 Black Ops (military stencil)",
+  friendly: "warm sans: 0 Bricolage Grotesque (characterful, chunky), 1 Quicksand (rounded), 2 Nunito (soft)",
+  bold: "speed: 0 Barlow Condensed heavy italic, 1 Racing Sans (sporty italic), 2 Anton (poster), 3 Barlow semi-condensed italic",
+  tech: "precise sans that works lowercase: 0 Space Grotesk, 1 Unbounded (wide), 2 Sora, 3 Poppins",
+  luxury: "refined: 0 Cinzel (classical Roman capitals), 1 Bodoni Moda (fashion serif), 2 Syncopate (wide caps), 3 Cormorant (elegant serif)",
+  script: "hand lettering, title case only: 0 Yellowtail (retro sign script), 1 Kaushan (brush), 2 Pacifico (round script)",
+  eco: "natural and approachable: 0 Bricolage Grotesque, 1 Young Serif, 2 Bitter (chunky serif), 3 Quicksand",
 };
 const T = (family: string, weight: number, fallback: string): { family: string; weight: number; google: string; fallback: string } => ({ family, weight, google: family, fallback });
 const SANS = "Arial, Helvetica, sans-serif";
@@ -67,6 +68,28 @@ export const TYPEFACES: Record<string, { family: string; weight: number; google:
   "syncopate-700": T("Syncopate", 700, "'Arial Black', sans-serif"),
   "syncopate-400": T("Syncopate", 400, SANS),
   "cormorant-600": T("Cormorant Garamond", 600, SERIF),
+  "space-grotesk-700": T("Space Grotesk", 700, SANS),
+  "unbounded-700": T("Unbounded", 700, "'Arial Black', sans-serif"),
+  "syne-800": T("Syne", 800, SANS),
+  "outfit-700": T("Outfit", 700, SANS),
+  "outfit-500": T("Outfit", 500, SANS),
+  "dm-serif-display": T("DM Serif Display", 400, SERIF),
+  "young-serif": T("Young Serif", 400, SERIF),
+  "gloock": T("Gloock", 400, SERIF),
+  "bebas-neue": T("Bebas Neue", 400, "Impact, 'Arial Narrow', sans-serif"),
+  "anton": T("Anton", 400, "Impact, sans-serif"),
+  "big-shoulders-800": T("Big Shoulders Display", 800, "Impact, sans-serif"),
+  "saira-stencil": T("Saira Stencil One", 400, "Impact, sans-serif"),
+  "bricolage-800": T("Bricolage Grotesque", 800, SANS),
+  "bricolage-600": T("Bricolage Grotesque", 600, SANS),
+  "bodoni-600": T("Bodoni Moda", 600, "Didot, Georgia, serif"),
+  "cinzel-600": T("Cinzel", 600, "'Trajan Pro', Georgia, serif"),
+  "tenor-sans": T("Tenor Sans", 400, SANS),
+  "yellowtail": T("Yellowtail", 400, "'Brush Script MT', cursive"),
+  "kaushan": T("Kaushan Script", 400, "'Brush Script MT', cursive"),
+  "barlow-c-800i": T("Barlow Condensed", 800, "'Arial Narrow', sans-serif"),
+  "barlow-c-600": T("Barlow Condensed", 600, "'Arial Narrow', sans-serif"),
+  "racing-sans": T("Racing Sans One", 400, "Impact, sans-serif"),
 };
 export const facesFor = (c: Pick<LogoConfig, "style" | "face">) => {
   const list = FACES[c.style] ?? FACES.modern;
@@ -75,7 +98,8 @@ export const facesFor = (c: Pick<LogoConfig, "style" | "face">) => {
 /** Letter case for the name; script lettering is never all caps. */
 export function caseOf(c: Pick<LogoConfig, "case" | "upper" | "style" | "face">): LogoCase {
   const k: LogoCase = c.case ?? (c.upper ? "upper" : "title");
-  if (k === "upper" && facesFor(c)[0] === "pacifico") return "title";
+  const f = facesFor(c)[0];
+  if (k === "upper" && (f === "pacifico" || f === "yellowtail" || f === "kaushan")) return "title";
   return k;
 }
 const applyCase = (s: string, k: LogoCase) => (k === "upper" ? s.toUpperCase() : k === "lower" ? s.toLowerCase() : s);
@@ -83,7 +107,10 @@ const applyCase = (s: string, k: LogoCase) => (k === "upper" ? s.toUpperCase() :
 function trackingOf(c: LogoConfig): number {
   const f = facesFor(c)[0];
   const k = caseOf(c);
-  if (f.startsWith("syncopate")) return 0.12;
+  if (f.startsWith("syncopate") || f === "tenor-sans") return 0.12;
+  if (f.startsWith("cinzel")) return 0.08;
+  if (f === "bebas-neue" || f === "big-shoulders-800") return 0.03;
+  if (f === "yellowtail" || f === "kaushan" || f === "pacifico") return 0;
   if (c.style === "luxury" && k === "upper") return 0.14;
   if (k === "upper") return 0.02;
   if (k === "lower") return -0.02;
@@ -143,6 +170,17 @@ function shapePath(shape: LogoShape, x: number, y: number, s: number): string {
   return `M${x + s / 2} ${y}L${x + s * 0.94} ${y + s * 0.16}V${y + s * 0.5}C${x + s * 0.94} ${y + s * 0.78} ${x + s * 0.74} ${y + s * 0.94} ${x + s / 2} ${y + s}C${x + s * 0.26} ${y + s * 0.94} ${x + s * 0.06} ${y + s * 0.78} ${x + s * 0.06} ${y + s * 0.5}V${y + s * 0.16}Z`;
 }
 
+/** The mark's picture: the AI's custom symbol when there is one, otherwise the line icon. */
+function picture(c: LogoConfig, x: number, y: number, s: number, color: string, onShape: boolean): string {
+  if (c.symbol) {
+    const colors = onShape
+      ? { primary: color, accent: color, ink: color, white: c.primary }
+      : { primary: color, accent: c.accent, ink: c.ink, white: "#FFFFFF" };
+    return symbolAt(c.symbol, x, y, s, colors);
+  }
+  return iconMark(c.icon, x, y, s, color);
+}
+
 function iconMark(icon: IconId, x: number, y: number, s: number, color: string): string {
   const k = s / 24;
   return `<path d="${ICONS[icon]}" transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -194,6 +232,7 @@ function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letter
       const w = measure(nameFont, ini, size);
       return `<path d="${text(nameFont, ini, x + s / 2 - w / 2, y + s / 2 + capHeight(nameFont, size) / 2, size).d}" fill="${p.mark}"/>`;
     }
+    if (c.symbol) return picture(c, x, y, s, p.mark, false);
     return `<path d="${ICONS[c.icon]}" transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${p.mark}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   let out = `<path d="${shapePath(c.shape, x, y, s)}" fill="${p.mark}"/>`;
@@ -207,7 +246,7 @@ function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letter
     out += `<path d="${text(nameFont, ini, x + s / 2 - w / 2, cy + ch / 2, size).d}" fill="${p.markGlyph}"/>`;
   } else {
     const is = s * (c.shape === "shield" ? 0.5 : 0.56);
-    out += iconMark(c.icon, x + (s - is) / 2, y + (s - is) / 2 - (c.shape === "shield" ? s * 0.03 : 0), is, p.markGlyph);
+    out += picture(c, x + (s - is) / 2, y + (s - is) / 2 - (c.shape === "shield" ? s * 0.03 : 0), is, p.markGlyph, true);
   }
   return out;
 }
@@ -260,7 +299,7 @@ function nameBlock(c: LogoConfig, p: Palette, x: number, top: number, size: numb
     const cx = lx + bw + ow / 2, cy = base - (lower ? xHeight(nameFont, size) : ch) / 2;
     out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(d / 2).toFixed(1)}" fill="${p.mark}"/>`;
     const is = d * 0.62;
-    out += iconMark(c.icon, cx - is / 2, cy - is / 2, is, p.markGlyph);
+    out += picture(c, cx - is / 2, cy - is / 2, is, p.markGlyph, true);
     if (after) out += `<path d="${text(nameFont, after, lx + bw + ow + tr * size, base, size, tr).d}" fill="${p.name}"/>`;
   });
   const last = top + ch + (lines.length - 1) * gap;
@@ -386,7 +425,7 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
       const w = measure(nameFont, ini, isz);
       body += `<path d="${text(nameFont, ini, cx - w / 2, cy + capHeight(nameFont, isz) / 2, isz).d}" fill="${p.mark}"/>`;
     } else {
-      body += iconMark(c.icon, cx - is / 2, cy - is / 2, is, p.mark);
+      body += picture(c, cx - is / 2, cy - is / 2, is, p.mark, false);
     }
     return { svg: wrap(W, W, body), width: W, height: W };
   }
@@ -418,7 +457,7 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     const is = 100;
     const blockH = is + 22 + lines.length * ch + (lines.length - 1) * ch * 0.35 + (sub ? 22 + 40 : 0);
     let y = (H - blockH) / 2 - (shape === "shield" ? 14 : 0);
-    body += iconMark(c.icon, W / 2 - is / 2, y, is, p.mark);
+    body += picture(c, W / 2 - is / 2, y, is, p.mark, false);
     y += is + 22;
     for (const l of lines) {
       y += ch;

@@ -33,6 +33,8 @@ export interface LogoConfig {
    * free = the icon stands on its own, no container, sized to the lettering; boxed = icon in a shape.
    */
   integrate?: "swap" | "free" | "boxed";
+  /** A custom symbol drawn by the AI designer (sanitized SVG on a 100×100 grid with color tokens). Used in place of the icon. */
+  symbol?: string;
   primary: string;
   accent: string;
   ink: string;

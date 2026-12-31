@@ -24,6 +24,9 @@ const FILES = [
   ["logo-white", "One color, white"],
 ] as const;
 
+/** Designing takes a minute or two: the AI draws eight concepts, then reviews them. */
+export const maxDuration = 300;
+
 export default function LogoPage(props: PageProps<"/dashboard/addons/logo">) {
   return (
     <Suspense>

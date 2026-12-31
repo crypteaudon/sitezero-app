@@ -5,7 +5,8 @@ import { contrast } from "./brand";
 import { cleanConfig, optionsFor } from "./builder";
 import { ICONS, TRADE_ICONS } from "./icons";
 import { CARD_INTENT, USES, vibeById } from "./vibes";
-import { STYLE_NOTES } from "./draw";
+import { STYLE_NOTES, drawLogo, onBackground } from "./draw";
+import { png } from "./render";
 import { letteringFor } from "./options";
 import type { BuilderInput, LogoConfig } from "./types";
 
@@ -16,20 +17,20 @@ import type { BuilderInput, LogoConfig } from "./types";
  */
 const TOOL = {
   name: "logo_directions",
-  description: "Six logo directions for a small home-service business, chosen from the settings the logo drawer supports.",
+  description: "Eight logo directions for a small home-service business: settings for the lettering and layout, plus a custom symbol you draw.",
   input_schema: {
     type: "object",
     properties: {
       options: {
         type: "array",
-        minItems: 6,
-        maxItems: 6,
+        minItems: 8,
+        maxItems: 8,
         items: {
           type: "object",
           properties: {
             type: { enum: ["combination", "lettermark", "wordmark", "emblem", "boxed"], description: "combination = icon in a shape beside or above the name; lettermark = initials in a shape beside the name; wordmark = name only, with an optional flourish; emblem = badge (shield or circle with icon, name and ribbon, or with ring=true a round seal with the name curved around the top); boxed = name knocked out of a solid block, like a patch." },
             style: { enum: Object.keys(STYLE_NOTES), description: Object.entries(STYLE_NOTES).map(([k, v]) => `${k} = ${v}`).join("; ") },
-            face: { type: "integer", minimum: 0, maximum: 3, description: "Which typeface within the style (0 = main; others listed in order in the style notes)." },
+            face: { type: "integer", minimum: 0, maximum: 4, description: "Which typeface within the style (0 = main; others listed in order in the style notes)." },
             case: { enum: ["upper", "lower", "title"], description: "upper = ALL CAPS, lower = all lowercase, title = as the name is written." },
             flourish: { enum: ["none", "bar", "swoosh", "roofline", "peaks"], description: "Shape with the name: bar or swoosh under it; roofline or mountain peaks over it." },
             ring: { type: "boolean", description: "Emblem only: round seal with curved text." },
@@ -41,6 +42,8 @@ const TOOL = {
             primary: { type: "string", description: "Main color, #RRGGBB." },
             accent: { type: "string", description: "Accent color, #RRGGBB, clearly different from primary." },
             ink: { type: "string", description: "Near-black text color, #RRGGBB." },
+            concept: { type: "string", description: "The idea in 2–5 words, like \"leaf that is also a road\"." },
+            symbol: { type: "string", description: "Your own custom symbol for this concept (leave empty for name-only wordmarks): SVG elements only (path, circle, rect, ellipse, polygon, polyline, line, g) on a 100×100 grid, no <svg> wrapper. Colors only through fill/stroke tokens: primary, accent, ink, white, none. 2–10 shapes, bold and geometric, consistent weights, readable at 32 px, works in one color. Original: never a copy of any brand's mark." },
             why: { type: "string", description: "One plain sentence (under 20 words) tying this option to the owner's brief. No promises about results." },
           },
           required: ["type", "style", "face", "icon", "shape", "layout", "case", "flourish", "primary", "accent", "ink", "why"],
@@ -90,17 +93,24 @@ export async function designOptions(
       "Use flourishes rarely, only when they add meaning (peaks for outdoor work, a roofline for home work). " +
       "Respect anything they said to avoid. Keep primary and ink dark enough for white text. " +
       "Pick icons from the trade and what they said about themselves (24/7 or fast: bolt or clock; family: house or heart; eco: leaf or sprout). " +
-      "In 'why', name the concept in plain words and tie it to their brief.",
+      "Draw a custom symbol for every option except plain wordmarks. Great small-business symbols merge two ideas into one simple shape " +
+      "(the trade plus what makes them different, or the trade plus an initial): a roofline that forms a checkmark, a leaf whose vein is a road, " +
+      "a water drop with a wrench cut out in negative space, a house formed from the owner's initial. Avoid clip art and the obvious lone house, leaf or wrench. " +
+      "Build symbols from clean geometry on the 100×100 grid with even margins, solid fills or one consistent stroke width, and use negative space with white fills. " +
+      "Six of the eight should be strong; vary the concepts widely. " +
+      "In 'why', describe exactly what is drawn and tie it to their brief.",
     user: lines.join("\n"),
     tool: TOOL as never,
-    maxTokens: 2000,
-    timeoutMs: 40_000,
+    maxTokens: 12000,
+    timeoutMs: 150_000,
+    model: process.env.LOGO_MODEL?.trim() || "claude-opus-5-5",
   })) as { options?: Record<string, unknown>[] } | null;
 
   const configs: LogoConfig[] = [];
   const reasons: string[] = [];
   for (const o of out?.options ?? []) {
     const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || "" });
+    if (c && c.symbol && c.type === "combination" && !c.integrate) c.integrate = "free";
     // White marks must read on the main color unless it's the owner's own pick.
     if (!c || ((b?.designerColors || c.primary !== input.palette.primary.toUpperCase()) && contrast(c.primary, "#FFFFFF") < 3)) continue;
     if (b?.vibes.length) {
@@ -119,6 +129,58 @@ export async function designOptions(
       reasons.push("");
     }
   }
+  if (configs.length > 6) {
+    const picked = await reviewOptions(configs, lines.join("\n"));
+    if (picked) return { configs: picked.map((p) => configs[p.index]!), reasons: picked.map((p) => p.caption) };
+  }
   return { configs: configs.slice(0, 6), reasons: reasons.slice(0, 6) };
 }
 
+
+const REVIEW_TOOL = {
+  name: "pick_best",
+  description: "Pick the six best logo options and caption them.",
+  input_schema: {
+    type: "object",
+    properties: {
+      picks: {
+        type: "array",
+        minItems: 6,
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: {
+            index: { type: "integer", description: "Option number (0-based, as labeled)." },
+            caption: { type: "string", description: "One plain sentence describing exactly what is visible and why it fits the brief. Under 25 words." },
+          },
+          required: ["index", "caption"],
+        },
+      },
+    },
+    required: ["picks"],
+  },
+} as const;
+
+/**
+ * Looks at the drawn options like a design director: drops weak or broken ones (cramped, unreadable,
+ * muddled symbol, off-brief) and writes captions from what is actually on screen.
+ */
+async function reviewOptions(configs: LogoConfig[], brief: string): Promise<{ index: number; caption: string }[] | null> {
+  const content: unknown[] = [{ type: "text", text: `Brief:\n${brief}\n\nHere are ${configs.length} logo options, numbered from 0.` }];
+  configs.forEach((c, i) => {
+    const img = png(onBackground(drawLogo(c), "#FFFFFF", 40).svg, 700).toString("base64");
+    content.push({ type: "text", text: `Option ${i}:` }, { type: "image", source: { type: "base64", media_type: "image/png", data: img } });
+  });
+  content.push({ type: "text", text: "Pick the six strongest, best first. Judge: reads clearly at small size, symbol is clear and meaningful (not clip art, not muddled), lettering suits the vibe, balanced spacing, fits the brief. Prefer variety." });
+  const out = (await callTool({
+    system: "You are a demanding brand design director reviewing logo concepts for a small home-service business. Be strict about craft.",
+    user: content,
+    tool: REVIEW_TOOL as never,
+    maxTokens: 1500,
+    timeoutMs: 60_000,
+    model: process.env.LOGO_REVIEW_MODEL?.trim() || "claude-sonnet-5-5",
+  })) as { picks?: { index: number; caption: string }[] } | null;
+  const seen = new Set<number>();
+  const picks = (out?.picks ?? []).filter((p) => Number.isInteger(p.index) && p.index >= 0 && p.index < configs.length && !seen.has(p.index) && seen.add(p.index));
+  return picks.length === 6 ? picks.map((p) => ({ index: p.index, caption: String(p.caption).slice(0, 200) })) : null;
+}

@@ -245,8 +245,8 @@ export function LogoBuilder(props: {
 
       {rounds === 0 && (
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" onClick={generate} disabled={pending} className={btn.primary}>{pending ? "Designing your logos…" : "Show my logos"}</button>
-          <span className="text-muted">Free to try. You only pay when you pick one.</span>
+          <button type="button" onClick={generate} disabled={pending} className={btn.primary}>{pending ? "Sketching 8 concepts, keeping the best 6…" : "Show my logos"}</button>
+          <span className="text-muted">{pending ? "This takes a minute or two." : "Free to try. You only pay when you pick one."}</span>
         </div>
       )}
       {error && <p role="alert" className="font-semibold text-warning">{error}</p>}

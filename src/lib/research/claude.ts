@@ -11,13 +11,13 @@ export interface Tool {
  * Calls Claude with one tool it must use, and returns the tool's input (unvalidated).
  * Returns null on any failure; callers fall back to defaults.
  */
-export async function callTool(opts: { system: string; user: string; tool: Tool; maxTokens: number; timeoutMs: number }): Promise<unknown | null> {
+export async function callTool(opts: { system: string; user: string | unknown[]; tool: Tool; maxTokens: number; timeoutMs: number; model?: string }): Promise<unknown | null> {
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": config.anthropicKey, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: config.anthropicModel,
+        model: opts.model || config.anthropicModel,
         max_tokens: opts.maxTokens,
         system: opts.system,
         tools: [opts.tool],
