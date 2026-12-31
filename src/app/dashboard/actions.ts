@@ -17,7 +17,7 @@ import { notifyTeam } from "@/lib/admin";
 import { MAX_IMAGE_BYTES, MAX_OWNER_PHOTOS, storeOwnerImage } from "@/lib/owner-images";
 import { hasClaude } from "@/lib/config";
 import { passwordProblem, setOwnerPassword } from "@/lib/owner-password";
-import { BRAND_KIT_ON, LOGO_FREE, addonById, grantFreeLogo, hasAddon, startAddonCheckout } from "@/lib/addons";
+import { BRAND_KIT_ON, DESIGNER_ON, LOGO_FREE, addonById, comingSoon, grantFreeLogo, hasAddon, startAddonCheckout } from "@/lib/addons";
 import { designOptions as designLogoOptions, refineOption } from "@/lib/logo/ai";
 import { cleanInput as cleanLogoInput, svgsFor as logoSvgs } from "@/lib/logo/builder";
 import type { LogoConfig } from "@/lib/logo/types";
@@ -613,6 +613,7 @@ export async function startAddon(id: string): Promise<{ clientSecret?: string; e
   if (site.status !== "active") return { error: "Add-ons are for live sites. Choose a plan first." };
   const addon = addonById(id);
   if (!addon) return { error: "That add-on isn't available." };
+  if (comingSoon(addon.id)) return { error: `${addon.name} is coming soon.` };
   if (hasAddon(site, addon.id)) return { error: "You already have this one." };
   // Logos start in the logo builder; a brand kit is only added to a logo we designed.
   if (addon.id === "logo") return { error: "Design your logo first, then pick it to check out." };
@@ -631,6 +632,7 @@ export async function startAddon(id: string): Promise<{ clientSecret?: string; e
 export async function saveEstimates(_prev: ActionState, form: FormData): Promise<ActionState> {
   const site = await ownSite();
   if (!site) return { status: "error", message: "Your session ended. Sign in again." };
+  if (comingSoon("estimate")) return { status: "error", message: "Instant price estimate is coming soon." };
   if (!hasAddon(site, "estimate")) return { status: "error", message: "Add Instant price estimate first." };
   const services = form.getAll("service").map(String);
   const items: { service: string; low: number; high: number; note?: string }[] = [];
@@ -728,6 +730,7 @@ export async function pickLogo(index: number, product: string, from: "options" |
 export async function askLogoDesigner(notes: string, product: string): Promise<{ clientSecret?: string; done?: boolean; error?: string }> {
   const site = await ownSite();
   if (!site) return { error: "Your session ended. Sign in again." };
+  if (!DESIGNER_ON) return { error: "Designer help isn't available right now. Refine the option you like best instead." };
   if (site.status !== "active") return { error: "Logos are for live sites. Choose a plan first." };
   if (product !== "logo" && product !== "brand_kit") return { error: "Pick the logo or the brand kit." };
   if (product === "brand_kit" && !BRAND_KIT_ON) return { error: "The brand kit isn't available right now." };

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ADDONS, addonPrice, finishAddonCheckout, hasAddon, syncAddons, BRAND_KIT_ON } from "@/lib/addons";
+import { ADDONS, addonPrice, finishAddonCheckout, hasAddon, syncAddons, BRAND_KIT_ON, comingSoon } from "@/lib/addons";
 import { getSiteForDashboard } from "@/lib/sites";
 import { buildModel } from "@/templates/shared/model";
 import { loadDashboard } from "../_data";
@@ -73,22 +73,24 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
               <h2 className="text-xl font-extrabold">Logo design</h2>
               {hasLogo && <Badge tone="live">{hasKit ? "Logo and brand kit added" : "Added"}</Badge>}
             </div>
-            <p className="mt-1 max-w-2xl text-muted">{logo.blurb}{BRAND_KIT_ON ? " Get the logo on its own, or the logo with a full brand kit built from it." : ""}</p>
-            <div className={`mt-5 grid gap-4 ${BRAND_KIT_ON ? "md:grid-cols-2" : "max-w-xl"}`}>
-              {(BRAND_KIT_ON ? [logo, kit] : [logo]).map((a) => (
+            <p className="mt-1 max-w-2xl text-muted">{logo.blurb}{BRAND_KIT_ON ? " Get the logo on its own, or the logo with a full brand kit built from it." : comingSoon("brand_kit") ? " A full brand kit built from your logo is coming soon." : ""}</p>
+            <div className={`mt-5 grid gap-4 ${BRAND_KIT_ON || comingSoon("brand_kit") ? "md:grid-cols-2" : "max-w-xl"}`}>
+              {(BRAND_KIT_ON || comingSoon("brand_kit") ? [logo, kit] : [logo]).map((a) => (
                 <div key={a.id} className={`flex flex-col rounded-2xl border-2 p-5 ${a.id === "brand_kit" ? "border-electric" : "border-line"}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="text-lg font-extrabold">{a.id === "logo" ? "Logo" : "Logo + brand kit"}</h3>
-                    <p className="text-2xl font-extrabold">{addonPrice(site, a.id) ? <>${addonPrice(site, a.id)}<span className="text-base font-semibold text-muted"> one time</span></> : "Free"}</p>
+                    {comingSoon(a.id) ? <Badge tone="info">Coming soon</Badge> : <p className="text-2xl font-extrabold">{addonPrice(site, a.id) ? <>${addonPrice(site, a.id)}<span className="text-base font-semibold text-muted"> one time</span></> : "Free"}</p>}
                   </div>
                   <ul className="mt-3 grid gap-1.5">
                     {a.includes.map((x) => (
                       <li key={x} className="flex gap-2"><span aria-hidden="true" className="text-success">✓</span>{x}</li>
                     ))}
                   </ul>
-                  <a href={a.id === "logo" ? "/logo-samples" : "/brand-kit-sample"} target="_blank" rel="noopener" className="mt-3 text-sm font-semibold text-electric underline underline-offset-4">
-                    {a.id === "logo" ? "See sample logos" : "See a sample brand kit"}
-                  </a>
+                  {(a.id === "logo" || BRAND_KIT_ON) && (
+                    <a href={a.id === "logo" ? "/logo-samples" : "/brand-kit-sample"} target="_blank" rel="noopener" className="mt-3 text-sm font-semibold text-electric underline underline-offset-4">
+                      {a.id === "logo" ? "See sample logos" : "See a sample brand kit"}
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
@@ -116,7 +118,8 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
       })()}
 
       {ADDONS.filter((a) => a.id !== "logo" && a.id !== "brand_kit").map((a) => {
-        const owned = hasAddon(site, a.id);
+        const soon = comingSoon(a.id);
+        const owned = !soon && hasAddon(site, a.id);
         const included = owned && !site.content.addons?.[a.id] && a.includedIn?.includes(site.plan ?? "");
         return (
           <Card key={a.id} id={a.id}>
@@ -125,22 +128,25 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-xl font-extrabold">{a.name}</h2>
                   {owned && <Badge tone="live">{included ? "Included in your plan" : "Added"}</Badge>}
+                  {soon && <Badge tone="info">Coming soon</Badge>}
                 </div>
                 <p className="mt-1 text-muted">{a.blurb}</p>
               </div>
-              <p className="text-2xl font-extrabold">
+              {!soon && <p className="text-2xl font-extrabold">
                 ${addonPrice(site, a.id)}
                 <span className="text-base font-semibold text-muted">{a.monthly ? "/month" : " one time"}</span>
-              </p>
+              </p>}
             </div>
             <ul className="mt-4 grid gap-1.5 sm:grid-cols-2">
               {a.includes.map((x) => (
                 <li key={x} className="flex gap-2"><span aria-hidden="true" className="text-success">✓</span>{x}</li>
               ))}
             </ul>
-            {a.includedIn && !owned && <p className="mt-3 text-sm text-muted">Included free in Site + AI.</p>}
+            {a.includedIn && !owned && !soon && <p className="mt-3 text-sm text-muted">Included free in Site + AI.</p>}
             <div className="mt-5">
-              {owned ? (
+              {soon ? (
+                <p className="text-muted">Coming soon. We&apos;ll email you when it&apos;s ready.</p>
+              ) : owned ? (
                 a.id === "estimate" ? (
                   <>
                     <h3 className="text-lg font-bold">Your price ranges</h3>

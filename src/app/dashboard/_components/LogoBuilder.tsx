@@ -81,6 +81,8 @@ export function LogoBuilder(props: {
   prices: { logo: number; brandKit: number; upgrade: boolean };
   /** Whether the brand kit is offered beside the logo. */
   brandKit: boolean;
+  /** Whether owners can hand the logo to a human designer after two rounds. */
+  designer: boolean;
 }) {
   const router = useRouter();
   const [input, setInput] = useState<BuilderInput>(props.defaults);
@@ -435,7 +437,7 @@ export function LogoBuilder(props: {
                 </label>
                 <button type="button" onClick={generate} disabled={pending} className={`${btn.secondary} mt-3`}>{pending ? "Designing…" : "Show me 6 new ones"}</button>
               </div>
-            ) : (
+            ) : props.designer ? (
               <div>
                 <h3 className="text-lg font-bold">Still not right? Ask our designer</h3>
                 <p className="text-muted">A SiteZero designer emails you within one business day, talks through what you want, and sends new options until you&apos;re happy. {props.prices.logo ? "Same price." : "Still free."}</p>
@@ -443,6 +445,11 @@ export function LogoBuilder(props: {
                   <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1500} rows={3} placeholder="For example: I liked option 2 but want a truck instead of a house, and a darker green." className="rounded-xl border-2 border-line p-3 font-normal" />
                 </label>
                 <div className="mt-3">{props.live ? productChoice(true) : <p className="text-muted">Put your website live first, then ask our designer.</p>}</div>
+              </div>
+            ) : (
+              <div>
+                <h3 className="text-lg font-bold">Almost there?</h3>
+                <p className="text-muted">{refinesLeft > 0 ? "You've seen both rounds. Tap Refine on the one closest to what you want, say what to change, and get 3 polished versions of it." : "You've seen both rounds. Pick the one closest to what you want."}</p>
               </div>
             )}
           </div>

@@ -32,7 +32,7 @@ export const ADDONS: Addon[] = [
     price: 149,
     monthly: false,
     blurb: "Design your logo in a few minutes: answer a few questions, see your options, pick the one you like.",
-    includes: ["6 logo options from your answers", "A second round of 6 if none fit", "A designer takes over if you still haven't found it", "SVG and transparent PNG files, light and dark versions", "Added to your website when you pick it"],
+    includes: ["6 logo options from your answers", "A second round of 6 if none fit", "Refine any option into 3 polished versions", "SVG and transparent PNG files, light and dark versions", "Added to your website when you pick it"],
   },
   {
     id: "brand_kit",
@@ -62,9 +62,8 @@ export const ADDONS: Addon[] = [
   },
 ];
 
-/** Launch offer: logo design is free (no checkout), and the brand kit is not offered. Flip back to sell them again. */
-export const LOGO_FREE = true;
-export const BRAND_KIT_ON = false;
+import { BRAND_KIT_ON, COMING_SOON, DESIGNER_ON, LOGO_FREE, comingSoon } from "./addon-flags";
+export { BRAND_KIT_ON, COMING_SOON, DESIGNER_ON, LOGO_FREE, comingSoon };
 
 export const addonById = (id: string) => ADDONS.find((a) => a.id === id);
 

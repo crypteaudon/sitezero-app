@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Suspense } from "react";
 import Link from "next/link";
-import { addonPrice, hasAddon, BRAND_KIT_ON } from "@/lib/addons";
+import { addonPrice, hasAddon, BRAND_KIT_ON, DESIGNER_ON } from "@/lib/addons";
 import { drawLogo, splitName } from "@/lib/logo/draw";
 import { TRADE_ICONS, type IconId } from "@/lib/logo/icons";
 import { svgsFor } from "@/lib/logo/builder";
@@ -126,6 +126,7 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
         live={site.status === "active"}
         prices={{ logo: addonPrice(site, "logo"), brandKit: addonPrice(site, "brand_kit"), upgrade: false }}
         brandKit={BRAND_KIT_ON}
+        designer={DESIGNER_ON}
       />
     </Shell>
   );

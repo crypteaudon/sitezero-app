@@ -3,6 +3,7 @@ import { INDUSTRY_PROFILES } from "@/lib/industries";
 import { STOCK, stockUrl } from "@/lib/stock";
 import type { Review, SectionKey, ServiceItem, Site } from "@/lib/types";
 import { hasServicePages } from "@/lib/features";
+import { comingSoon } from "@/lib/addon-flags";
 import { slugify } from "@/lib/slug";
 import { photoUrl, siteUrl } from "@/lib/urls";
 import { TRADE_STYLES, resolveStyle } from "../styles/trades";
@@ -125,7 +126,7 @@ export function buildModel(site: Site): SiteModel {
     industryLabel: profile.label,
     isPreview: site.status === "preview",
     footer: footerFor(site),
-    estimates: site.plan === "ai" || site.content.addons?.estimate?.since ? (site.content.estimates ?? []) : [],
+    estimates: !comingSoon("estimate") && (site.plan === "ai" || site.content.addons?.estimate?.since) ? (site.content.estimates ?? []) : [],
     bookingUrl: site.status === "active" && (site.plan === "leads" || site.plan === "ai") && site.content.booking?.enabled ? site.content.booking.url : undefined,
     logo: site.content.logo?.url
       ? { src: site.content.logo.url, icon: false, light: Boolean(site.content.logo.light) }
