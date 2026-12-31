@@ -109,7 +109,7 @@ export function toSymbol(svg: string, palette: Palette): string | undefined {
     }
     const kept = attrs
       .replace(/\s(fill|style|stroke|class|id|opacity|fill-opacity)="[^"]*"/gi, "")
-      .replace(/(-?\d+\.\d{2,})/g, (x) => String(Math.round(Number(x) * 10) / 10));
+      .replace(/(-?\d+\.\d+)/g, (x) => String(Math.round(Number(x))));
     shapes.push(`<${m[1]!.toLowerCase()}${kept} fill="${token}"/>`);
   }
   if (!seenColor || shapes.length > 400) return undefined;

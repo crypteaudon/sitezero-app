@@ -1,7 +1,11 @@
 import { connection } from "next/server";
 import { getAdmin, getAdminSite } from "@/lib/admin";
 import { designOptions, refineOption } from "@/lib/logo/ai";
-import { drawLogo } from "@/lib/logo/draw";
+import { drawLogo, onBackground } from "@/lib/logo/draw";
+import { png } from "@/lib/logo/render";
+
+/** Options as PNG images: heavy symbols can freeze a page of inline SVGs. */
+const pic = (c: Parameters<typeof drawLogo>[0]) => `<img style="max-width:100%;max-height:170px" src="data:image/png;base64,${png(onBackground(drawLogo(c), "#FFFFFF", 20).svg, 700).toString("base64")}">`;
 
 export const maxDuration = 300;
 
@@ -16,7 +20,7 @@ export async function GET(req: Request) {
   const started = Date.now();
   const { configs, reasons } = await designOptions(input, 1);
   const cards = configs
-    .map((c, i) => `<figure><b>Option ${i + 1}</b><div class="logo">${drawLogo(c).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:170px" ')}</div><figcaption>${(reasons[i] ?? "").replace(/</g, "&lt;")}<br><small>${c.type} · ${c.style}/${c.face} · ${c.case ?? ""} · ${c.art === "recraft" ? "Recraft symbol" : c.symbol ? "Claude symbol" : c.icon}</small></figcaption></figure>`)
+    .map((c, i) => `<figure><b>Option ${i + 1}</b><div class="logo">${pic(c)}</div><figcaption>${(reasons[i] ?? "").replace(/</g, "&lt;")}<br><small>${c.symbol ? `${Math.round(c.symbol.length / 1024)} KB · ` : ""}${c.type} · ${c.style}/${c.face} · ${c.case ?? ""} · ${c.art === "recraft" ? "Recraft symbol" : c.symbol ? "Claude symbol" : c.icon}</small></figcaption></figure>`)
     .join("");
   // ?refine=N also refines option N, to test the refine step.
   const rn = new URL(req.url).searchParams.get("refine");
@@ -24,7 +28,7 @@ export async function GET(req: Request) {
   if (rn !== null && configs[Number(rn)]) {
     const r = await refineOption(input, configs[Number(rn)]!, "");
     refinedHtml = r
-      ? `<h2>Refined versions of option ${Number(rn) + 1}</h2><main>${r.configs.map((c, i) => `<figure><div class="logo">${drawLogo(c).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:170px" ')}</div><figcaption>${(r.reasons[i] ?? "").replace(/</g, "&lt;")}</figcaption></figure>`).join("")}</main>`
+      ? `<h2>Refined versions of option ${Number(rn) + 1}</h2><main>${r.configs.map((c, i) => `<figure><div class="logo">${pic(c)}</div><figcaption>${(r.reasons[i] ?? "").replace(/</g, "&lt;")}</figcaption></figure>`).join("")}</main>`
       : "<p>Refine failed.</p>";
   }
   return new Response(
