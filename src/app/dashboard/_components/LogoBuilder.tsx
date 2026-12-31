@@ -5,7 +5,7 @@ import { EmbeddedPay } from "@/app/claim/[slug]/EmbeddedPay";
 import { PALETTES } from "@/lib/logo/options";
 import { USES, VIBES } from "@/lib/logo/vibes";
 import type { BuilderInput, LogoBrief, LogoConfig, LogoType } from "@/lib/logo/types";
-import { askLogoDesigner, makeLogoOptions, pickLogo, refineLogo } from "../actions";
+import { askLogoDesigner, makeLogoOptions, pickLogo, refineLogo, uploadBriefLogo } from "../actions";
 import { btn } from "./ui";
 
 type Option = { config: LogoConfig; svg: string; why?: string };
@@ -74,6 +74,8 @@ export function LogoBuilder(props: {
   options: Option[];
   refined: Option[];
   refinesLeft: number;
+  /** Logo we already have for them (uploaded, or found on their old website). */
+  currentLogo?: string;
   live: boolean;
   prices: { logo: number; brandKit: number; upgrade: boolean };
 }) {
@@ -86,6 +88,7 @@ export function LogoBuilder(props: {
   const [refinesLeft, setRefinesLeft] = useState(props.refinesLeft);
   const [refineTarget, setRefineTarget] = useState<{ from: "options" | "refined"; i: number } | null>(null);
   const [refineNote, setRefineNote] = useState("");
+
   const setPicked = (i: number | null) => { setPickedRaw(i); setRefPicked(null); };
   const pickRefined = (i: number) => { setRefPicked(i); setPickedRaw(null); };
   const refine = () =>
@@ -108,6 +111,27 @@ export function LogoBuilder(props: {
   const [change, setChange] = useState("");
   const brief = input.brief ?? EMPTY_BRIEF;
   const setBrief = (patch: Partial<LogoBrief>) => setInput((i) => ({ ...i, brief: { ...(i.brief ?? EMPTY_BRIEF), ...patch } }));
+  const [uploading, setUploading] = useState(false);
+  const logoUrl = brief.existing?.url ?? props.currentLogo;
+  const logoUse = brief.existing?.use ?? (props.currentLogo ? "refresh" : undefined);
+  const setLogoUse = (use: "refresh" | "keep" | "fresh", url = logoUrl) => url && setBrief({ existing: { url, use } });
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    const fd = new FormData();
+    fd.set("logo", file);
+    const r = await uploadBriefLogo(fd);
+    setUploading(false);
+    if (r.error || !r.url) return setError(r.error ?? "The logo didn't upload.");
+    setLogoUse("refresh", r.url);
+  };
+  const comps = [...(brief.competitors ?? []), "", "", ""].slice(0, 3);
+  const setComp = (i: number, v: string) => {
+    const next = [...comps];
+    next[i] = v;
+    setBrief({ competitors: next });
+  };
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (patch: Partial<BuilderInput>) => setInput((i) => ({ ...i, ...patch }));
@@ -117,7 +141,9 @@ export function LogoBuilder(props: {
     start(async () => {
       setError(null);
       setPicked(null);
-      const r = await makeLogoOptions(input, rounds === 1 ? { notes: change, liked } : undefined);
+      const withLogo = !input.brief?.existing && props.currentLogo ? { ...input, brief: { ...(input.brief ?? EMPTY_BRIEF), existing: { url: props.currentLogo, use: "refresh" as const } } } : input;
+      const clean = { ...withLogo, brief: withLogo.brief ? { ...withLogo.brief, competitors: (withLogo.brief.competitors ?? []).map((c) => c.trim()).filter(Boolean) } : undefined };
+      const r = await makeLogoOptions(clean, rounds === 1 ? { notes: change, liked } : undefined);
       if (r.error) return setError(r.error);
       setRounds(r.rounds ?? rounds);
       setOptions(r.options ?? []);
@@ -173,6 +199,39 @@ export function LogoBuilder(props: {
           {PICK_REASONS.map((r) => (
             <button key={r} type="button" onClick={() => setBrief({ different: [brief.different, r].filter(Boolean).join(", ").slice(0, 300) })} className="rounded-full border border-line px-3 py-1 text-sm hover:border-navy">+ {r}</button>
           ))}
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <span className="font-semibold">Your current logo <span className="font-normal text-muted">(optional)</span></span>
+            {logoUrl ? (
+              <div className="flex flex-col gap-3 rounded-2xl border-2 border-line p-4">
+                <span className="flex h-24 items-center justify-center rounded-xl bg-[#F4F6FA] p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logoUrl} alt="Your current logo" className="max-h-full max-w-full object-contain" />
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {([["refresh", "Refresh it"], ["keep", "Keep its colors"], ["fresh", "Start fresh"]] as const).map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={logoUse === id} onClick={() => setLogoUse(id)} className={`min-h-10 rounded-full border-2 px-4 text-sm font-semibold ${logoUse === id ? "border-electric bg-electric text-white" : "border-line hover:border-navy"}`}>{label}</button>
+                  ))}
+                </div>
+                <label className="text-sm font-semibold text-electric underline underline-offset-4">
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+                  {uploading ? "Uploading…" : "Use a different picture"}
+                </label>
+              </div>
+            ) : (
+              <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line p-4 text-center hover:border-navy">
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+                <strong>{uploading ? "Uploading…" : "Upload your current logo"}</strong>
+                <span className="text-sm text-muted">If you have one: we can refresh it, keep its colors, or start fresh.</span>
+              </label>
+            )}
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold">The story behind your name <span className="font-normal text-muted">(optional)</span></span>
+            <textarea value={brief.story ?? ""} maxLength={400} rows={5} onChange={(e) => setBrief({ story: e.target.value })} placeholder="For example: named after my grandfather, who started mowing lawns on this street in 1978" className="rounded-xl border-2 border-line p-3" />
+            <span className="text-sm text-muted">The best logos often come from here.</span>
+          </label>
         </div>
       </Step>
 
@@ -262,6 +321,17 @@ export function LogoBuilder(props: {
             <span className="font-semibold">Your title <span className="font-normal text-muted">(optional)</span></span>
             <input value={input.contactTitle ?? ""} maxLength={30} placeholder="Owner" onChange={(e) => set({ contactTitle: e.target.value })} className="min-h-11 rounded-xl border-2 border-line px-3" />
           </label>
+        </div>
+      </Step>
+
+      <Step n={6} title="Competitors" hint="Optional. Links to up to 3 local competitors (website, Facebook page or logo picture), so your logo stands apart.">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {comps.map((c, i) => (
+            <label key={i} className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">Competitor {i + 1}</span>
+              <input type="url" inputMode="url" value={c} maxLength={300} placeholder="https://" onChange={(e) => setComp(i, e.target.value)} className="min-h-11 rounded-xl border-2 border-line px-3" />
+            </label>
+          ))}
         </div>
       </Step>
 

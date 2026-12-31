@@ -121,6 +121,7 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
         options={opts.map((config, i) => ({ config, svg: svgs[i]!, why: d?.reasons?.[i] ?? "" }))}
         refined={(d?.refine?.options ?? []).map((config, i) => ({ config, svg: svgsFor([config])[0]!, why: d?.refine?.reasons[i] ?? "" }))}
         refinesLeft={3 - (d?.refine?.count ?? 0)}
+        {...((site.content.logo?.url ?? site.business.logo?.url) ? { currentLogo: site.content.logo?.url ?? site.business.logo?.url } : {})}
         live={site.status === "active"}
         prices={{ logo: addonPrice(site, "logo"), brandKit: addonPrice(site, "brand_kit"), upgrade: false }}
       />

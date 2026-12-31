@@ -733,3 +733,15 @@ export async function askLogoDesigner(notes: string, product: string): Promise<{
     return { error: "We couldn't open checkout just now. Try again in a minute." };
   }
 }
+
+/** Uploads the owner's current logo for the logo brief (JPEG, PNG or WebP, under 8 MB). */
+export async function uploadBriefLogo(form: FormData): Promise<{ url?: string; error?: string }> {
+  const site = await ownSite();
+  if (!site) return { error: "Your session ended. Sign in again." };
+  const file = form.get("logo");
+  if (!(file instanceof File) || !file.size) return { error: "Choose a picture of your logo." };
+  const url = await storeImage(site, file, "logo");
+  if (url === "bad") return { error: "Use a JPEG, PNG or WebP picture under 8 MB." };
+  if (!url) return { error: "The logo didn't upload. Try again." };
+  return { url };
+}

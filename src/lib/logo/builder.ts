@@ -83,7 +83,13 @@ export function cleanBrief(raw: unknown): LogoBrief | undefined {
     uses: list(r.uses, 5).filter((u) => USES.some((x) => x.id === u)),
     ...(r.designerColors ? { designerColors: true } : {}),
   };
-  for (const [k, max] of [["different", 300], ["avoid", 300], ["tagline", 60]] as const) {
+  const ex = (r.existing ?? null) as { url?: unknown; use?: unknown } | null;
+  if (ex && typeof ex.url === "string" && /^https:\/\//.test(ex.url) && ["refresh", "keep", "fresh"].includes(ex.use as string)) {
+    b.existing = { url: ex.url.slice(0, 500), use: ex.use as "refresh" | "keep" | "fresh" };
+  }
+  const comps = list(r.competitors, 3, 300).filter((u) => /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(u));
+  if (comps.length) b.competitors = comps;
+  for (const [k, max] of [["different", 300], ["avoid", 300], ["tagline", 60], ["story", 400]] as const) {
     const v = text(r[k], max);
     if (v) b[k] = v;
   }

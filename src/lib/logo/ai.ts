@@ -7,6 +7,7 @@ import { ICONS, TRADE_ICONS } from "./icons";
 import { CARD_INTENT, USES, vibeById } from "./vibes";
 import { STYLE_NOTES, drawLogo, onBackground } from "./draw";
 import { png } from "./render";
+import { imageBlock, logoFromLink } from "./look";
 import { letteringFor } from "./options";
 import type { BuilderInput, LogoConfig } from "./types";
 
@@ -79,6 +80,9 @@ export async function designOptions(
     b?.designerColors ? `Colors: designer's choice (ignore the colors above). Good sets for this vibe (main, accent, text): ${L.palettes.map((p) => p.join("/")).join("; ") || "your pick"}` : "",
     b?.uses.length ? `Where it goes first: ${b.uses.map((u) => { const x = USES.find((y) => y.id === u); return x ? `${x.label} (${x.note.toLowerCase()})` : ""; }).filter(Boolean).join("; ")}` : "",
     b?.avoid ? `Hard no's: ${b.avoid}` : "",
+    b?.story ? `The story behind the name (a great source for the symbol): ${b.story}` : "",
+    b?.existing ? `Their current logo is attached. ${b.existing.use === "refresh" ? "Refresh it: keep what people recognize (its main idea and colors) and modernize the craft." : b.existing.use === "keep" ? "Keep its colors; new symbol and lettering are welcome." : "Start fresh: do not reuse its symbol or colors."}` : "",
+    b?.competitors?.length ? `Competitors' logos are attached where we could find them (${b.competitors.join(", ")}). Stand apart: avoid their colors, symbols and layouts.` : "",
     round === 2 && previous ? `This is round 2. Round 1 showed: ${previous.map((c) => `${c.type}/${c.style}/${c.icon}/${c.shape}`).join("; ")}. Make all six clearly different from those.` : "",
     feedback?.liked.length ? `They liked these from round 1 (keep what works, vary the rest): ${feedback.liked.map((c) => `${c.type}/${c.style}/${c.icon}/${c.shape}/${c.primary}`).join("; ")}` : "",
     feedback?.notes ? `What they want changed: ${feedback.notes}` : "",
@@ -100,7 +104,7 @@ export async function designOptions(
       "Six of the eight should be strong; vary the concepts widely. " +
       "In 'why', describe exactly what is drawn and tie it to their brief. " +
       "Answer only by calling the logo_directions tool once with all eight options.",
-    user: lines.join("\n"),
+    user: [{ type: "text", text: lines.join("\n") }, ...(await briefImages(input))],
     tool: TOOL as never,
     maxTokens: 12000,
     timeoutMs: 150_000,
@@ -236,4 +240,19 @@ export async function refineOption(input: BuilderInput, base: LogoConfig, note: 
     reasons.push(String(o.why ?? "").slice(0, 200));
   }
   return configs.length ? { configs: configs.slice(0, 3), reasons: reasons.slice(0, 3) } : null;
+}
+
+/** The owner's current logo and competitors' logos, as labeled images for Claude. */
+async function briefImages(input: BuilderInput): Promise<unknown[]> {
+  const b = input.brief;
+  const out: unknown[] = [];
+  const [own, ...comps] = await Promise.all([
+    b?.existing ? imageBlock(b.existing.url).then((i) => i ?? logoFromLink(b.existing!.url)) : Promise.resolve(null),
+    ...(b?.competitors ?? []).map((u) => logoFromLink(u)),
+  ]);
+  if (own) out.push({ type: "text", text: "Their current logo:" }, own);
+  comps.forEach((img, i) => {
+    if (img) out.push({ type: "text", text: `Competitor ${i + 1} (${b!.competitors![i]}):` }, img);
+  });
+  return out;
 }

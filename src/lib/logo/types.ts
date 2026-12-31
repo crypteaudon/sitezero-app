@@ -53,6 +53,12 @@ export interface LogoBrief {
   tagline?: string;
   /** True when they leave colors to the designer. */
   designerColors?: boolean;
+  /** Their current logo and what to do with it. */
+  existing?: { url: string; use: "refresh" | "keep" | "fresh" };
+  /** The story behind the business name. */
+  story?: string;
+  /** Links to competitors' sites, pages or logo images, to stand apart from. */
+  competitors?: string[];
 }
 
 export interface BuilderInput {
