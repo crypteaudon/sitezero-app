@@ -3,11 +3,11 @@
  * color tokens (primary, accent, ink, white, none) survive; everything else is dropped.
  */
 const TAGS = new Set(["path", "circle", "rect", "ellipse", "polygon", "polyline", "line", "g"]);
-const NUM = /^-?[\d.]+$/;
-const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
+const NUM = /^-?[\d.]+(e-?\d+)?$/;
+const PATH = /^[MmLlHhVvCcSsQqTtAaZzEe0-9.,\s+-]+$/;
 const TOKENS = new Set(["primary", "accent", "ink", "white", "none"]);
 const ATTRS: Record<string, (v: string) => boolean> = {
-  d: (v) => PATH.test(v) && v.length < 4000,
+  d: (v) => PATH.test(v) && v.length < 120000,
   points: (v) => /^[\d.,\s-]+$/.test(v),
   cx: (v) => NUM.test(v), cy: (v) => NUM.test(v), r: (v) => NUM.test(v), rx: (v) => NUM.test(v), ry: (v) => NUM.test(v),
   x: (v) => NUM.test(v), y: (v) => NUM.test(v), width: (v) => NUM.test(v), height: (v) => NUM.test(v),
@@ -16,11 +16,12 @@ const ATTRS: Record<string, (v: string) => boolean> = {
   "stroke-width": (v) => NUM.test(v), opacity: (v) => NUM.test(v),
   "stroke-linecap": (v) => /^(round|butt|square)$/.test(v), "stroke-linejoin": (v) => /^(round|miter|bevel)$/.test(v),
   "fill-rule": (v) => /^(evenodd|nonzero)$/.test(v),
-  transform: (v) => /^((translate|rotate|scale)\([\d.,\s-]+\)\s*)+$/.test(v),
+  transform: (v) => /^((translate|rotate|scale|matrix)\([\d.,\se-]+\)\s*)+$/.test(v),
 };
 
 export function cleanSymbol(raw: unknown): string | undefined {
-  if (typeof raw !== "string" || raw.length > 12000) return undefined;
+  // Hand-drawn symbols are small; symbols from the image model (Recraft) can be a few hundred paths.
+  if (typeof raw !== "string" || raw.length > 400000) return undefined;
   const out: string[] = [];
   let depth = 0, shapes = 0;
   const re = /<\s*(\/?)\s*([a-z]+)\b([^>]*?)(\/?)\s*>/gi;
@@ -47,7 +48,7 @@ export function cleanSymbol(raw: unknown): string | undefined {
     }
   }
   while (depth-- > 0) out.push("</g>");
-  return shapes > 0 && shapes <= 24 ? out.join("") : undefined;
+  return shapes > 0 && shapes <= 400 ? out.join("") : undefined;
 }
 
 /** Symbol markup with its color tokens filled in, placed in a box at (x, y) of size s. */

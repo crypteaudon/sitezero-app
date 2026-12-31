@@ -44,6 +44,8 @@ export interface LogoConfig {
   integrate?: "swap" | "free" | "boxed";
   /** A custom symbol drawn by the AI designer (sanitized SVG on a 100×100 grid with color tokens). Used in place of the icon. */
   symbol?: string;
+  /** Where the symbol came from: "recraft" = drawn by the image model, otherwise hand-drawn by Claude. */
+  art?: "recraft";
   primary: string;
   accent: string;
   ink: string;

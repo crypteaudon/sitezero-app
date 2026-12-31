@@ -7,10 +7,11 @@ import { ICONS, TRADE_ICONS } from "./icons";
 import { CROSS_TOOLS } from "./types";
 import { CARD_INTENT, USES, vibeById } from "./vibes";
 import { STYLE_NOTES, drawLogo, onBackground } from "./draw";
-import { cleanSymbol } from "./symbol";
+import { cleanSymbol, symbolAt } from "./symbol";
 import { png } from "./render";
 import { imageBlock, logoFromLink } from "./look";
 import { letteringFor } from "./options";
+import { RECRAFT_MODELS, markPrompt, pool, recraftOn, recraftSymbols, recraftVariations, toSymbol } from "./recraft";
 import type { BuilderInput, LogoConfig } from "./types";
 
 /**
@@ -36,7 +37,7 @@ const TOOL = {
             motto: { type: "string", description: "Short line for retro badges and stacks: their tagline or a plain phrase from the brief (like \"Residential & Commercial\"). Never invent facts such as a founding year or awards." },
             crossed: { type: "array", items: { enum: [...CROSS_TOOLS] }, minItems: 2, maxItems: 2, description: "Retro badges only, for trades that use these tools: two solid tools crossed in an X (like hammer + wrench), instead of a symbol." },
             style: { enum: Object.keys(STYLE_NOTES), description: Object.entries(STYLE_NOTES).map(([k, v]) => `${k} = ${v}`).join("; ") },
-            face: { type: "integer", minimum: 0, maximum: 4, description: "Which typeface within the style (0 = main; others listed in order in the style notes)." },
+            face: { type: "integer", minimum: 0, maximum: 7, description: "Which typeface within the style (0 = main; others listed in order in the style notes)." },
             case: { enum: ["upper", "lower", "title"], description: "upper = ALL CAPS, lower = all lowercase, title = as the name is written." },
             flourish: { enum: ["none", "bar", "swoosh", "roofline", "peaks"], description: "Shape with the name: bar or swoosh under it; roofline or mountain peaks over it." },
             ring: { type: "boolean", description: "Emblem only: round seal with curved text." },
@@ -50,6 +51,7 @@ const TOOL = {
             ink: { type: "string", description: "Near-black text color, #RRGGBB." },
             concept: { type: "string", description: "The idea in 2–5 words, like \"leaf that is also a road\"." },
             symbol: { type: "string", description: "Your own custom symbol for this concept (leave empty for name-only wordmarks): SVG elements only (path, circle, rect, ellipse, polygon, polyline, line, g) on a 100×100 grid, no <svg> wrapper. Colors only through fill/stroke tokens: primary, accent, ink, white, none. 2–10 shapes, bold and geometric, consistent weights, readable at 32 px, works in one color. Original: never a copy of any brand's mark." },
+            mark_prompt: { type: "string", description: "For every option with a symbol: a precise brief for the illustrator who draws the final mark (40–80 words). Say exactly what is drawn, how the two ideas merge, which parts are solid and which are cut out in negative space, the overall silhouette, and the mood. No business name or words in the mark (a single initial only if the concept is built on it). Never describe or name another brand's logo." },
             why: { type: "string", description: "One plain sentence (under 20 words) tying this option to the owner's brief. No promises about results." },
           },
           required: ["type", "style", "face", "icon", "shape", "layout", "case", "flourish", "primary", "accent", "ink", "why"],
@@ -110,7 +112,8 @@ export async function designOptions(
       "(the trade plus what makes them different, or the trade plus an initial): a roofline that forms a checkmark, a leaf whose vein is a road, " +
       "a water drop with a wrench cut out in negative space, a house formed from the owner's initial. Avoid clip art and the obvious lone house, leaf or wrench. " +
       "Build symbols from clean geometry on the 100×100 grid with even margins, solid fills or one consistent stroke width, and use negative space with white fills. " +
-      "Six of the eight should be strong; vary the concepts widely. " +
+      "Six of the eight should be strong; vary the concepts widely — not every mark should be a house. " +
+      "A professional illustrator draws the final symbol from your mark_prompt, so make each mark_prompt vivid and exact; your own symbol is the sketch. " +
       "In 'why', describe exactly what is drawn and tie it to their brief. " +
       "Answer only by calling the logo_directions tool once with all eight options.",
     user: [{ type: "text", text: lines.join("\n") }, ...(await briefImages(input))],
@@ -123,6 +126,7 @@ export async function designOptions(
 
   const configs: LogoConfig[] = [];
   const reasons: string[] = [];
+  const prompts: string[] = [];
   for (const o of out?.options ?? []) {
     const c = cleanConfig({ ...o, name: input.name, sub: (o.sub as string) || "" });
     if (c && c.symbol && c.type === "combination" && !c.integrate) c.integrate = "free";
@@ -140,6 +144,7 @@ export async function designOptions(
     }
     configs.push(c);
     reasons.push(String(o.why ?? "").slice(0, 160));
+    prompts.push(String(o.mark_prompt ?? "").slice(0, 900));
   }
   // Fill any gap with the plain generator so there are always six.
   if (configs.length < 6) {
@@ -149,7 +154,8 @@ export async function designOptions(
       reasons.push("");
     }
   }
-  await redrawSymbols(configs);
+  await artFromRecraft(configs, prompts, input);
+  await redrawSymbols(configs.filter((c) => c.art !== "recraft"));
   if (configs.length > 6) {
     const picked = await reviewOptions(configs, lines.join("\n"));
     if (picked) return { configs: picked.map((p) => configs[p.index]!), reasons: picked.map((p) => p.caption) };
@@ -221,6 +227,7 @@ const REFINE_TOOL = {
  * settings, then returns three refined versions (cleaner symbol, better balance, sharper color).
  */
 export async function refineOption(input: BuilderInput, base: LogoConfig, note: string): Promise<{ configs: LogoConfig[]; reasons: string[] } | null> {
+  const art = base.art === "recraft" ? refineArt(base, note) : Promise.resolve([] as string[]);
   const img = png(onBackground(drawLogo(base), "#FFFFFF", 40).svg, 800).toString("base64");
   const L = letteringFor(input);
   const out = (await callTool({
@@ -247,10 +254,16 @@ export async function refineOption(input: BuilderInput, base: LogoConfig, note: 
     if (!c) continue;
     if (input.types.length && !input.types.includes(c.type)) c.type = base.type;
     if (!c.symbol && base.symbol && c.type !== "wordmark") c.symbol = base.symbol;
+    if (base.art === "recraft" && c.type !== "wordmark") { c.symbol = base.symbol; c.art = "recraft"; }
     if (c.type === "combination" && c.symbol && !c.integrate) c.integrate = base.integrate ?? "free";
     configs.push(c);
     reasons.push(String(o.why ?? "").slice(0, 200));
   }
+  // Recraft's polished versions of the symbol replace the copied one, one per refined option.
+  const polished = await art;
+  configs.slice(0, 3).forEach((c, i) => {
+    if (polished[i] && c.type !== "wordmark") { c.symbol = polished[i]; c.art = "recraft"; }
+  });
   return configs.length ? { configs: configs.slice(0, 3), reasons: reasons.slice(0, 3) } : null;
 }
 
@@ -321,5 +334,51 @@ async function redrawSymbols(configs: LogoConfig[]): Promise<void> {
     const c = configs[r.index];
     const clean = cleanSymbol(r.symbol);
     if (c && c.symbol && clean) c.symbol = clean;
+  }
+}
+
+/** Options whose mark should be a symbol (not lettering, crossed tools or a plain name). */
+const wantsArt = (c: LogoConfig) => Boolean(c.symbol) && !c.crossed && ["combination", "emblem", "stack"].includes(c.type);
+
+/**
+ * Has Recraft draw the final symbol for each concept, from Claude's mark_prompt. Alternates the clean
+ * utility model and the more conceptual one. Keeps Claude's own sketch if Recraft fails.
+ */
+async function artFromRecraft(configs: LogoConfig[], prompts: string[], input: BuilderInput): Promise<void> {
+  if (!recraftOn()) return;
+  const trade = INDUSTRY_PROFILES[input.industry as keyof typeof INDUSTRY_PROFILES]?.label ?? input.industry;
+  const jobs = configs.map((c, i) => ({ c, i, p: prompts[i] })).filter((x) => x.p && wantsArt(x.c));
+  await pool(
+    jobs.map(({ c, i, p }) => async () => {
+      try {
+        const [svg] = await recraftSymbols(markPrompt(p!, trade), RECRAFT_MODELS[i % 2]!, 1, c);
+        const sym = svg ? toSymbol(svg, c) : undefined;
+        if (sym) {
+          c.symbol = sym;
+          c.art = "recraft";
+          if (c.type === "combination" && c.integrate === "swap") c.integrate = "free";
+        }
+      } catch (err) {
+        console.error("recraft symbol:", err);
+      }
+    }),
+    3,
+  );
+}
+
+/** Three polished versions of a symbol via Recraft image-to-image, or [] if unavailable. */
+export async function refineArt(base: LogoConfig, note: string): Promise<string[]> {
+  if (!recraftOn() || !base.symbol) return [];
+  try {
+    const sym = symbolAt(base.symbol, 6, 6, 88, { primary: base.primary, accent: base.accent, ink: base.ink, white: "#FFFFFF" });
+    const img = png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#FFFFFF"/>${sym}</svg>`, 1024).toString("base64");
+    const prompt =
+      `Polish this logo symbol into a professional flat vector mark: keep the same idea and silhouette, cleaner geometry, balanced weights, crisp negative space, two colors, white background, no text.` +
+      (note ? ` Owner's request: ${note}` : "");
+    const svgs = await recraftVariations(`data:image/png;base64,${img}`, prompt, 3, note ? 0.55 : 0.35);
+    return svgs.map((s) => toSymbol(s, base)).filter((s): s is string => Boolean(s));
+  } catch (err) {
+    console.error("recraft refine:", err);
+    return [];
   }
 }

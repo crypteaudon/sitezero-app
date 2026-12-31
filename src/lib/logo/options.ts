@@ -63,7 +63,7 @@ export function generateOptions(input: BuilderInput & { style: NonNullable<Build
     const kase = sc[Math.floor(k / L.styles.length) % sc.length]!;
     const flourish = L.flourishes[(k * 2 + Math.floor(i / 4)) % L.flourishes.length]!;
     const shape = SHAPES[(Math.floor(i / types.length) + k) % SHAPES.length]!;
-    const face = (k + Math.floor(i / 5)) % 3;
+    const face = (k + Math.floor(i / 5)) % 6;
     const icon = icons[k % icons.length]!;
     const pal = input.brief?.designerColors && L.palettes.length ? L.palettes[k % L.palettes.length]! : null;
     const cfg: LogoConfig = {

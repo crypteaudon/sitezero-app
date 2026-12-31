@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const started = Date.now();
   const { configs, reasons } = await designOptions(input, 1);
   const cards = configs
-    .map((c, i) => `<figure><b>Option ${i + 1}</b><div class="logo">${drawLogo(c).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:170px" ')}</div><figcaption>${(reasons[i] ?? "").replace(/</g, "&lt;")}<br><small>${c.type} · ${c.style}/${c.face} · ${c.case ?? ""} · ${c.symbol ? "custom symbol" : c.icon}</small></figcaption></figure>`)
+    .map((c, i) => `<figure><b>Option ${i + 1}</b><div class="logo">${drawLogo(c).svg.replace("<svg ", '<svg style="max-width:100%;height:auto;max-height:170px" ')}</div><figcaption>${(reasons[i] ?? "").replace(/</g, "&lt;")}<br><small>${c.type} · ${c.style}/${c.face} · ${c.case ?? ""} · ${c.art === "recraft" ? "Recraft symbol" : c.symbol ? "Claude symbol" : c.icon}</small></figcaption></figure>`)
     .join("");
   // ?refine=N also refines option N, to test the refine step.
   const rn = new URL(req.url).searchParams.get("refine");
