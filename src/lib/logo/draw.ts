@@ -117,6 +117,11 @@ export function text(fontId: string, s: string, x: number, baseline: number, siz
 }
 export const measure = (fontId: string, s: string, size: number, tracking = 0) => text(fontId, s, 0, 0, size, tracking).width;
 /** Cap height in px for a font size. */
+export const xHeight = (fontId: string, size: number) => {
+  const f = font(fontId);
+  const os2 = (f.tables as { os2?: { sxHeight?: number } }).os2;
+  return ((os2?.sxHeight || f.unitsPerEm * 0.5) / f.unitsPerEm) * size;
+};
 export const capHeight = (fontId: string, size: number) => {
   const f = font(fontId);
   const os2 = (f.tables as { os2?: { sCapHeight?: number } }).os2;
@@ -180,6 +185,17 @@ const wrap = (w: number, h: number, body: string, bg?: string) =>
 
 /** The mark alone: icon (or initials) in its shape. */
 function mark(c: LogoConfig, p: Palette, x: number, y: number, s: number, letters: boolean): string {
+  if (c.integrate === "free") {
+    // No container: the icon (or initials) in the main color, sized to sit with the lettering.
+    if (letters) {
+      const [nameFont] = facesFor(c);
+      const ini = caseOf(c) === "lower" ? initials(c.name).toLowerCase() : initials(c.name);
+      const size = s * (ini.length > 1 ? 0.78 : 0.95);
+      const w = measure(nameFont, ini, size);
+      return `<path d="${text(nameFont, ini, x + s / 2 - w / 2, y + s / 2 + capHeight(nameFont, size) / 2, size).d}" fill="${p.mark}"/>`;
+    }
+    return `<path d="${ICONS[c.icon]}" transform="translate(${x} ${y}) scale(${s / 24})" fill="none" stroke="${p.mark}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
   let out = `<path d="${shapePath(c.shape, x, y, s)}" fill="${p.mark}"/>`;
   if (letters) {
     const [nameFont] = facesFor(c);
@@ -224,9 +240,28 @@ function nameBlock(c: LogoConfig, p: Palette, x: number, top: number, size: numb
   const sw = sub ? measure(smallFont, subText, subSize, 0.22) : 0;
   const width = Math.max(mw, sw);
   let out = "";
+  // Integrated mark: the icon takes the place of the first "o" in the name.
+  let swapped = c.integrate !== "swap";
   lines.forEach((l, i) => {
     const lx = align === "center" ? centerX - widths[i]! / 2 : x;
-    out += `<path d="${text(nameFont, l, lx, top + ch + i * gap, size, tr).d}" fill="${p.name}"/>`;
+    const base = top + ch + i * gap;
+    const at = swapped ? -1 : l.search(/[oO0]/);
+    if (at < 0) {
+      out += `<path d="${text(nameFont, l, lx, base, size, tr).d}" fill="${p.name}"/>`;
+      return;
+    }
+    swapped = true;
+    const before = l.slice(0, at), ch0 = l[at]!, after = l.slice(at + 1);
+    const bw = before ? measure(nameFont, before + ch0, size, tr) - measure(nameFont, ch0, size, 0) : 0;
+    const ow = measure(nameFont, ch0, size, 0);
+    if (before) out += `<path d="${text(nameFont, before, lx, base, size, tr).d}" fill="${p.name}"/>`;
+    const lower = ch0 === "o";
+    const d = (lower ? xHeight(nameFont, size) : ch) * 1.02;
+    const cx = lx + bw + ow / 2, cy = base - (lower ? xHeight(nameFont, size) : ch) / 2;
+    out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(d / 2).toFixed(1)}" fill="${p.mark}"/>`;
+    const is = d * 0.62;
+    out += iconMark(c.icon, cx - is / 2, cy - is / 2, is, p.markGlyph);
+    if (after) out += `<path d="${text(nameFont, after, lx + bw + ow + tr * size, base, size, tr).d}" fill="${p.name}"/>`;
   });
   const last = top + ch + (lines.length - 1) * gap;
   let h = last - top;
@@ -282,6 +317,7 @@ function arcText(fontId: string, s: string, cx: number, cy: number, r: number, s
 }
 
 export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
+  if (c.type !== "combination" && c.type !== "wordmark" && c.integrate === "swap") c = { ...c, integrate: undefined };
   const p = palette(c, v);
   const pad = 24;
   if (v === "icon") {
@@ -289,6 +325,13 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     return { svg: wrap(s, s, mark(c, palette(c, "primary"), 0, 0, s, c.type === "lettermark" || c.type === "wordmark" || c.type === "boxed")), width: s, height: s };
   }
   const [nameFont, smallFont] = facesFor(c);
+
+  // Integrated combination: the icon lives inside the name, so it's drawn like a wordmark.
+  if (c.type === "combination" && c.integrate === "swap") {
+    if (/[oO0]/.test(splitName(c.name).main)) return drawLogo({ ...c, type: "wordmark", flourish: c.flourish === "bar" || c.flourish === "swoosh" ? "none" : c.flourish ?? "none" }, v);
+    return drawLogo({ ...c, integrate: "free" }, v);
+  }
+  if (c.type === "wordmark" && c.integrate !== "swap" && c.integrate) c = { ...c, integrate: undefined };
 
   if (c.type === "wordmark") {
     const probe = nameBlock(c, p, 0, 0, 96, "left");

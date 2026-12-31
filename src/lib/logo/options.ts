@@ -70,10 +70,11 @@ export function generateOptions(input: BuilderInput & { style: NonNullable<Build
       upper: kase === "upper",
       case: type === "emblem" ? "upper" : kase,
       flourish: type === "emblem" || type === "lettermark" ? "none" : flourish,
+      ...(type === "combination" ? { integrate: (["free", "swap", "boxed"] as const)[k % 3]! } : type === "lettermark" ? { integrate: (["boxed", "free"] as const)[k % 2]! } : {}),
       ...(type === "emblem" && k % 2 ? { ring: true } : {}),
       ...(pal ? { primary: pal[0], accent: pal[1], ink: pal[2] } : input.palette),
     };
-    const key = JSON.stringify([cfg.type, cfg.style, cfg.case, cfg.flourish, cfg.layout, cfg.shape, cfg.face, cfg.ring]);
+    const key = JSON.stringify([cfg.type, cfg.style, cfg.case, cfg.flourish, cfg.layout, cfg.shape, cfg.face, cfg.ring, cfg.integrate]);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(cfg);

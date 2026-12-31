@@ -28,6 +28,11 @@ export interface LogoConfig {
   flourish?: LogoFlourish;
   /** Badge with the name curved around the top of a ring. */
   ring?: boolean;
+  /**
+   * How the icon joins the name: swap = the icon replaces a letter "o" in the name;
+   * free = the icon stands on its own, no container, sized to the lettering; boxed = icon in a shape.
+   */
+  integrate?: "swap" | "free" | "boxed";
   primary: string;
   accent: string;
   ink: string;
