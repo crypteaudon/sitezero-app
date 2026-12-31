@@ -404,8 +404,8 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
     const top = main.toUpperCase();
     const bottom = (c.sub ?? fromName ?? "").toUpperCase();
     const rText = R - band / 2;
-    let size = 44;
-    const tr = 0.1;
+    let size = 50;
+    const tr = 0.08;
     while (measure(nameFont, top, size, tr) > Math.PI * rText * 0.92 && size > 16) size -= 1;
     let body = `<path d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${R * 2} 0a${R} ${R} 0 1 0 ${-R * 2} 0ZM${cx - R + band} ${cy}a${R - band} ${R - band} 0 1 1 ${(R - band) * 2} 0a${R - band} ${R - band} 0 1 1 ${-(R - band) * 2} 0Z" fill="${p.mark}" fill-rule="evenodd"/>`;
     body += `<circle cx="${cx}" cy="${cy}" r="${R - band - 8}" fill="none" stroke="${p.mark}" stroke-width="3"/>`;
@@ -448,13 +448,13 @@ export function drawLogo(c: LogoConfig, v: LogoVariant = "primary"): Drawn {
       const two = [words.slice(0, best).join(" "), words.slice(best).join(" ")];
       if (lines[0]!.length > 9) lines = two;
     }
-    const maxW = W * (shape === "shield" ? 0.56 : 0.6);
-    let size = 84;
+    const maxW = W * (shape === "shield" ? 0.62 : 0.66);
+    let size = 92;
     while (Math.max(...lines.map((l) => measure(nameFont, l, size, 0.03))) > maxW && size > 20) size -= 2;
     const ch = capHeight(nameFont, size);
     let body = `<path d="${shapePath(shape, 8, 8, W - 16)}" fill="${v === "primary" ? "#FFFFFF" : "none"}" stroke="${p.mark}" stroke-width="14"/>`;
     body += `<path d="${shapePath(shape, 30, 30, W - 60)}" fill="none" stroke="${p.mark}" stroke-width="3"/>`;
-    const is = 100;
+    const is = 84;
     const blockH = is + 22 + lines.length * ch + (lines.length - 1) * ch * 0.35 + (sub ? 22 + 40 : 0);
     let y = (H - blockH) / 2 - (shape === "shield" ? 14 : 0);
     body += picture(c, W / 2 - is / 2, y, is, p.mark, false);

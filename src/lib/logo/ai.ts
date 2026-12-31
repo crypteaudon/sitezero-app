@@ -69,7 +69,7 @@ export async function designOptions(
     b?.tagline ? `Tagline: ${b.tagline}` : "",
     `Trade: ${INDUSTRY_PROFILES[input.industry as keyof typeof INDUSTRY_PROFILES]?.label ?? input.industry}`,
     `Icons that suit the trade: ${(TRADE_ICONS[input.industry] ?? []).join(", ") || "house, check"}`,
-    input.types.length ? `Logo types they like: ${input.types.join(", ")} (use mostly these)` : "Logo types: show a mix",
+    input.types.length ? `Logo types they picked: ${input.types.join(", ")}. Use ONLY these types, spread evenly.` : "Logo types: show a mix",
     input.style ? `Lettering style they picked: ${input.style} (use it for most options)` : "",
     `Colors they picked: main ${input.palette.primary}, accent ${input.palette.accent} (use these for at least 4 options; others may try a close variation)`,
     "Choose icons that fit the trade and what they said about themselves.",
@@ -115,6 +115,9 @@ export async function designOptions(
     if (c && c.symbol && c.type === "combination" && !c.integrate) c.integrate = "free";
     // White marks must read on the main color unless it's the owner's own pick.
     if (!c || ((b?.designerColors || c.primary !== input.palette.primary.toUpperCase()) && contrast(c.primary, "#FFFFFF") < 3)) continue;
+    // Logo types are the owner's call: anything else is moved to one they picked.
+    if (input.types.length && !input.types.includes(c.type)) c.type = input.types[configs.length % input.types.length]!;
+    if (c.type !== "emblem") delete c.ring;
     if (b?.vibes.length) {
       if (!L.styles.includes(c.style)) c.style = L.styles[0]!;
       const sc = L.casesFor(c.style);
