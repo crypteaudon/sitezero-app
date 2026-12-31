@@ -36,11 +36,12 @@ export const ADDONS: Addon[] = [
   },
   {
     id: "brand_kit",
-    name: "Brand kit",
+    name: "Logo and brand kit",
     price: 299,
     monthly: false,
-    blurb: "Your logo plus everything that makes the business look the same everywhere.",
+    blurb: "The logo we design with you, plus everything that makes the business look the same everywhere.",
     includes: [
+      "Everything in Logo",
       "Logo in every version: primary, dark and light, icon only, one color",
       "Colors with HEX and CMYK, plus approved text and background pairs",
       "Fonts and sizes for headlines, body and captions",
@@ -96,7 +97,7 @@ export async function startAddonCheckout(site: Site, id: AddonId, returnUrl: str
         price_data: {
           currency: "usd",
           unit_amount: price * 100,
-          product_data: { name: `SiteZero ${a.name}${price !== a.price ? " (upgrade from Logo design)" : ""}`, description: a.blurb },
+          product_data: { name: price !== a.price ? "SiteZero brand kit for your logo" : `SiteZero ${a.name}`, description: a.blurb },
           ...(a.monthly ? { recurring: { interval: "month" as const } } : {}),
         },
       },

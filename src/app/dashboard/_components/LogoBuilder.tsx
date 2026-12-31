@@ -84,7 +84,7 @@ export function LogoBuilder(props: {
       const r = manual ? await askLogoDesigner(notes, product) : await pickLogo(picked ?? -1, product);
       if (r.error || !r.clientSecret) return setError(r.error ?? "Something went wrong.");
       const price = product === "logo" ? props.prices.logo : props.prices.brandKit;
-      setSecret({ s: r.clientSecret, summary: `${product === "logo" ? "Logo design" : "Brand kit"}${manual ? " with a designer" : ""}, $${price} one time` });
+      setSecret({ s: r.clientSecret, summary: `${product === "logo" ? "Logo" : "Logo + brand kit"}${manual ? " with a designer" : ""}, $${price} one time` });
     });
 
   if (secret) return <EmbeddedPay clientSecret={secret.s} summary={secret.summary} onBack={() => setSecret(null)} backLabel="Back to my logos" />;
@@ -96,8 +96,8 @@ export function LogoBuilder(props: {
         <span className="text-sm text-muted">Every logo file (SVG and PNG, light, dark, icon, one color), added to your website.</span>
       </button>
       <button type="button" disabled={pending} onClick={() => pay("brand_kit", manual)} className={choice(true)}>
-        <span className="flex items-baseline justify-between gap-2"><strong className="text-lg">Brand kit</strong><strong className="text-lg">${props.prices.brandKit}</strong></span>
-        <span className="text-sm text-muted">The logo plus colors, fonts, business cards, social images, letterhead, email signature and your brand voice.</span>
+        <span className="flex items-baseline justify-between gap-2"><strong className="text-lg">Logo + brand kit</strong><strong className="text-lg">${props.prices.brandKit}</strong></span>
+        <span className="text-sm text-muted">The same logo files, plus colors, fonts, business cards, social images, letterhead, email signature and your brand voice.</span>
         <a href="/brand-kit-sample" target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()} className="text-sm font-semibold text-electric underline underline-offset-4">See a sample brand kit</a>
       </button>
     </div>

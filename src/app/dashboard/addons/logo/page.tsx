@@ -61,9 +61,9 @@ async function Logo({ searchParams }: PageProps<"/dashboard/addons/logo">) {
         ) : (
           site.status === "active" && (
             <Card>
-              <h2 className="text-xl font-extrabold">Add the brand kit for ${addonPrice(site, "brand_kit")}</h2>
+              <h2 className="text-xl font-extrabold">Add the brand kit to your logo for ${addonPrice(site, "brand_kit")}</h2>
               <p className="mt-1 text-muted">Colors, fonts, business cards, social images, letterhead, email signature and your brand voice, all built from this logo. <a href="/brand-kit-sample" target="_blank" rel="noopener" className="font-semibold text-electric underline underline-offset-4">See a sample</a></p>
-              <div className="mt-4"><AddonBuy id="brand_kit" label="Add the brand kit" summary={`Brand kit, $${addonPrice(site, "brand_kit")} one time`} /></div>
+              <div className="mt-4"><AddonBuy id="brand_kit" label="Add the brand kit to this logo" summary={`Brand kit, $${addonPrice(site, "brand_kit")} one time`} /></div>
             </Card>
           )
         )}

@@ -76,7 +76,59 @@ async function Addons({ searchParams }: PageProps<"/dashboard/addons">) {
         </ul>
       </Card>
 
-      {ADDONS.map((a) => {
+      {(() => {
+        const logo = ADDONS.find((a) => a.id === "logo")!;
+        const kit = ADDONS.find((a) => a.id === "brand_kit")!;
+        const d = site.content.logoDesign;
+        const hasKit = hasAddon(site, "brand_kit");
+        const hasLogo = hasAddon(site, "logo");
+        return (
+          <Card id="logo">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-extrabold">Logo design</h2>
+              {hasLogo && <Badge tone="live">{hasKit ? "Logo and brand kit added" : "Added"}</Badge>}
+            </div>
+            <p className="mt-1 max-w-2xl text-muted">{logo.blurb} Get the logo on its own, or the logo with a full brand kit built from it.</p>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {[logo, kit].map((a) => (
+                <div key={a.id} className={`flex flex-col rounded-2xl border-2 p-5 ${a.id === "brand_kit" ? "border-electric" : "border-line"}`}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-lg font-extrabold">{a.id === "logo" ? "Logo" : "Logo + brand kit"}</h3>
+                    <p className="text-2xl font-extrabold">${a.price}<span className="text-base font-semibold text-muted"> one time</span></p>
+                  </div>
+                  <ul className="mt-3 grid gap-1.5">
+                    {a.includes.map((x) => (
+                      <li key={x} className="flex gap-2"><span aria-hidden="true" className="text-success">✓</span>{x}</li>
+                    ))}
+                  </ul>
+                  {a.id === "brand_kit" && <a href="/brand-kit-sample" target="_blank" rel="noopener" className="mt-3 text-sm font-semibold text-electric underline underline-offset-4">See a sample brand kit</a>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-5">
+              {d?.final ? (
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link href={dashHref("/dashboard/addons/logo", embedded)} className="font-bold text-electric underline underline-offset-4">Get your logo files</Link>
+                  {hasKit ? (
+                    <Link href={dashHref("/dashboard/brand-kit", embedded)} className="font-bold text-electric underline underline-offset-4">Open your brand kit</Link>
+                  ) : (
+                    live && <AddonBuy id="brand_kit" label={`Add the brand kit to your logo for $${addonPrice(site, "brand_kit")}`} summary={`Brand kit for your logo, $${addonPrice(site, "brand_kit")} one time`} />
+                  )}
+                </div>
+              ) : hasLogo ? (
+                <p className="text-muted">A designer is working on your logo. Questions? Write to support@mysitezero.com.</p>
+              ) : (
+                <Link href={dashHref("/dashboard/addons/logo", embedded)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-electric px-6 font-bold text-white hover:bg-electric-deep">
+                  {d?.rounds ? "Back to my logo options" : "Design your logo"}
+                </Link>
+              )}
+              <p className="mt-2 text-sm text-muted">The brand kit is built from the logo we design with you, so it starts in the logo builder.</p>
+            </div>
+          </Card>
+        );
+      })()}
+
+      {ADDONS.filter((a) => a.id !== "logo" && a.id !== "brand_kit").map((a) => {
         const owned = hasAddon(site, a.id);
         const included = owned && !site.content.addons?.[a.id] && a.includedIn?.includes(site.plan ?? "");
         return (

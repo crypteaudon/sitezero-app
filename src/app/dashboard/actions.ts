@@ -613,6 +613,9 @@ export async function startAddon(id: string): Promise<{ clientSecret?: string; e
   const addon = addonById(id);
   if (!addon) return { error: "That add-on isn't available." };
   if (hasAddon(site, addon.id)) return { error: "You already have this one." };
+  // Logos start in the logo builder; a brand kit is only added to a logo we designed.
+  if (addon.id === "logo") return { error: "Design your logo first, then pick it to check out." };
+  if (addon.id === "brand_kit" && !site.content.logoDesign?.final) return { error: "The brand kit is built from the logo we design with you. Design your logo first." };
   try {
     const { clientSecret } = await startAddonCheckout(site, addon.id, `${APP_ORIGIN}/dashboard/addons`);
     return { clientSecret };
