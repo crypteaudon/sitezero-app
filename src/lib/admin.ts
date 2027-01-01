@@ -417,29 +417,72 @@ export interface LeadRow {
   error: string | null;
   siteSlug: string | null;
   createdAt: string;
+  city: string | null;
+  state: string | null;
+  /** The trade it was found under (the search), falling back to its Google category. */
+  trade: string | null;
 }
 
-export async function listLeads(f: { q?: string; mode?: string; email?: string }): Promise<LeadRow[]> {
-  let query = db()
-    .from("sitezero_leads")
-    .select("id,business_name,category,address,phone_number,rating,reviews_count,owner_first_name,owner_email,email_source,website_url,mode,audit_score,audit_label,design_score,deployed_url,email_queued,error_message,build_error,place_id,created_at")
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (f.mode === "website" || f.mode === "no_website") query = query.eq("mode", f.mode);
-  if (f.email === "yes") query = query.not("owner_email", "is", null);
-  if (f.email === "no") query = query.is("owner_email", null);
-  const q = f.q?.trim().replace(/[%,()]/g, "");
-  if (q) query = query.or(`business_name.ilike.%${q}%,owner_email.ilike.%${q}%,address.ilike.%${q}%,website_url.ilike.%${q}%,category.ilike.%${q}%`);
-  const { data, error } = await query;
-  if (error) throw new Error(`Supabase: ${error.message}`);
-  const rows = data ?? [];
+export const LEAD_SORTS = ["newest", "audit", "design", "city", "state", "trade"] as const;
+export type LeadSort = (typeof LEAD_SORTS)[number];
+
+/** "123 Main St, Buford, GA 30518" → Buford, GA. Service-area businesses often have no address. */
+function cityState(address: string | null): { city: string | null; state: string | null } {
+  if (!address) return { city: null, state: null };
+  const m = address.match(/,\s*([^,]+?),\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*(?:USA|United States))?\s*$/);
+  return m ? { city: m[1]!.trim(), state: m[2]! } : { city: null, state: null };
+}
+
+/**
+ * Leads for the admin list. Reads every match (in pages of 1,000) so sorting covers all of them,
+ * then sorts and returns one page. Empty values always sort last.
+ */
+export async function listLeads(f: { q?: string; mode?: string; email?: string; sort?: string; dir?: string; page?: number; perPage?: number }): Promise<{ rows: LeadRow[]; total: number; withEmail: number }> {
+  const all: Record<string, any>[] = [];
+  for (let from = 0; from < 10000; from += 1000) {
+    let query = db()
+      .from("sitezero_leads")
+      .select("id,business_name,category,address,phone_number,rating,reviews_count,owner_first_name,owner_email,email_source,website_url,mode,audit_score,audit_label,design_score,deployed_url,email_queued,error_message,build_error,place_id,created_at,search_query")
+      .order("created_at", { ascending: false })
+      .range(from, from + 999);
+    if (f.mode === "website" || f.mode === "no_website") query = query.eq("mode", f.mode);
+    if (f.email === "yes") query = query.not("owner_email", "is", null);
+    if (f.email === "no") query = query.is("owner_email", null);
+    const q = f.q?.trim().replace(/[%,()]/g, "");
+    if (q) query = query.or(`business_name.ilike.%${q}%,owner_email.ilike.%${q}%,address.ilike.%${q}%,website_url.ilike.%${q}%,category.ilike.%${q}%,search_query.ilike.%${q}%`);
+    const { data, error } = await query;
+    if (error) throw new Error(`Supabase: ${error.message}`);
+    all.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
+  const sort = (LEAD_SORTS as readonly string[]).includes(f.sort ?? "") ? (f.sort as LeadSort) : "newest";
+  const desc = f.dir ? f.dir === "desc" : sort === "newest";
+  const keyed = all.map((r) => {
+    const loc = cityState(r.address);
+    const trade = ((r.search_query as string | null)?.replace(/\s*\(backfill\)\s*$/, "").replace(/\s+in\s+.+$/, "") || r.category || null) as string | null;
+    return { r, ...loc, trade };
+  });
+  const val = (x: (typeof keyed)[number]): string | number | null =>
+    sort === "audit" ? x.r.audit_score : sort === "design" ? x.r.design_score : sort === "city" ? x.city?.toLowerCase() ?? null : sort === "state" ? (x.state ? `${x.state} ${x.city ?? ""}`.toLowerCase() : null) : sort === "trade" ? x.trade?.toLowerCase() ?? null : x.r.created_at;
+  keyed.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va === null || va === undefined) return vb === null || vb === undefined ? 0 : 1;
+    if (vb === null || vb === undefined) return -1;
+    const c = va < vb ? -1 : va > vb ? 1 : 0;
+    return desc ? -c : c;
+  });
+  const per = f.perPage ?? 200;
+  const page = Math.max(1, f.page ?? 1);
+  const slice = keyed.slice((page - 1) * per, page * per);
+  const withEmail = all.filter((r) => r.owner_email).length;
+  const rows = slice.map((x) => x.r);
   const placeIds = rows.map((r) => r.place_id).filter(Boolean);
   const slugs = new Map<string, string>();
   if (placeIds.length) {
     const { data: sites } = await db().from("sites").select("slug,place_id").in("place_id", placeIds);
     for (const s of sites ?? []) if (s.place_id) slugs.set(s.place_id, s.slug);
   }
-  return rows.map((r) => ({
+  const out = rows.map((r, i) => ({
     id: r.id,
     name: r.business_name ?? "Unnamed",
     category: r.category,
@@ -460,7 +503,11 @@ export async function listLeads(f: { q?: string; mode?: string; email?: string }
     error: r.error_message ?? r.build_error ?? null,
     siteSlug: r.place_id ? (slugs.get(r.place_id) ?? null) : null,
     createdAt: r.created_at,
+    city: slice[i]!.city,
+    state: slice[i]!.state,
+    trade: slice[i]!.trade,
   }));
+  return { rows: out, total: all.length, withEmail };
 }
 
 export interface OutreachRow {
@@ -551,7 +598,7 @@ export async function globalSearch(q: string): Promise<SearchResults> {
   if (term.length < 2) return { sites: [], leads: [], claims: [], outreach: [], todos: [] };
   const [sites, leads, claims, outreach, tasks, messages] = await Promise.all([
     listSites({ q: term }),
-    listLeads({ q: term }),
+    listLeads({ q: term, perPage: 20 }),
     listClaims({ q: term }),
     listOutreach({ q: term }),
     db().from("admin_tasks").select("*").or(`title.ilike.%${term}%,detail.ilike.%${term}%,site_slug.ilike.%${term}%`).order("created_at", { ascending: false }).limit(20),
@@ -559,7 +606,7 @@ export async function globalSearch(q: string): Promise<SearchResults> {
   ]);
   return {
     sites: sites.slice(0, 20),
-    leads: leads.slice(0, 20),
+    leads: leads.rows.slice(0, 20),
     claims: claims.slice(0, 20),
     outreach: outreach.slice(0, 20),
     todos: [...((tasks.data ?? []) as TaskRow[]).map(fromTask), ...((messages.data ?? []) as MessageRow[]).map(fromMessage)].slice(0, 20),

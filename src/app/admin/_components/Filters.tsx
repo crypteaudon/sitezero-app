@@ -6,13 +6,19 @@ export function Filters({
   q,
   placeholder,
   selects = [],
+  hidden = {},
 }: {
   q: string;
   placeholder: string;
   selects?: { name: string; label: string; value: string; options: { value: string; label: string }[] }[];
+  /** Values kept when filtering (like the current sort). */
+  hidden?: Record<string, string>;
 }) {
   return (
     <form className="flex flex-col gap-2 sm:flex-row" role="search">
+      {Object.entries(hidden).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <input name="q" type="search" defaultValue={q} placeholder={placeholder} aria-label={placeholder} className={field} />
       {selects.map((s) => (
         <select key={s.name} name={s.name} defaultValue={s.value} aria-label={s.label} className={`${field} sm:w-48`}>
