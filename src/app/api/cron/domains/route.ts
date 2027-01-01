@@ -13,7 +13,10 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   await connection();
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
+    console.warn("cron domains: refused, missing or wrong CRON_SECRET");
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const sites = await sitesAwaitingDomain().catch(() => []);
   let connected = 0;
   for (const site of sites) {
@@ -24,5 +27,7 @@ export async function GET(req: Request) {
   for (const site of await sitesWithPendingDomainPurchase().catch(() => [])) {
     if ((await finishDomainPurchase(site).catch(() => "pending")) === "registered") registered++;
   }
+  // One line per run so the daily health check can see the job ran and what it did.
+  console.info(`cron domains: checked ${sites.length}, connected ${connected}, registered ${registered}`);
   return NextResponse.json({ checked: sites.length, connected, registered });
 }

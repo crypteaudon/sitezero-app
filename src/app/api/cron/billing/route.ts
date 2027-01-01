@@ -13,12 +13,17 @@ export const maxDuration = 120;
 export async function GET(req: Request) {
   await connection();
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
+    console.warn("cron billing: refused, missing or wrong CRON_SECRET");
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const sites = await claimedSites().catch(() => []);
   let failed = 0;
   for (const site of sites) {
     await syncSiteBilling(site).catch((err) => (failed++, console.error(`billing sync ${site.slug}:`, err)));
     await syncAddons(site).catch((err) => console.error(`add-on sync ${site.slug}:`, err));
   }
+  // One line per run so the daily health check can see the job ran and what it did.
+  console.info(`cron billing: checked ${sites.length}, failed ${failed}`);
   return NextResponse.json({ checked: sites.length, failed });
 }

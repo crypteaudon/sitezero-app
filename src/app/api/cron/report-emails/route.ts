@@ -10,7 +10,12 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   await connection();
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
+    console.warn("cron report-emails: refused, missing or wrong CRON_SECRET");
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const month = new Date().toISOString().slice(0, 7);
-  return NextResponse.json({ month, ...(await runReportEmails(month)) });
+  const result = await runReportEmails(month);
+  console.info(`cron report-emails: ${month} ${JSON.stringify(result)}`);
+  return NextResponse.json({ month, ...result });
 }

@@ -11,8 +11,14 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   await connection();
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!enginesReady().length) return NextResponse.json({ ran: 0, reason: "no assistant keys set" });
+  if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {
+    console.warn("cron ai-reports: refused, missing or wrong CRON_SECRET");
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!enginesReady().length) {
+    console.info("cron ai-reports: ran 0 (no assistant keys set)");
+    return NextResponse.json({ ran: 0, reason: "no assistant keys set" });
+  }
   const due = await dueReports(3);
   const results = await Promise.all(
     due.map((d) =>
@@ -21,5 +27,8 @@ export async function GET(req: Request) {
         .catch((e) => ({ site: d.siteId, kind: d.kind, status: `error: ${e instanceof Error ? e.message : e}` })),
     ),
   );
+  // One line per run so the daily health check can see the job ran and what it did.
+  const failed = results.filter((r) => r.status !== "done").map((r) => `${r.site} ${r.kind}: ${r.status}`);
+  console.info(`cron ai-reports: ran ${results.length}${failed.length ? `, not done: ${failed.join("; ")}` : ""}`);
   return NextResponse.json({ ran: results.length, results });
 }
